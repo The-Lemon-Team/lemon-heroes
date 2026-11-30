@@ -1,0 +1,564 @@
+import crypto from 'node:crypto';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
+import type {
+  ArenaTower,
+  CollectibleHeroCardDto,
+  HeroCardRarity,
+  HeroCardType,
+  ShowcaseAssetIntent,
+} from '@lemon/heroes-sdk';
+import { DatabaseService } from '../database/database.service';
+import { HeroCallerContext, HeroesService } from '../heroes/heroes.service';
+import { MediaSeasonsService } from '../media/media-seasons.service';
+import {
+  CreateHeroCardDto,
+  UpdateHeroCardDto,
+  VALID_CARD_RARITIES,
+  VALID_CARD_TYPES,
+} from './cards.dto';
+
+const VALID_TYPE_SET = new Set<string>(VALID_CARD_TYPES);
+const VALID_RARITY_SET = new Set<string>(VALID_CARD_RARITIES);
+
+export interface ListCardsQuery {
+  heroId?: string;
+  cardType?: string;
+  rarity?: string;
+  tower?: string;
+  era?: string;
+  search?: string;
+}
+
+const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'>[] = [
+  {
+    id: 'card-alisa-cyber-glasses',
+    heroId: 'actor-alisa',
+    slug: 'alisa-cartoon-cyber-glasses',
+    title: 'Алиса · Кибер-Очки & Влажные Облачка',
+    subtitle: 'Cartoon Cyber Edition · Башня Земли',
+    description:
+      'Фирменная карточка Алисы: мягкие формы интерфейса, дышащие облака и ясный UI-контракт приёмки.',
+    cardType: 'SKIN',
+    rarity: 'EPIC',
+    era: 'cyber-nature',
+    intent: 'showcase',
+    tower: 'EARTH',
+    artworkUrl: '/avatars/alisa.png',
+    thumbnailUrl: '/avatars/alisa.png',
+    mediaAssetId: null,
+    prompt: 'prompts/image-generation/alisa-cartoon-nano-banana.md',
+    style: 'stylized-cartoon',
+    tags: ['alisa', 'earth', 'wet-clouds-ui', 'cyber-glasses'],
+    stats: { uiClarity: 98, natureBreath: 95, acceptance: 96 },
+    visibility: 'PUBLIC',
+    isFeatured: true,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-alisa-realistic-portrait',
+    heroId: 'actor-alisa',
+    slug: 'alisa-realistic-v3',
+    title: 'Алиса · Живой Портрет (Realistic v3)',
+    subtitle: 'Earth Acceptance · Cinematic Edition',
+    description: 'Реалистичный кинематографичный облик Алисы для презентаций и витрины Башни Земли.',
+    cardType: 'ERA',
+    rarity: 'RARE',
+    era: 'realistic-v3',
+    intent: 'support',
+    tower: 'EARTH',
+    artworkUrl: '/avatars/alisa-human.jpg',
+    thumbnailUrl: '/avatars/alisa-human.jpg',
+    mediaAssetId: null,
+    prompt: 'prompts/image-generation/alisa-realistic-v3.md',
+    style: 'realistic-cinematic',
+    tags: ['alisa', 'realistic', 'earth'],
+    stats: { realism: 94, warmth: 92 },
+    visibility: 'PUBLIC',
+    isFeatured: false,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-ansy-cyber-city',
+    heroId: 'actor-ansy',
+    slug: 'ansy-cyber-city-resident',
+    title: 'Анси · Житель Cyber City (Светлый & Тёмный)',
+    subtitle: 'Эпоха Киберпанка · Сигнал Присутствия',
+    description:
+      'Утончённая миниатюрная блондинка в пиджаке с улыбкой со стрелочками и карандашом; тёмный образ — в кепке, джоггерах и с хвостом.',
+    cardType: 'ERA',
+    rarity: 'MYTHIC',
+    era: 'cyberpunk',
+    intent: 'showcase',
+    tower: 'FIRE',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: 'prompts/image-generation/ansy-cartoon-nano-banana.md',
+    style: 'cyberpunk-cartoon',
+    tags: ['ansy', 'era:cyberpunk', 'fire', 'signal-presence'],
+    stats: { presenceSignal: 99, styleContrast: 96 },
+    visibility: 'PUBLIC',
+    isFeatured: true,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-professor-four-towers',
+    heroId: 'actor-professor',
+    slug: 'professor-four-towers-invariant',
+    title: 'Профессор Разум · Квадратная История 4 Башен',
+    subtitle: 'Decision Card · Строгие Инварианты',
+    description:
+      'Карта решения для проверки архитектурной чистоты, консервативных рамок и двойного учёта.',
+    cardType: 'DECISION',
+    rarity: 'EPIC',
+    era: 'canonical',
+    intent: 'counter',
+    tower: 'FIRE',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'architectural-blueprint',
+    tags: ['professor', '4-towers', 'invariants', 'fire'],
+    stats: { analytical: 98, invariants: 100 },
+    visibility: 'PUBLIC',
+    isFeatured: true,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-yunosha-vibe-spark',
+    heroId: 'actor-yunosha',
+    slug: 'yunosha-vibe-roomer-spark',
+    title: 'Юноша · Искра Vibe-Roomer',
+    subtitle: 'Башня Воздуха · Вдохновение как Ресурс',
+    description: 'Карта запуска новых идей, вайб-постов и командных предложений в экономике талантов.',
+    cardType: 'IDENTITY',
+    rarity: 'RARE',
+    era: 'vibe-era',
+    intent: 'paradox',
+    tower: 'AIR',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'air-neon',
+    tags: ['yunosha', 'air', 'vibe-roomer', 'inspiration'],
+    stats: { inspiration: 95, velocity: 90 },
+    visibility: 'PUBLIC',
+    isFeatured: true,
+    createdByProfileId: null,
+  },
+];
+
+@Injectable()
+export class CardsService implements OnModuleInit {
+  private readonly logger = new Logger(CardsService.name);
+  private readonly memoryCards = new Map<string, CollectibleHeroCardDto>();
+
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly heroesService: HeroesService,
+    private readonly mediaSeasons: MediaSeasonsService,
+  ) {
+    const now = new Date().toISOString();
+    for (const seed of STARTER_CARDS_SEED) {
+      this.memoryCards.set(seed.id, { ...seed, createdAt: now, updatedAt: now });
+    }
+  }
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.db.ensureSchema();
+      await this.seedStarterCards();
+    } catch (err) {
+      this.logger.warn(
+        `Hero cards seed skipped (DB offline?): ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+  }
+
+  private async seedStarterCards(): Promise<void> {
+    for (const c of STARTER_CARDS_SEED) {
+      await this.db.query(
+        `
+          INSERT INTO hero_cards (
+            id, hero_id, slug, title, subtitle, description,
+            card_type, rarity, era, intent, tower,
+            artwork_url, thumbnail_url, media_asset_id, prompt, style,
+            tags, stats, visibility, is_featured
+          ) VALUES (
+            $1, $2, $3, $4, $5, $6,
+            $7::"HeroCardType", $8::"HeroCardRarity", $9, $10, $11,
+            $12, $13, $14, $15, $16,
+            $17, $18::jsonb, $19, $20
+          )
+          ON CONFLICT (id) DO NOTHING
+        `,
+        [
+          c.id,
+          c.heroId,
+          c.slug,
+          c.title,
+          c.subtitle,
+          c.description,
+          c.cardType,
+          c.rarity,
+          c.era,
+          c.intent,
+          c.tower,
+          c.artworkUrl,
+          c.thumbnailUrl,
+          c.mediaAssetId,
+          c.prompt,
+          c.style,
+          c.tags,
+          JSON.stringify(c.stats ?? {}),
+          c.visibility,
+          c.isFeatured,
+        ],
+      );
+    }
+  }
+
+  private mapRow(row: any): CollectibleHeroCardDto {
+    return {
+      id: row.id,
+      heroId: row.heroId,
+      heroName: row.heroName ?? undefined,
+      heroAvatarIcon: row.heroAvatarIcon ?? undefined,
+      heroAvatarImageUrl: row.heroAvatarImageUrl ?? null,
+      heroAccentColor: row.heroAccentColor ?? undefined,
+      slug: row.slug,
+      title: row.title,
+      subtitle: row.subtitle ?? null,
+      description: row.description ?? null,
+      cardType: (row.cardType || 'IDENTITY') as HeroCardType,
+      rarity: (row.rarity || 'COMMON') as HeroCardRarity,
+      era: row.era ?? null,
+      intent: (row.intent || 'showcase') as ShowcaseAssetIntent,
+      tower: (row.tower ?? null) as ArenaTower | null,
+      artworkUrl: row.artworkUrl ?? null,
+      thumbnailUrl: row.thumbnailUrl ?? row.artworkUrl ?? null,
+      mediaAssetId: row.mediaAssetId ?? null,
+      prompt: row.prompt ?? null,
+      style: row.style ?? null,
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      stats: row.stats && typeof row.stats === 'object' ? row.stats : {},
+      visibility: row.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
+      isFeatured: Boolean(row.isFeatured),
+      createdByProfileId: row.createdByProfileId ?? null,
+      createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
+      updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : new Date().toISOString(),
+    };
+  }
+
+  async listCards(query: ListCardsQuery = {}): Promise<CollectibleHeroCardDto[]> {
+    let items: CollectibleHeroCardDto[];
+    try {
+      const { rows } = await this.db.query(`
+        SELECT
+          c.id,
+          c.hero_id AS "heroId",
+          h.name AS "heroName",
+          h.avatar_icon AS "heroAvatarIcon",
+          h.avatar_image_url AS "heroAvatarImageUrl",
+          h.accent_color AS "heroAccentColor",
+          c.slug,
+          c.title,
+          c.subtitle,
+          c.description,
+          c.card_type::text AS "cardType",
+          c.rarity::text AS rarity,
+          c.era,
+          c.intent,
+          c.tower,
+          c.artwork_url AS "artworkUrl",
+          c.thumbnail_url AS "thumbnailUrl",
+          c.media_asset_id AS "mediaAssetId",
+          c.prompt,
+          c.style,
+          COALESCE(c.tags, '{}'::text[]) AS tags,
+          COALESCE(c.stats, '{}'::jsonb) AS stats,
+          c.visibility,
+          c.is_featured AS "isFeatured",
+          c.created_by_profile_id::text AS "createdByProfileId",
+          c.created_at AS "createdAt",
+          c.updated_at AS "updatedAt"
+        FROM hero_cards c
+        JOIN heroes h ON h.id = c.hero_id
+        ORDER BY c.is_featured DESC, c.created_at DESC
+      `);
+      items = rows.length > 0 ? rows.map((r) => this.mapRow(r)) : Array.from(this.memoryCards.values());
+    } catch {
+      items = Array.from(this.memoryCards.values());
+    }
+
+    const heroFilter = query.heroId?.trim().toLowerCase();
+    const typeFilter = query.cardType?.trim().toUpperCase();
+    const rarityFilter = query.rarity?.trim().toUpperCase();
+    const towerFilter = query.tower?.trim().toUpperCase();
+    const eraFilter = query.era?.trim().toLowerCase();
+    const search = query.search?.trim().toLowerCase();
+
+    return items.filter((card) => {
+      if (heroFilter && card.heroId.toLowerCase() !== heroFilter) return false;
+      if (typeFilter && typeFilter !== 'ALL' && card.cardType !== typeFilter) return false;
+      if (rarityFilter && rarityFilter !== 'ALL' && card.rarity !== rarityFilter) return false;
+      if (towerFilter && towerFilter !== 'ALL' && (card.tower || '').toUpperCase() !== towerFilter) {
+        return false;
+      }
+      if (eraFilter && (card.era || '').toLowerCase() !== eraFilter) return false;
+      if (search) {
+        const hay = [
+          card.title,
+          card.subtitle ?? '',
+          card.description ?? '',
+          card.era ?? '',
+          card.heroName ?? '',
+          ...card.tags,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+  }
+
+  async getCard(idOrSlug: string): Promise<CollectibleHeroCardDto> {
+    const clean = (idOrSlug || '').trim();
+    const all = await this.listCards();
+    const found = all.find((c) => c.id === clean || c.slug.toLowerCase() === clean.toLowerCase());
+    if (!found) {
+      throw new NotFoundException(`Карточка '${clean}' не найдена.`);
+    }
+    return found;
+  }
+
+  async createCard(
+    dto: CreateHeroCardDto,
+    caller?: HeroCallerContext,
+  ): Promise<CollectibleHeroCardDto> {
+    const title = dto.title?.trim();
+    if (!title) {
+      throw new BadRequestException('Заголовок карточки (title) обязателен.');
+    }
+    const hero = await this.heroesService.findOne(dto.heroId);
+    this.heroesService.assertCanMutateHero(hero, caller);
+
+    const cardType = (
+      VALID_TYPE_SET.has((dto.cardType || '').toUpperCase())
+        ? dto.cardType!.toUpperCase()
+        : 'SKIN'
+    ) as HeroCardType;
+    const rarity = (
+      VALID_RARITY_SET.has((dto.rarity || '').toUpperCase())
+        ? dto.rarity!.toUpperCase()
+        : 'RARE'
+    ) as HeroCardRarity;
+
+    let artworkUrl = dto.artworkUrl?.trim() || null;
+    let thumbnailUrl = dto.thumbnailUrl?.trim() || null;
+    let mediaAssetId = dto.mediaAssetId?.trim() || null;
+
+    const inlineData = dto.dataBase64?.trim() || (artworkUrl?.startsWith('data:') ? artworkUrl : '');
+    if (inlineData) {
+      const uploadRes = await this.mediaSeasons.uploadMediaAttachment({
+        filename: dto.filename?.trim() || `${hero.id}-card-${Date.now()}.png`,
+        mimeType: dto.mimeType?.trim() || 'image/png',
+        dataBase64: inlineData,
+        caption: title,
+        visibility: dto.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
+        folderPath: `universe/characters/${hero.id}/cards`,
+        tags: [`character:${hero.id}`, 'hero-card', `card-type:${cardType.toLowerCase()}`],
+      });
+      artworkUrl = uploadRes.attachment.url;
+      thumbnailUrl = uploadRes.attachment.thumbnailUrl || uploadRes.attachment.url;
+      mediaAssetId = uploadRes.attachment.mediaAssetId || mediaAssetId;
+    }
+
+    const id = `card-${crypto.randomUUID().slice(0, 12)}`;
+    const slugBase = (dto.slug?.trim() || `${hero.handle}-${title}`)
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 64);
+    const slug = `${slugBase || 'card'}-${id.slice(-4)}`;
+    const now = new Date().toISOString();
+
+    const record: CollectibleHeroCardDto = {
+      id,
+      heroId: hero.id,
+      heroName: hero.name,
+      heroAvatarIcon: hero.avatarIcon,
+      heroAvatarImageUrl: hero.avatarImageUrl ?? null,
+      heroAccentColor: hero.accentColor,
+      slug,
+      title,
+      subtitle: dto.subtitle?.trim() || null,
+      description: dto.description?.trim() || null,
+      cardType,
+      rarity,
+      era: dto.era?.trim() || hero.era || null,
+      intent: dto.intent || 'showcase',
+      tower: dto.tower || hero.tower || null,
+      artworkUrl,
+      thumbnailUrl: thumbnailUrl || artworkUrl,
+      mediaAssetId,
+      prompt: dto.prompt?.trim() || null,
+      style: dto.style?.trim() || null,
+      tags: Array.isArray(dto.tags) ? dto.tags : [],
+      stats: dto.stats && typeof dto.stats === 'object' ? dto.stats : {},
+      visibility: dto.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
+      isFeatured: Boolean(dto.isFeatured),
+      createdByProfileId: caller?.profileId ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.memoryCards.set(record.id, record);
+    try {
+      await this.db.query(
+        `
+          INSERT INTO hero_cards (
+            id, hero_id, slug, title, subtitle, description,
+            card_type, rarity, era, intent, tower,
+            artwork_url, thumbnail_url, media_asset_id, prompt, style,
+            tags, stats, visibility, is_featured, created_by_profile_id
+          ) VALUES (
+            $1, $2, $3, $4, $5, $6,
+            $7::"HeroCardType", $8::"HeroCardRarity", $9, $10, $11,
+            $12, $13, $14, $15, $16,
+            $17, $18::jsonb, $19, $20, $21::uuid
+          )
+        `,
+        [
+          record.id,
+          record.heroId,
+          record.slug,
+          record.title,
+          record.subtitle,
+          record.description,
+          record.cardType,
+          record.rarity,
+          record.era,
+          record.intent,
+          record.tower,
+          record.artworkUrl,
+          record.thumbnailUrl,
+          record.mediaAssetId,
+          record.prompt,
+          record.style,
+          record.tags,
+          JSON.stringify(record.stats),
+          record.visibility,
+          record.isFeatured,
+          record.createdByProfileId,
+        ],
+      );
+    } catch {
+      // Memory fallback updated
+    }
+
+    return record;
+  }
+
+  async updateCard(
+    idOrSlug: string,
+    dto: UpdateHeroCardDto,
+    caller?: HeroCallerContext,
+  ): Promise<CollectibleHeroCardDto> {
+    const current = await this.getCard(idOrSlug);
+    const hero = await this.heroesService.findOne(current.heroId);
+    this.heroesService.assertCanMutateHero(hero, caller);
+
+    const next: CollectibleHeroCardDto = {
+      ...current,
+      ...(dto.title !== undefined ? { title: dto.title.trim() || current.title } : {}),
+      ...(dto.subtitle !== undefined ? { subtitle: dto.subtitle } : {}),
+      ...(dto.description !== undefined ? { description: dto.description } : {}),
+      ...(dto.cardType !== undefined && VALID_TYPE_SET.has(dto.cardType) ? { cardType: dto.cardType } : {}),
+      ...(dto.rarity !== undefined && VALID_RARITY_SET.has(dto.rarity) ? { rarity: dto.rarity } : {}),
+      ...(dto.era !== undefined ? { era: dto.era } : {}),
+      ...(dto.intent !== undefined ? { intent: dto.intent } : {}),
+      ...(dto.artworkUrl !== undefined
+        ? { artworkUrl: dto.artworkUrl, thumbnailUrl: dto.artworkUrl }
+        : {}),
+      ...(dto.prompt !== undefined ? { prompt: dto.prompt } : {}),
+      ...(dto.style !== undefined ? { style: dto.style } : {}),
+      ...(dto.tags !== undefined ? { tags: dto.tags } : {}),
+      ...(dto.stats !== undefined ? { stats: dto.stats } : {}),
+      ...(dto.isFeatured !== undefined ? { isFeatured: Boolean(dto.isFeatured) } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.memoryCards.set(next.id, next);
+    try {
+      await this.db.query(
+        `
+          UPDATE hero_cards
+          SET
+            title = $2,
+            subtitle = $3,
+            description = $4,
+            card_type = $5::"HeroCardType",
+            rarity = $6::"HeroCardRarity",
+            era = $7,
+            intent = $8,
+            artwork_url = $9,
+            thumbnail_url = $10,
+            prompt = $11,
+            style = $12,
+            tags = $13,
+            stats = $14::jsonb,
+            is_featured = $15,
+            updated_at = NOW()
+          WHERE id = $1
+        `,
+        [
+          next.id,
+          next.title,
+          next.subtitle,
+          next.description,
+          next.cardType,
+          next.rarity,
+          next.era,
+          next.intent,
+          next.artworkUrl,
+          next.thumbnailUrl,
+          next.prompt,
+          next.style,
+          next.tags,
+          JSON.stringify(next.stats),
+          next.isFeatured,
+        ],
+      );
+    } catch {
+      // Memory fallback updated
+    }
+
+    return next;
+  }
+
+  async deleteCard(idOrSlug: string, caller?: HeroCallerContext): Promise<{ deleted: boolean; id: string }> {
+    const current = await this.getCard(idOrSlug);
+    const hero = await this.heroesService.findOne(current.heroId);
+    this.heroesService.assertCanMutateHero(hero, caller);
+
+    this.memoryCards.delete(current.id);
+    try {
+      await this.db.query(`DELETE FROM hero_cards WHERE id = $1`, [current.id]);
+    } catch {
+      // Memory fallback updated
+    }
+    return { deleted: true, id: current.id };
+  }
+}

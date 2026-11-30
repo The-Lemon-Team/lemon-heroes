@@ -1,0 +1,244 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Pool, QueryResult, QueryResultRow } from 'pg';
+
+@Injectable()
+export class DatabaseService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(DatabaseService.name);
+  public readonly pool: Pool;
+  public readonly databaseUrl: string;
+  public readonly databaseName: string;
+  private schemaReady = false;
+
+  constructor() {
+    this.databaseUrl =
+      process.env.DATABASE_URL ||
+      'postgresql://lemon:lemon_dev_password@127.0.0.1:5445/lemon_heroes_db';
+    this.databaseName = this.databaseUrl.split('/').pop()?.split('?')[0] || 'lemon_heroes_db';
+    this.pool = new Pool({ connectionString: this.databaseUrl });
+  }
+
+  async query<T extends QueryResultRow = any>(sql: string, params: unknown[] = []): Promise<QueryResult<T>> {
+    return this.pool.query<T>(sql, params);
+  }
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.ensureSchema();
+    } catch (err) {
+      this.logger.warn(
+        `PostgreSQL schema init skipped (DB offline?): ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.pool.end().catch(() => undefined);
+  }
+
+  async ensureSchema(): Promise<boolean> {
+    if (this.schemaReady) return true;
+
+    await this.pool.query(`
+      DO $$ BEGIN
+        CREATE TYPE "PlayerType" AS ENUM ('HUMAN', 'AGENT', 'GM');
+      EXCEPTION WHEN duplicate_object THEN null; END $$;
+
+      DO $$ BEGIN
+        CREATE TYPE "HeroRelationType" AS ENUM ('FOLLOW', 'ALLY', 'RIVAL', 'MENTOR');
+      EXCEPTION WHEN duplicate_object THEN null; END $$;
+
+      DO $$ BEGIN
+        CREATE TYPE "HeroCardType" AS ENUM ('IDENTITY', 'SKIN', 'DECISION', 'ERA');
+      EXCEPTION WHEN duplicate_object THEN null; END $$;
+
+      DO $$ BEGIN
+        CREATE TYPE "HeroCardRarity" AS ENUM ('COMMON', 'RARE', 'EPIC', 'MYTHIC');
+      EXCEPTION WHEN duplicate_object THEN null; END $$;
+    `);
+
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS profiles (
+        id UUID PRIMARY KEY,
+        handle TEXT UNIQUE NOT NULL,
+        display_name TEXT NOT NULL,
+        avatar_icon TEXT,
+        player_type "PlayerType" NOT NULL DEFAULT 'HUMAN',
+        is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+        default_feed_slug TEXT,
+        seasons_user_id TEXT,
+        seasons_user_key TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS profile_api_tokens (
+        id UUID PRIMARY KEY,
+        profile_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+        label TEXT,
+        token_hash TEXT UNIQUE NOT NULL,
+        token_prefix TEXT NOT NULL,
+        scopes TEXT[] NOT NULL DEFAULT ARRAY['heroes:read', 'heroes:write', 'mcp:access'],
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        last_used_at TIMESTAMPTZ,
+        expires_at TIMESTAMPTZ,
+        revoked_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS profile_api_tokens_profile_idx ON profile_api_tokens(profile_id);
+    `);
+
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS heroes (
+        id TEXT PRIMARY KEY,
+        handle TEXT UNIQUE NOT NULL,
+        flow_id TEXT,
+        owner_profile_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
+        name TEXT NOT NULL,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL,
+        category_label TEXT NOT NULL,
+        avatar_icon TEXT NOT NULL,
+        avatar_image_url TEXT,
+        accent_color TEXT NOT NULL,
+        rank_label TEXT NOT NULL,
+        quote TEXT NOT NULL,
+        paradox_philosophy TEXT NOT NULL,
+        favorite_desire TEXT NOT NULL,
+        affinities TEXT[] NOT NULL DEFAULT '{}'::text[],
+        skills JSONB NOT NULL DEFAULT '[]'::jsonb,
+        traits JSONB NOT NULL DEFAULT '{}'::jsonb,
+        sample_voices JSONB NOT NULL DEFAULT '{}'::jsonb,
+        tower TEXT,
+        engineering_role TEXT,
+        everyday_role TEXT,
+        work_conditions TEXT[] NOT NULL DEFAULT '{}'::text[],
+        voice_pitch DOUBLE PRECISION NOT NULL DEFAULT 1.0,
+        voice_rate DOUBLE PRECISION NOT NULL DEFAULT 1.0,
+        voices_count INTEGER NOT NULL DEFAULT 0,
+        era TEXT,
+        visibility TEXT NOT NULL DEFAULT 'PUBLIC',
+        is_lead BOOLEAN NOT NULL DEFAULT FALSE,
+        is_canonical BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS heroes_tower_idx ON heroes(tower);
+      CREATE INDEX IF NOT EXISTS heroes_category_idx ON heroes(category);
+    `);
+
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS hero_showcase_assets (
+        id TEXT PRIMARY KEY,
+        hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        media_asset_id TEXT,
+        slot TEXT NOT NULL DEFAULT 'GALLERY',
+        intent TEXT NOT NULL DEFAULT 'showcase',
+        vector_tag TEXT,
+        title TEXT,
+        caption TEXT,
+        url TEXT NOT NULL,
+        thumbnail_url TEXT,
+        filename TEXT,
+        mime_type TEXT,
+        source_asset_id TEXT,
+        style TEXT,
+        prompt TEXT,
+        tags TEXT[] NOT NULL DEFAULT '{}'::text[],
+        visibility TEXT NOT NULL DEFAULT 'PUBLIC',
+        is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        usage_count INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_hero_showcase_hero_slot ON hero_showcase_assets(hero_id, slot);
+      CREATE INDEX IF NOT EXISTS idx_hero_showcase_hero_featured ON hero_showcase_assets(hero_id, is_featured);
+    `);
+
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS hero_cards (
+        id TEXT PRIMARY KEY,
+        hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        slug TEXT UNIQUE NOT NULL,
+        title TEXT NOT NULL,
+        subtitle TEXT,
+        description TEXT,
+        card_type "HeroCardType" NOT NULL DEFAULT 'IDENTITY',
+        rarity "HeroCardRarity" NOT NULL DEFAULT 'COMMON',
+        era TEXT,
+        intent TEXT NOT NULL DEFAULT 'showcase',
+        tower TEXT,
+        artwork_url TEXT,
+        thumbnail_url TEXT,
+        media_asset_id TEXT,
+        prompt TEXT,
+        style TEXT,
+        tags TEXT[] NOT NULL DEFAULT '{}'::text[],
+        stats JSONB NOT NULL DEFAULT '{}'::jsonb,
+        visibility TEXT NOT NULL DEFAULT 'PUBLIC',
+        is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+        created_by_profile_id UUID,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_hero_cards_hero_type ON hero_cards(hero_id, card_type);
+      CREATE INDEX IF NOT EXISTS idx_hero_cards_tower ON hero_cards(tower);
+    `);
+
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS hero_relations (
+        id TEXT PRIMARY KEY,
+        source_hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        target_hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        relation_type "HeroRelationType" NOT NULL DEFAULT 'FOLLOW',
+        note TEXT,
+        created_by_profile_id UUID,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (source_hero_id, target_hero_id, relation_type)
+      );
+      CREATE INDEX IF NOT EXISTS idx_hero_relations_target ON hero_relations(target_hero_id);
+    `);
+
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS hero_posts (
+        id TEXT PRIMARY KEY,
+        hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        co_hero_id TEXT REFERENCES heroes(id) ON DELETE SET NULL,
+        author_profile_id UUID,
+        parent_post_id TEXT REFERENCES hero_posts(id) ON DELETE CASCADE,
+        post_type TEXT NOT NULL DEFAULT 'thought',
+        intent TEXT NOT NULL DEFAULT 'showcase',
+        tower TEXT,
+        title TEXT,
+        text TEXT NOT NULL,
+        mood_emoji TEXT,
+        vector_tag TEXT,
+        tags TEXT[] NOT NULL DEFAULT '{}'::text[],
+        media_attachments JSONB NOT NULL DEFAULT '[]'::jsonb,
+        card_id TEXT,
+        is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
+        seasons_note_id TEXT,
+        seasons_feed_slug TEXT,
+        seasons_synced_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_hero_posts_hero_created ON hero_posts(hero_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_hero_posts_parent ON hero_posts(parent_post_id);
+      CREATE INDEX IF NOT EXISTS idx_hero_posts_tower ON hero_posts(tower);
+
+      CREATE TABLE IF NOT EXISTS hero_post_reactions (
+        id TEXT PRIMARY KEY,
+        post_id TEXT NOT NULL REFERENCES hero_posts(id) ON DELETE CASCADE,
+        reactor_hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        emoji TEXT NOT NULL DEFAULT '❤️',
+        author_profile_id UUID,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (post_id, reactor_hero_id, emoji)
+      );
+      CREATE INDEX IF NOT EXISTS idx_hero_post_reactions_post ON hero_post_reactions(post_id);
+    `);
+
+    this.schemaReady = true;
+    return true;
+  }
+}

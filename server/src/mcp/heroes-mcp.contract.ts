@@ -1,0 +1,466 @@
+import type { OpenAPIObject } from '@nestjs/swagger';
+
+export interface JsonSchemaProperty {
+  type?: string;
+  description?: string;
+  enum?: string[];
+  default?: unknown;
+  items?: Record<string, unknown>;
+  nullable?: boolean;
+  minimum?: number;
+  maximum?: number;
+}
+
+export interface McpToolDefinition {
+  name: string;
+  description: string;
+  swaggerDto?: string;
+  inputSchema: {
+    type: 'object';
+    properties: Record<string, JsonSchemaProperty>;
+    required?: string[];
+  };
+}
+
+export interface SwaggerMcpSyncReport {
+  syncedTools: string[];
+  missingSchemas: string[];
+  syncedAt: string;
+}
+
+export const HEROES_MCP_INSTRUCTIONS =
+  'Lemon Heroes MCP Server — Character Social Network, Hero Card Store, Skill Portfolios, Showcase Asset Vault, and Avatar Studio. ' +
+  'Authenticate remotely via `Authorization: Bearer <token>` or `x-api-key: <token>`. ' +
+  'Use list_actors / get_actor / create_hero / match_actors_for_task / upsert_actor_skill / delete_actor_skill to manage heroes and skills; ' +
+  'get_character_showcase / add_showcase_asset / add_showcase_assets_batch / update_showcase_asset / delete_showcase_asset / set_character_avatar / delete_character_avatar for showcases and avatars; ' +
+  'list_hero_cards / create_hero_card for collectible/era/decision cards; and list_hero_feed / create_hero_post / react_hero_post / manage_hero_relation for the character social network.';
+
+export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
+  {
+    name: 'list_actors',
+    description: 'List Lemon Heroes characters with portfolio skills, filtered by category, tower (FIRE/AIR/EARTH/WATER), skill, search, or isLead.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        category: { type: 'string', description: 'Hero category filter (HUMAN, MYTHIC, CYBER, SAGE).' },
+        tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'], description: 'Filter by Space Tower.' },
+        skill: { type: 'string', description: 'Filter by skill name, ID, category, or tag.' },
+        search: { type: 'string', description: 'Search by id, handle, name, title, skills, or affinities.' },
+        isLead: { type: 'boolean', description: 'Filter lead heroes.' },
+      },
+    },
+  },
+  {
+    name: 'get_actor',
+    description: 'Get a full hero profile card by ID or handle.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string', description: 'Hero ID or handle (e.g. "actor-alisa", "alisa_quantum").' },
+      },
+      required: ['actor'],
+    },
+  },
+  {
+    name: 'create_hero',
+    description: 'Create a new hero identity card in Lemon Heroes.',
+    swaggerDto: 'CreateHeroDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        handle: { type: 'string', description: 'Unique handle slug.' },
+        name: { type: 'string', description: 'Display name of the hero.' },
+        title: { type: 'string', description: 'Hero role/headline.' },
+        category: { type: 'string', enum: ['HUMAN', 'MYTHIC', 'CYBER', 'SAGE'], default: 'CYBER' },
+        tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
+        avatarIcon: { type: 'string', default: 'alisa' },
+        accentColor: { type: 'string', enum: ['amber', 'emerald', 'indigo', 'rose', 'cyan', 'violet'], default: 'violet' },
+        quote: { type: 'string' },
+        paradoxPhilosophy: { type: 'string' },
+        favoriteDesire: { type: 'string' },
+        era: { type: 'string' },
+        visibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' },
+      },
+      required: ['name'],
+    },
+  },
+  {
+    name: 'match_actors_for_task',
+    description: 'Match and rank heroes for a task or proposal based on skills, levels, workConditions, and tower.',
+    swaggerDto: 'MatchActorsForTaskDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        task: { type: 'string', description: 'Task title or description.' },
+        requiredSkills: { type: 'array', items: { type: 'string' } },
+        requiredConditions: { type: 'array', items: { type: 'string' } },
+        tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
+        limit: { type: 'number', minimum: 1, maximum: 24, default: 5 },
+      },
+    },
+  },
+  {
+    name: 'upsert_actor_skill',
+    description: 'Add or update a structured portfolio skill on a hero.',
+    swaggerDto: 'UpsertActorSkillDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string', description: 'Hero ID or handle.' },
+        id: { type: 'string' },
+        name: { type: 'string' },
+        category: {
+          type: 'string',
+          enum: ['ENGINEERING', 'ARCHITECTURE', 'DESIGN', 'STRATEGY', 'COMMUNICATION', 'AI_OPS', 'CRAFT'],
+          default: 'ENGINEERING',
+        },
+        level: { type: 'number', minimum: 1, maximum: 5, default: 4 },
+        description: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+        isPrimary: { type: 'boolean', default: false },
+        source: { type: 'string', enum: ['CANONICAL', 'CUSTOM', 'AGENT'], default: 'AGENT' },
+      },
+      required: ['actor', 'name'],
+    },
+  },
+  {
+    name: 'delete_actor_skill',
+    description: 'Remove a portfolio skill from a hero.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string' },
+        skillId: { type: 'string' },
+      },
+      required: ['actor', 'skillId'],
+    },
+  },
+  {
+    name: 'get_character_showcase',
+    description: 'Get a Hero Showcase (curated visual assets, posts, cards, relations, vectors, and Seasons feed).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string' },
+        slot: {
+          type: 'string',
+          enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'GALLERY'],
+        },
+        intent: {
+          type: 'string',
+          enum: ['showcase', 'support', 'counter', 'paradox', 'summary'],
+        },
+        vectorTag: { type: 'string' },
+        includeSeasons: { type: 'boolean', default: false },
+      },
+      required: ['actor'],
+    },
+  },
+  {
+    name: 'set_character_avatar',
+    description: 'Upload or update a real PNG/JPG/WebP avatar image via url, dataBase64, or showcaseAssetId.',
+    swaggerDto: 'SetCharacterAvatarDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string' },
+        url: { type: 'string' },
+        dataBase64: { type: 'string' },
+        filename: { type: 'string' },
+        mimeType: { type: 'string' },
+        showcaseAssetId: { type: 'string' },
+      },
+      required: ['actor'],
+    },
+  },
+  {
+    name: 'delete_character_avatar',
+    description: 'Delete custom avatar image and revert hero to canonical SVG icon.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string' },
+      },
+      required: ['actor'],
+    },
+  },
+  {
+    name: 'add_showcase_asset',
+    description: 'Add or upload a visual media asset into a hero Showcase store.',
+    swaggerDto: 'CreateShowcaseAssetDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string' },
+        mediaAssetId: { type: 'string' },
+        slot: {
+          type: 'string',
+          enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'GALLERY'],
+          default: 'GALLERY',
+        },
+        intent: {
+          type: 'string',
+          enum: ['showcase', 'support', 'counter', 'paradox', 'summary'],
+          default: 'showcase',
+        },
+        vectorTag: { type: 'string' },
+        title: { type: 'string' },
+        caption: { type: 'string' },
+        url: { type: 'string' },
+        thumbnailUrl: { type: 'string' },
+        filename: { type: 'string' },
+        mimeType: { type: 'string' },
+        dataBase64: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+        visibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' },
+        isFeatured: { type: 'boolean', default: false },
+        sortOrder: { type: 'number', default: 0 },
+      },
+      required: ['actor'],
+    },
+  },
+  {
+    name: 'add_showcase_assets_batch',
+    description: 'Upload or attach multiple showcase assets in a single call.',
+    swaggerDto: 'CreateShowcaseAssetsBatchDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string' },
+        items: { type: 'array', items: { type: 'object' } },
+        defaultSlot: {
+          type: 'string',
+          enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'GALLERY'],
+        },
+        defaultIntent: {
+          type: 'string',
+          enum: ['showcase', 'support', 'counter', 'paradox', 'summary'],
+        },
+        defaultVectorTag: { type: 'string' },
+        defaultCaption: { type: 'string' },
+        defaultVisibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'] },
+        defaultIsFeatured: { type: 'boolean' },
+      },
+      required: ['actor', 'items'],
+    },
+  },
+  {
+    name: 'update_showcase_asset',
+    description: 'Update slot, intent, vectorTag, title, caption, featured state, or sortOrder of a Showcase asset.',
+    swaggerDto: 'UpdateShowcaseAssetDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string' },
+        assetId: { type: 'string' },
+        slot: {
+          type: 'string',
+          enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'GALLERY'],
+        },
+        intent: {
+          type: 'string',
+          enum: ['showcase', 'support', 'counter', 'paradox', 'summary'],
+        },
+        vectorTag: { type: 'string', nullable: true },
+        title: { type: 'string', nullable: true },
+        caption: { type: 'string', nullable: true },
+        isFeatured: { type: 'boolean' },
+        sortOrder: { type: 'number' },
+      },
+      required: ['actor', 'assetId'],
+    },
+  },
+  {
+    name: 'delete_showcase_asset',
+    description: 'Remove an asset from a hero Showcase store.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string' },
+        assetId: { type: 'string' },
+      },
+      required: ['actor', 'assetId'],
+    },
+  },
+  {
+    name: 'post_character_view',
+    description: 'Publish a hero worldview / development vector post synced to Lemon Seasons.',
+    swaggerDto: 'CreateCharacterViewNoteDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string' },
+        title: { type: 'string' },
+        text: { type: 'string' },
+        type: { type: 'string', enum: ['thought', 'action', 'proposal'], default: 'thought' },
+        moodEmoji: { type: 'string', default: '✨' },
+        vectorTag: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+        mediaAssetIds: { type: 'array', items: { type: 'string' } },
+        todoList: { type: 'array', items: { type: 'object' } },
+        pinToHero: { type: 'boolean', default: true },
+      },
+      required: ['actor', 'text'],
+    },
+  },
+  {
+    name: 'list_hero_cards',
+    description: 'List stored collectible, skin, era, or decision cards from the Hero Card Store.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        heroId: { type: 'string' },
+        cardType: { type: 'string', enum: ['IDENTITY', 'SKIN', 'DECISION', 'ERA'] },
+        rarity: { type: 'string', enum: ['COMMON', 'RARE', 'EPIC', 'MYTHIC'] },
+        tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
+        era: { type: 'string' },
+        search: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'create_hero_card',
+    description: 'Store a new collectible, era skin, or decision card for a hero.',
+    swaggerDto: 'CreateHeroCardDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        heroId: { type: 'string' },
+        title: { type: 'string' },
+        subtitle: { type: 'string' },
+        description: { type: 'string' },
+        cardType: { type: 'string', enum: ['IDENTITY', 'SKIN', 'DECISION', 'ERA'], default: 'SKIN' },
+        rarity: { type: 'string', enum: ['COMMON', 'RARE', 'EPIC', 'MYTHIC'], default: 'RARE' },
+        era: { type: 'string' },
+        intent: { type: 'string', enum: ['showcase', 'support', 'counter', 'paradox', 'summary'], default: 'showcase' },
+        tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
+        artworkUrl: { type: 'string' },
+        prompt: { type: 'string' },
+        style: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+        isFeatured: { type: 'boolean', default: false },
+      },
+      required: ['heroId', 'title'],
+    },
+  },
+  {
+    name: 'list_hero_feed',
+    description: 'Read the character social network feed (filterable by tower, heroId, intent, vectorTag, search).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
+        heroId: { type: 'string' },
+        intent: { type: 'string', enum: ['showcase', 'support', 'counter', 'paradox', 'summary'] },
+        vectorTag: { type: 'string' },
+        search: { type: 'string' },
+        limit: { type: 'number', minimum: 1, maximum: 100, default: 20 },
+      },
+    },
+  },
+  {
+    name: 'create_hero_post',
+    description: 'Publish a social post or threaded reply as a hero (mirrored to Lemon Seasons).',
+    swaggerDto: 'CreateHeroPostDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        heroId: { type: 'string' },
+        coHeroId: { type: 'string' },
+        parentPostId: { type: 'string' },
+        postType: { type: 'string', enum: ['thought', 'action', 'proposal', 'dialogue'], default: 'thought' },
+        intent: { type: 'string', enum: ['showcase', 'support', 'counter', 'paradox', 'summary'], default: 'showcase' },
+        title: { type: 'string' },
+        text: { type: 'string' },
+        moodEmoji: { type: 'string', default: '✨' },
+        vectorTag: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+        cardId: { type: 'string' },
+        isPinned: { type: 'boolean', default: false },
+      },
+      required: ['heroId', 'text'],
+    },
+  },
+  {
+    name: 'react_hero_post',
+    description: 'Toggle a character emoji reaction on a social post.',
+    swaggerDto: 'ReactHeroPostDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        postId: { type: 'string' },
+        reactorHeroId: { type: 'string' },
+        emoji: { type: 'string', default: '❤️' },
+      },
+      required: ['postId', 'reactorHeroId'],
+    },
+  },
+  {
+    name: 'manage_hero_relation',
+    description: 'List or update FOLLOW / ALLY / RIVAL / MENTOR social relationships between heroes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['list', 'add', 'remove'], default: 'list' },
+        hero: { type: 'string', description: 'Source hero ID or handle.' },
+        targetHeroId: { type: 'string', description: 'Target hero ID or handle (for add/remove).' },
+        relationType: { type: 'string', enum: ['FOLLOW', 'ALLY', 'RIVAL', 'MENTOR'], default: 'FOLLOW' },
+        note: { type: 'string' },
+      },
+      required: ['hero'],
+    },
+  },
+];
+
+export function syncToolsWithOpenApi(
+  tools: McpToolDefinition[],
+  openApiDoc?: OpenAPIObject | null,
+): { tools: McpToolDefinition[]; report: SwaggerMcpSyncReport } {
+  const schemas = (openApiDoc?.components?.schemas ?? {}) as Record<string, any>;
+  const syncedTools: string[] = [];
+  const missingSchemas: string[] = [];
+
+  const cloned = tools.map((tool) => {
+    const nextTool: McpToolDefinition = {
+      ...tool,
+      inputSchema: {
+        ...tool.inputSchema,
+        properties: { ...tool.inputSchema.properties },
+        required: tool.inputSchema.required ? [...tool.inputSchema.required] : undefined,
+      },
+    };
+
+    if (!tool.swaggerDto) return nextTool;
+    const dtoSchema = schemas[tool.swaggerDto];
+    if (!dtoSchema || typeof dtoSchema !== 'object') {
+      missingSchemas.push(tool.swaggerDto);
+      return nextTool;
+    }
+
+    const dtoProps = (dtoSchema.properties ?? {}) as Record<string, any>;
+    for (const [propKey, propMeta] of Object.entries(nextTool.inputSchema.properties)) {
+      const swaggerProp = dtoProps[propKey];
+      if (!swaggerProp) continue;
+      nextTool.inputSchema.properties[propKey] = {
+        ...propMeta,
+        ...(swaggerProp.description ? { description: swaggerProp.description } : {}),
+        ...(Array.isArray(swaggerProp.enum) ? { enum: swaggerProp.enum } : {}),
+        ...(swaggerProp.default !== undefined && propMeta.default === undefined
+          ? { default: swaggerProp.default }
+          : {}),
+      };
+    }
+
+    syncedTools.push(tool.name);
+    return nextTool;
+  });
+
+  return {
+    tools: cloned,
+    report: {
+      syncedTools,
+      missingSchemas: Array.from(new Set(missingSchemas)),
+      syncedAt: new Date().toISOString(),
+    },
+  };
+}

@@ -1,0 +1,788 @@
+import crypto from 'node:crypto';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type {
+  ArenaActorCardDto,
+  CharacterDevelopmentVectorDto,
+  CharacterShowcaseAssetDto,
+  CharacterShowcaseResponseDto,
+  CharacterViewNoteDto,
+  CollectibleHeroCardDto,
+  HeroRelationDto,
+  ShowcaseAssetIntent,
+  ShowcaseAssetSlot,
+} from '@lemon/heroes-sdk';
+import { CardsService } from '../cards/cards.service';
+import { DatabaseService } from '../database/database.service';
+import { HeroCallerContext, HeroesService } from '../heroes/heroes.service';
+import { MediaSeasonsService } from '../media/media-seasons.service';
+import { SocialService } from '../social/social.service';
+import {
+  CreateCharacterViewNoteDto,
+  CreateShowcaseAssetDto,
+  CreateShowcaseAssetsBatchDto,
+  SetCharacterAvatarDto,
+  UpdateShowcaseAssetDto,
+} from './showcase.dto';
+
+const VALID_SLOTS = new Set<ShowcaseAssetSlot>([
+  'HERO_BANNER',
+  'ATTENTION_HOOK',
+  'VECTOR_EXAMPLE',
+  'DECISION_CARD',
+  'GALLERY',
+]);
+
+const VALID_INTENTS = new Set<ShowcaseAssetIntent>([
+  'showcase',
+  'support',
+  'counter',
+  'paradox',
+  'summary',
+]);
+
+export interface HeroShowcaseExtendedResponseDto extends CharacterShowcaseResponseDto {
+  cards: CollectibleHeroCardDto[];
+  relations: {
+    outgoing: HeroRelationDto[];
+    incoming: HeroRelationDto[];
+    followersCount: number;
+    followingCount: number;
+  };
+}
+
+@Injectable()
+export class ShowcaseService {
+  private readonly memoryAssets = new Map<string, CharacterShowcaseAssetDto[]>();
+
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly heroesService: HeroesService,
+    private readonly mediaSeasons: MediaSeasonsService,
+    private readonly cardsService: CardsService,
+    private readonly socialService: SocialService,
+  ) {}
+
+  private normalizeSlot(raw?: string): ShowcaseAssetSlot {
+    const upper = (raw || 'GALLERY').trim().toUpperCase() as ShowcaseAssetSlot;
+    return VALID_SLOTS.has(upper) ? upper : 'GALLERY';
+  }
+
+  private normalizeIntent(raw?: string): ShowcaseAssetIntent {
+    const lower = (raw || 'showcase').trim().toLowerCase() as ShowcaseAssetIntent;
+    return VALID_INTENTS.has(lower) ? lower : 'showcase';
+  }
+
+  private normalizeVectorTag(raw?: string | null): string | null {
+    const clean = (raw || '').trim().replace(/^#/, '').replace(/^vector:/i, '');
+    return clean || null;
+  }
+
+  private mapAssetRow(row: any): CharacterShowcaseAssetDto {
+    return {
+      id: row.id,
+      actorId: row.heroId,
+      mediaAssetId: row.mediaAssetId ?? null,
+      slot: this.normalizeSlot(row.slot),
+      intent: this.normalizeIntent(row.intent),
+      vectorTag: row.vectorTag ?? null,
+      title: row.title ?? null,
+      caption: row.caption ?? null,
+      url: row.url,
+      thumbnailUrl: row.thumbnailUrl ?? row.url ?? null,
+      filename: row.filename ?? null,
+      mimeType: row.mimeType ?? null,
+      sourceAssetId: row.sourceAssetId ?? null,
+      style: row.style ?? null,
+      prompt: row.prompt ?? null,
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      visibility: row.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
+      isFeatured: Boolean(row.isFeatured),
+      sortOrder: Number(row.sortOrder ?? 0),
+      usageCount: Number(row.usageCount ?? 0),
+      source: 'SHOWCASE_DB',
+      createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
+    };
+  }
+
+  async getShowcase(
+    idOrHandle: string,
+    opts?: {
+      slot?: string;
+      intent?: string;
+      vectorTag?: string;
+      includeSeasons?: boolean;
+      profileId?: string;
+    },
+  ): Promise<HeroShowcaseExtendedResponseDto> {
+    const hero = await this.heroesService.findOne(idOrHandle);
+    const folderPath = `universe/characters/${hero.id}`;
+    const seasonsFeedSlug = `character-${hero.id}`;
+
+    const [dbAssets, hubAssets, posts, cards, relations, seasonsFeed] = await Promise.all([
+      this.listStoredAssets(hero.id),
+      this.mediaSeasons.queryHeroMediaHubAssets(hero.id, { limit: 50 }).catch(() => []),
+      this.socialService.listFeed({ heroId: hero.id, limit: 40 }),
+      this.cardsService.listCards({ heroId: hero.id }),
+      this.socialService.getRelations(hero.id),
+      opts?.includeSeasons
+        ? this.mediaSeasons.fetchHeroSeasonsFeed(hero.id, {
+            profileId: opts.profileId,
+            limit: 20,
+          })
+        : Promise.resolve({ connected: false, total: 0, items: [] }),
+    ]);
+
+    const knownMediaIds = new Set(
+      dbAssets.map((a) => a.mediaAssetId).filter((id): id is string => Boolean(id)),
+    );
+
+    const mergedAssets: CharacterShowcaseAssetDto[] = [...dbAssets];
+    for (const hubAsset of hubAssets) {
+      if (knownMediaIds.has(hubAsset.id)) continue;
+      const slotTag = hubAsset.tags.find((t) => t.startsWith('slot:'))?.slice(5);
+      const intentTag = hubAsset.tags.find((t) => t.startsWith('intent:'))?.slice(7);
+      const vectorFromTag = hubAsset.tags.find((t) => t.startsWith('vector:'))?.slice(7) ?? null;
+
+      mergedAssets.push({
+        id: `hub-${hubAsset.id}`,
+        actorId: hero.id,
+        mediaAssetId: hubAsset.id,
+        slot: this.normalizeSlot(slotTag),
+        intent: this.normalizeIntent(intentTag),
+        vectorTag: vectorFromTag,
+        title: hubAsset.title ?? hubAsset.filename,
+        caption: hubAsset.description ?? hubAsset.userPrompt ?? null,
+        url: hubAsset.url,
+        thumbnailUrl: hubAsset.thumbnailUrl || hubAsset.url,
+        filename: hubAsset.filename,
+        mimeType: hubAsset.mimeType,
+        sourceAssetId: hubAsset.sourceAssetId ?? null,
+        style: hubAsset.style ?? null,
+        prompt: hubAsset.prompt ?? null,
+        tags: hubAsset.tags || [],
+        visibility: hubAsset.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
+        isFeatured: Boolean(hubAsset.isFavorite),
+        sortOrder: 100,
+        usageCount: hubAsset.usageCount ?? 0,
+        source: 'MEDIA_HUB',
+        createdAt: hubAsset.createdAt,
+      });
+    }
+
+    const views: CharacterViewNoteDto[] = posts.map((p) => ({
+      id: p.id,
+      boardId: `character-${hero.id}`,
+      dateKey: p.createdAt.slice(0, 10),
+      time: p.createdAt.slice(11, 16),
+      type: p.postType,
+      actorId: p.heroId,
+      actorName: p.heroName,
+      title: p.title,
+      text: p.text,
+      moodEmoji: p.moodEmoji,
+      tags: p.tags,
+      mediaAttachments: p.mediaAttachments,
+      isPinnedToHero: p.isPinned,
+      votesCount: p.reactions.reduce((acc, r) => acc + r.count, 0),
+      seasonsNoteId: p.seasonsNoteId,
+      seasonsSyncedAt: p.seasonsSyncedAt,
+      createdAt: p.createdAt,
+    }));
+
+    const slotFilter = opts?.slot?.trim() ? this.normalizeSlot(opts.slot) : undefined;
+    const intentFilter = opts?.intent?.trim() ? this.normalizeIntent(opts.intent) : undefined;
+    const vectorFilter = this.normalizeVectorTag(opts?.vectorTag);
+
+    const filteredAssets = mergedAssets.filter((asset) => {
+      if (slotFilter && asset.slot !== slotFilter) return false;
+      if (intentFilter && asset.intent !== intentFilter) return false;
+      if (vectorFilter && asset.vectorTag !== vectorFilter && !asset.tags.includes(`vector:${vectorFilter}`)) {
+        return false;
+      }
+      return true;
+    });
+
+    const filteredViews = vectorFilter
+      ? views.filter(
+          (v) =>
+            v.tags.includes(`vector:${vectorFilter}`) ||
+            v.tags.includes(vectorFilter) ||
+            v.text.toLowerCase().includes(vectorFilter.toLowerCase()),
+        )
+      : views;
+
+    const developmentVectors = this.buildDevelopmentVectors(hero, mergedAssets, views);
+    const recommendedAssetIds = mergedAssets
+      .filter((a) => a.isFeatured || a.slot === 'DECISION_CARD' || a.slot === 'ATTENTION_HOOK')
+      .slice(0, 6)
+      .map((a) => a.mediaAssetId || a.id);
+
+    return {
+      actor: hero,
+      folderPath,
+      seasonsFeedSlug,
+      assets: filteredAssets,
+      views: filteredViews,
+      cards,
+      relations: {
+        outgoing: relations.outgoing,
+        incoming: relations.incoming,
+        followersCount: relations.followersCount,
+        followingCount: relations.followingCount,
+      },
+      developmentVectors,
+      seasonsFeed: {
+        connected: Boolean(seasonsFeed.connected),
+        total: Number(seasonsFeed.total ?? 0),
+        items: Array.isArray(seasonsFeed.items) ? seasonsFeed.items : [],
+        ...('error' in seasonsFeed && seasonsFeed.error ? { error: seasonsFeed.error } : {}),
+      },
+      agentBrief: {
+        recommendedAssetIds,
+        exampleDecisionsCount: views.filter((v) => v.type === 'proposal' || v.type === 'action').length,
+        primarySkills: (hero.skills ?? [])
+          .slice()
+          .sort((a, b) => Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary)) || b.level - a.level)
+          .slice(0, 4)
+          .map((s) => ({ id: s.id, name: s.name, category: s.category, level: s.level })),
+        skillTags: Array.from(new Set((hero.skills ?? []).flatMap((s) => s.tags ?? []))).slice(0, 12),
+        summaryPromptHint:
+          `${hero.name} (${hero.tower ?? hero.category}): ${hero.paradoxPhilosophy} ` +
+          `Ключевые скиллы: ${(hero.skills ?? []).map((s) => `${s.name} [${s.level}/5]`).join(', ') || 'не указаны'}. ` +
+          `Доступно ассетов витрины: ${mergedAssets.length}, карточек: ${cards.length}, постов: ${views.length}.`,
+      },
+    };
+  }
+
+  private async listStoredAssets(heroId: string): Promise<CharacterShowcaseAssetDto[]> {
+    try {
+      await this.db.ensureSchema();
+      const { rows } = await this.db.query(
+        `
+          SELECT
+            id,
+            hero_id AS "heroId",
+            media_asset_id AS "mediaAssetId",
+            slot,
+            intent,
+            vector_tag AS "vectorTag",
+            title,
+            caption,
+            url,
+            thumbnail_url AS "thumbnailUrl",
+            filename,
+            mime_type AS "mimeType",
+            source_asset_id AS "sourceAssetId",
+            style,
+            prompt,
+            COALESCE(tags, '{}'::text[]) AS tags,
+            visibility,
+            is_featured AS "isFeatured",
+            sort_order AS "sortOrder",
+            usage_count AS "usageCount",
+            created_at AS "createdAt"
+          FROM hero_showcase_assets
+          WHERE hero_id = $1
+          ORDER BY is_featured DESC, sort_order ASC, created_at DESC
+        `,
+        [heroId],
+      );
+      return rows.map((row) => this.mapAssetRow(row));
+    } catch {
+      return [...(this.memoryAssets.get(heroId) ?? [])];
+    }
+  }
+
+  private buildDevelopmentVectors(
+    hero: ArenaActorCardDto,
+    assets: CharacterShowcaseAssetDto[],
+    views: CharacterViewNoteDto[],
+  ): CharacterDevelopmentVectorDto[] {
+    const map = new Map<string, CharacterDevelopmentVectorDto>();
+
+    const ensure = (
+      rawTag: string,
+      label: string,
+      source: CharacterDevelopmentVectorDto['source'],
+    ): CharacterDevelopmentVectorDto => {
+      const key = rawTag.trim().toLowerCase();
+      const existing = map.get(key);
+      if (existing) return existing;
+      const created: CharacterDevelopmentVectorDto = {
+        tag: key,
+        label,
+        source,
+        notesCount: 0,
+        assetsCount: 0,
+      };
+      map.set(key, created);
+      return created;
+    };
+
+    for (const cond of hero.workConditions ?? []) {
+      const slug = cond
+        .toLowerCase()
+        .replace(/[^a-zа-яё0-9]+/gi, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 32);
+      if (slug) ensure(slug, cond, 'WORK_CONDITION');
+    }
+
+    for (const view of views) {
+      for (const tag of view.tags) {
+        if (tag.startsWith('vector:')) {
+          const clean = tag.slice(7);
+          const item = ensure(clean, clean, 'NOTE');
+          item.notesCount += 1;
+        }
+      }
+    }
+
+    for (const asset of assets) {
+      if (asset.vectorTag) {
+        const item = ensure(asset.vectorTag, asset.vectorTag, 'ASSET');
+        item.assetsCount += 1;
+      }
+      for (const tag of asset.tags) {
+        if (tag.startsWith('vector:')) {
+          const clean = tag.slice(7);
+          const item = ensure(clean, clean, 'ASSET');
+          if (clean !== asset.vectorTag) item.assetsCount += 1;
+        }
+      }
+    }
+
+    if (map.size === 0) {
+      for (const affinity of hero.affinities.slice(0, 4)) {
+        ensure(affinity, affinity, 'AFFINITY');
+      }
+    }
+
+    return Array.from(map.values());
+  }
+
+  async addAsset(
+    idOrHandle: string,
+    dto: CreateShowcaseAssetDto,
+    caller?: HeroCallerContext,
+  ): Promise<CharacterShowcaseAssetDto> {
+    const hero = await this.heroesService.findOne(idOrHandle);
+    this.heroesService.assertCanMutateHero(hero, caller);
+
+    const slot = this.normalizeSlot(dto.slot);
+    const intent = this.normalizeIntent(dto.intent);
+    const vectorTag = this.normalizeVectorTag(dto.vectorTag);
+    const visibility: 'PUBLIC' | 'PRIVATE' = dto.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC';
+
+    const baseTags = Array.from(
+      new Set([
+        `character:${hero.id}`,
+        'showcase',
+        `slot:${slot.toLowerCase()}`,
+        `intent:${intent}`,
+        ...(vectorTag ? [`vector:${vectorTag}`] : []),
+        ...(hero.tower ? [`tower:${hero.tower.toLowerCase()}`] : []),
+        ...(Array.isArray(dto.tags) ? dto.tags : []),
+      ]),
+    );
+
+    let url = dto.url?.trim() || '';
+    let thumbnailUrl = dto.thumbnailUrl?.trim() || null;
+    let filename = dto.filename?.trim() || null;
+    let mimeType = dto.mimeType?.trim() || null;
+    let mediaAssetId = dto.mediaAssetId?.trim() || null;
+
+    const inlineDataUrl = dto.dataBase64?.trim() || (url.startsWith('data:') ? url : '');
+
+    if (inlineDataUrl) {
+      const uploadRes = await this.mediaSeasons.uploadMediaAttachment({
+        filename: filename || `${hero.id}-${slot.toLowerCase()}-${Date.now()}.png`,
+        mimeType: mimeType || 'image/png',
+        dataBase64: inlineDataUrl,
+        caption: dto.caption || dto.title || `${hero.name} · ${slot}`,
+        visibility,
+        folderPath: `universe/characters/${hero.id}/showcase`,
+        tags: baseTags,
+      });
+      url = uploadRes.attachment.url;
+      thumbnailUrl = uploadRes.attachment.thumbnailUrl || uploadRes.attachment.url;
+      filename = uploadRes.attachment.filename || filename;
+      mimeType = uploadRes.attachment.mimeType || mimeType;
+      mediaAssetId = uploadRes.attachment.mediaAssetId || mediaAssetId;
+    } else if (mediaAssetId && !url) {
+      const resolved = await this.mediaSeasons.resolveMediaHubAttachments([mediaAssetId], {
+        trackUsage: false,
+      });
+      if (resolved[0]) {
+        url = resolved[0].url;
+        thumbnailUrl = resolved[0].thumbnailUrl || resolved[0].url;
+        filename = resolved[0].filename || filename;
+        mimeType = resolved[0].mimeType || mimeType;
+      }
+    }
+
+    if (!url) {
+      throw new BadRequestException('Необходимо передать dataBase64, url или существующий mediaAssetId.');
+    }
+
+    const record: CharacterShowcaseAssetDto = {
+      id: `showcase-${crypto.randomUUID().slice(0, 12)}`,
+      actorId: hero.id,
+      mediaAssetId,
+      slot,
+      intent,
+      vectorTag,
+      title: dto.title?.trim() || filename || `${hero.name} · ${slot}`,
+      caption: dto.caption?.trim() || null,
+      url,
+      thumbnailUrl: thumbnailUrl || url,
+      filename,
+      mimeType,
+      sourceAssetId: dto.sourceAssetId?.trim() || null,
+      style: dto.style?.trim() || null,
+      prompt: dto.prompt?.trim() || null,
+      tags: baseTags,
+      visibility,
+      isFeatured: Boolean(dto.isFeatured),
+      sortOrder: Number(dto.sortOrder ?? 0),
+      usageCount: 0,
+      source: 'SHOWCASE_DB',
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      await this.db.ensureSchema();
+      await this.db.query(
+        `
+          INSERT INTO hero_showcase_assets (
+            id, hero_id, media_asset_id, slot, intent, vector_tag,
+            title, caption, url, thumbnail_url, filename, mime_type,
+            source_asset_id, style, prompt, tags, visibility, is_featured, sort_order
+          ) VALUES (
+            $1, $2, $3, $4, $5, $6,
+            $7, $8, $9, $10, $11, $12,
+            $13, $14, $15, $16, $17, $18, $19
+          )
+        `,
+        [
+          record.id,
+          record.actorId,
+          record.mediaAssetId,
+          record.slot,
+          record.intent,
+          record.vectorTag,
+          record.title,
+          record.caption,
+          record.url,
+          record.thumbnailUrl,
+          record.filename,
+          record.mimeType,
+          record.sourceAssetId,
+          record.style,
+          record.prompt,
+          record.tags,
+          record.visibility,
+          record.isFeatured,
+          record.sortOrder,
+        ],
+      );
+    } catch {
+      const existing = this.memoryAssets.get(hero.id) ?? [];
+      this.memoryAssets.set(hero.id, [record, ...existing]);
+    }
+
+    return record;
+  }
+
+  async addAssetsBatch(
+    idOrHandle: string,
+    dto: CreateShowcaseAssetsBatchDto,
+    caller?: HeroCallerContext,
+  ): Promise<{ uploadedCount: number; assets: CharacterShowcaseAssetDto[] }> {
+    const items = Array.isArray(dto.items) ? dto.items : [];
+    if (items.length === 0) {
+      throw new BadRequestException('Список items для загрузки ассетов не может быть пустым.');
+    }
+
+    const hero = await this.heroesService.findOne(idOrHandle);
+    this.heroesService.assertCanMutateHero(hero, caller);
+
+    const assets: CharacterShowcaseAssetDto[] = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const merged: CreateShowcaseAssetDto = {
+        ...item,
+        slot: item.slot ?? dto.defaultSlot,
+        intent: item.intent ?? dto.defaultIntent,
+        vectorTag: item.vectorTag ?? dto.defaultVectorTag,
+        caption: item.caption ?? dto.defaultCaption,
+        visibility: item.visibility ?? dto.defaultVisibility,
+        isFeatured: item.isFeatured ?? dto.defaultIsFeatured,
+        sortOrder: item.sortOrder ?? i,
+      };
+      assets.push(await this.addAsset(hero.id, merged, caller));
+    }
+
+    return { uploadedCount: assets.length, assets };
+  }
+
+  async updateAsset(
+    idOrHandle: string,
+    assetRecordId: string,
+    dto: UpdateShowcaseAssetDto,
+    caller?: HeroCallerContext,
+  ): Promise<CharacterShowcaseAssetDto> {
+    const hero = await this.heroesService.findOne(idOrHandle);
+    this.heroesService.assertCanMutateHero(hero, caller);
+
+    const list = await this.listStoredAssets(hero.id);
+    const current = list.find((a) => a.id === assetRecordId);
+    if (!current) {
+      throw new NotFoundException(`Ассет витрины '${assetRecordId}' для героя '${hero.id}' не найден.`);
+    }
+
+    const nextSlot = dto.slot !== undefined ? this.normalizeSlot(dto.slot) : current.slot;
+    const nextIntent = dto.intent !== undefined ? this.normalizeIntent(dto.intent) : current.intent;
+    const nextVectorTag =
+      dto.vectorTag !== undefined ? this.normalizeVectorTag(dto.vectorTag) : current.vectorTag;
+
+    const preservedTags = (current.tags || []).filter(
+      (t) => !t.startsWith('slot:') && !t.startsWith('intent:') && !t.startsWith('vector:'),
+    );
+    const nextTags = Array.from(
+      new Set([
+        ...preservedTags,
+        `slot:${nextSlot.toLowerCase()}`,
+        `intent:${nextIntent}`,
+        ...(nextVectorTag ? [`vector:${nextVectorTag}`] : []),
+      ]),
+    );
+
+    const updated: CharacterShowcaseAssetDto = {
+      ...current,
+      slot: nextSlot,
+      intent: nextIntent,
+      vectorTag: nextVectorTag,
+      title: dto.title !== undefined ? dto.title : current.title,
+      caption: dto.caption !== undefined ? dto.caption : current.caption,
+      isFeatured: dto.isFeatured !== undefined ? Boolean(dto.isFeatured) : current.isFeatured,
+      sortOrder: dto.sortOrder !== undefined ? Number(dto.sortOrder) : current.sortOrder,
+      tags: nextTags,
+    };
+
+    try {
+      await this.db.query(
+        `
+          UPDATE hero_showcase_assets
+          SET slot = $3,
+              intent = $4,
+              vector_tag = $5,
+              title = $6,
+              caption = $7,
+              is_featured = $8,
+              sort_order = $9,
+              tags = $10
+          WHERE id = $1 AND hero_id = $2
+        `,
+        [
+          updated.id,
+          hero.id,
+          updated.slot,
+          updated.intent,
+          updated.vectorTag,
+          updated.title,
+          updated.caption,
+          updated.isFeatured,
+          updated.sortOrder,
+          updated.tags,
+        ],
+      );
+    } catch {
+      const mem = this.memoryAssets.get(hero.id) ?? [];
+      this.memoryAssets.set(
+        hero.id,
+        mem.map((item) => (item.id === updated.id ? updated : item)),
+      );
+    }
+
+    return updated;
+  }
+
+  async deleteAsset(
+    idOrHandle: string,
+    assetRecordId: string,
+    caller?: HeroCallerContext,
+  ): Promise<{ deleted: boolean; id: string }> {
+    const hero = await this.heroesService.findOne(idOrHandle);
+    this.heroesService.assertCanMutateHero(hero, caller);
+
+    try {
+      const res = await this.db.query(
+        `DELETE FROM hero_showcase_assets WHERE id = $1 AND hero_id = $2 RETURNING id`,
+        [assetRecordId, hero.id],
+      );
+      if (res.rows.length === 0) {
+        throw new NotFoundException(`Ассет витрины '${assetRecordId}' не найден.`);
+      }
+    } catch (err) {
+      if (err instanceof NotFoundException) throw err;
+      const mem = this.memoryAssets.get(hero.id) ?? [];
+      this.memoryAssets.set(
+        hero.id,
+        mem.filter((item) => item.id !== assetRecordId),
+      );
+    }
+    return { deleted: true, id: assetRecordId };
+  }
+
+  async createViewNote(
+    idOrHandle: string,
+    dto: CreateCharacterViewNoteDto,
+    caller?: HeroCallerContext,
+  ) {
+    const res = await this.socialService.createPost(
+      {
+        heroId: idOrHandle,
+        title: dto.title,
+        text: dto.text,
+        postType: dto.type || 'thought',
+        intent: 'showcase',
+        moodEmoji: dto.moodEmoji,
+        vectorTag: dto.vectorTag,
+        tags: dto.tags,
+        mediaAssetIds: dto.mediaAssetIds,
+        isPinned: dto.pinToHero !== false,
+        todoList: dto.todoList,
+      },
+      caller,
+    );
+
+    const p = res.post;
+    const note: CharacterViewNoteDto = {
+      id: p.id,
+      boardId: `character-${p.heroId}`,
+      dateKey: p.createdAt.slice(0, 10),
+      time: p.createdAt.slice(11, 16),
+      type: p.postType,
+      actorId: p.heroId,
+      actorName: p.heroName,
+      title: p.title,
+      text: p.text,
+      moodEmoji: p.moodEmoji,
+      tags: p.tags,
+      mediaAttachments: p.mediaAttachments,
+      isPinnedToHero: p.isPinned,
+      votesCount: p.reactions.reduce((acc, r) => acc + r.count, 0),
+      seasonsNoteId: p.seasonsNoteId,
+      seasonsSyncedAt: p.seasonsSyncedAt,
+      createdAt: p.createdAt,
+    };
+
+    return { note, seasonsSync: res.seasonsSync };
+  }
+
+  async setCharacterAvatar(
+    idOrHandle: string,
+    dto: SetCharacterAvatarDto,
+    file?: { originalname?: string; mimetype?: string; buffer: Buffer },
+    caller?: HeroCallerContext,
+  ): Promise<{
+    actorId: string;
+    avatarImageUrl: string;
+    mimeType?: string;
+    sizeBytes?: number;
+  }> {
+    const hero = await this.heroesService.findOne(idOrHandle);
+    this.heroesService.assertCanMutateHero(hero, caller);
+
+    const allowedMimes = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
+    const maxBinaryBytes = 15 * 1024 * 1024;
+
+    let avatarImageUrl = dto?.url?.trim() || '';
+    let mimeType = dto?.mimeType?.trim().toLowerCase() || undefined;
+    let sizeBytes: number | undefined;
+
+    const inlineData = dto?.dataBase64?.trim() || (avatarImageUrl.startsWith('data:') ? avatarImageUrl : '');
+
+    if (file?.buffer || inlineData) {
+      let resolvedMime = (file?.mimetype || mimeType || 'image/png').toLowerCase();
+      let buffer: Buffer;
+
+      if (file?.buffer) {
+        buffer = file.buffer;
+      } else {
+        const dataUrlMatch = inlineData.match(/^data:([^;]+);base64,/i);
+        resolvedMime = (dataUrlMatch?.[1] || mimeType || 'image/png').toLowerCase();
+        const cleanBase64 = inlineData.replace(/^data:[^;]+;base64,/, '');
+        buffer = Buffer.from(cleanBase64, 'base64');
+      }
+
+      if (!allowedMimes.has(resolvedMime)) {
+        throw new BadRequestException('Поддерживаются только PNG, JPG или WebP изображения для аватара.');
+      }
+      if (buffer.byteLength === 0) {
+        throw new BadRequestException('Файл изображения пуст.');
+      }
+      if (buffer.byteLength > maxBinaryBytes) {
+        throw new BadRequestException('Размер изображения аватара превышает лимит 15 МБ.');
+      }
+
+      const ext = resolvedMime === 'image/png' ? 'png' : resolvedMime === 'image/webp' ? 'webp' : 'jpg';
+      const filename = file?.originalname?.trim() || dto?.filename?.trim() || `${hero.id}-avatar.${ext}`;
+      const uploadOptions = {
+        filename,
+        mimeType: resolvedMime,
+        caption: `${hero.name} · Real Avatar`,
+        visibility: 'PUBLIC' as const,
+        folderPath: `universe/characters/${hero.id}/avatar`,
+        tags: [`character:${hero.id}`, 'real-avatar', 'showcase'],
+      };
+      const uploadRes = file?.buffer
+        ? await this.mediaSeasons.uploadMediaBuffer({ ...uploadOptions, buffer })
+        : await this.mediaSeasons.uploadMediaAttachment({
+            ...uploadOptions,
+            dataBase64: inlineData,
+          });
+
+      avatarImageUrl = uploadRes.attachment.url;
+      mimeType = resolvedMime;
+      sizeBytes = buffer.byteLength;
+    } else if (dto?.showcaseAssetId?.trim()) {
+      const targetId = dto.showcaseAssetId.trim();
+      const assets = await this.listStoredAssets(hero.id);
+      const found = assets.find((a) => a.id === targetId || a.mediaAssetId === targetId);
+      if (!found) {
+        throw new NotFoundException(`Ассет витрины '${targetId}' не найден для героя '${hero.id}'.`);
+      }
+      avatarImageUrl = found.url;
+      mimeType = found.mimeType ?? undefined;
+    }
+
+    if (!avatarImageUrl) {
+      throw new BadRequestException('Передайте файл, dataBase64 (PNG/JPG/WebP), url или showcaseAssetId.');
+    }
+
+    await this.heroesService.setAvatarImageUrl(hero.id, avatarImageUrl);
+
+    return {
+      actorId: hero.id,
+      avatarImageUrl,
+      ...(mimeType ? { mimeType } : {}),
+      ...(sizeBytes !== undefined ? { sizeBytes } : {}),
+    };
+  }
+
+  async deleteCharacterAvatar(
+    idOrHandle: string,
+    caller?: HeroCallerContext,
+  ): Promise<{ actorId: string; avatarImageUrl: null; deleted: boolean }> {
+    const hero = await this.heroesService.findOne(idOrHandle);
+    this.heroesService.assertCanMutateHero(hero, caller);
+    await this.heroesService.setAvatarImageUrl(hero.id, null);
+    return { actorId: hero.id, avatarImageUrl: null, deleted: true };
+  }
+}
