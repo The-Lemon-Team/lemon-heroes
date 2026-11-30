@@ -1,0 +1,25 @@
+{
+  "name": "lemon-heroes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lemon Heroes — Character Social Network, Hero Card Store, Showcase Asset Vault, @lemon/heroes-sdk & Heroes MCP Server",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/The-Lemon-Team/lemon-heroes.git"
+  },
+  "scripts": {
+    "build:sdk": "npm --prefix packages/heroes-sdk run build",
+    "build:server": "npm --prefix server run build",
+    "build:web": "npm --prefix web run build",
+    "build": "npm run build:sdk && npm run build:server && npm run build:web",
+    "test:sdk": "npm --prefix packages/heroes-sdk test",
+    "test:server": "npm --prefix server test",
+    "test:web": "npm --prefix web run test:ci",
+    "start:server": "npm --prefix server run start:dev",
+    "start:web": "npm --prefix web start",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "mcp:stdio": "npm --prefix server run mcp:stdio",
+    "mcp:http": "npm --prefix server run mcp:http"
+  }
+}

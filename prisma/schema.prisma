@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlayerType {
+  HUMAN
+  AGENT
+  GM
+}
+
+enum HeroRelationType {
+  FOLLOW
+  ALLY
+  RIVAL
+  MENTOR
+}
+
+enum HeroCardType {
+  IDENTITY
+  SKIN
+  DECISION
+  ERA
+}
+
+enum HeroCardRarity {
+  COMMON
+  RARE
+  EPIC
+  MYTHIC
+}
+
+model Profile {
+  id              String     @id @default(uuid()) @db.Uuid
+  handle          String     @unique
+  displayName     String     @map("display_name")
+  avatarIcon      String?    @map("avatar_icon")
+  playerType      PlayerType @default(HUMAN) @map("player_type")
+  isAdmin         Boolean    @default(false) @map("is_admin")
+  defaultFeedSlug String?    @map("default_feed_slug")
+  seasonsUserId   String?    @map("seasons_user_id")
+  seasonsUserKey  String?    @map("seasons_user_key")
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  heroes    Hero[]
+  apiTokens ProfileApiToken[]
+
+  @@map("profiles")
+}
+
+model ProfileApiToken {
+  id          String    @id @default(uuid()) @db.Uuid
+  profileId   String    @map("profile_id") @db.Uuid
+  label       String?
+  tokenHash   String    @unique @map("token_hash")
+  tokenPrefix String    @map("token_prefix")
+  scopes      String[]  @default(["heroes:read", "heroes:write", "mcp:access"])
+  createdAt   DateTime  @default(now()) @map("created_at")
+  lastUsedAt  DateTime? @map("last_used_at")
+  expiresAt   DateTime? @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@map("profile_api_tokens")
+}
+
+model Hero {
+  id                String   @id
+  handle            String   @unique
+  flowId            String?  @map("flow_id")
+  ownerProfileId    String?  @map("owner_profile_id") @db.Uuid
+  name              String
+  title             String
+  category          String
+  categoryLabel     String   @map("category_label")
+  avatarIcon        String   @map("avatar_icon")
+  avatarImageUrl    String?  @map("avatar_image_url")
+  accentColor       String   @map("accent_color")
+  rankLabel         String   @map("rank_label")
+  quote             String
+  paradoxPhilosophy String   @map("paradox_philosophy")
+  favoriteDesire    String   @map("favorite_desire")
+  affinities        String[] @default([])
+  skills            Json     @default("[]")
+  traits            Json     @default("{}")
+  sampleVoices      Json     @default("{}") @map("sample_voices")
+  tower             String?
+  engineeringRole   String?  @map("engineering_role")
+  everydayRole      String?  @map("everyday_role")
+  workConditions    String[] @default([]) @map("work_conditions")
+  voicePitch        Float    @default(1.0) @map("voice_pitch")
+  voiceRate         Float    @default(1.0) @map("voice_rate")
+  voicesCount       Int      @default(0) @map("voices_count")
+  era               String?
+  visibility        String   @default("PUBLIC")
+  isLead            Boolean  @default(false) @map("is_lead")
+  isCanonical       Boolean  @default(false) @map("is_canonical")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  ownerProfile      Profile?             @relation(fields: [ownerProfileId], references: [id], onDelete: SetNull)
+  showcaseAssets    HeroShowcaseAsset[]
+  cards             HeroCard[]
+  posts             HeroPost[]           @relation("HeroAuthorPosts")
+  coPosts           HeroPost[]           @relation("HeroCoAuthorPosts")
+  outgoingRelations HeroRelation[]       @relation("HeroOutgoingRelations")
+  incomingRelations HeroRelation[]       @relation("HeroIncomingRelations")
+  reactions         HeroPostReaction[]
+
+  @@index([tower])
+  @@index([category])
+  @@map("heroes")
+}
+
+model HeroShowcaseAsset {
+  id            String   @id
+  heroId        String   @map("hero_id")
+  mediaAssetId  String?  @map("media_asset_id")
+  slot          String   @default("GALLERY")
+  intent        String   @default("showcase")
+  vectorTag     String?  @map("vector_tag")
+  title         String?
+  caption       String?
+  url           String
+  thumbnailUrl  String?  @map("thumbnail_url")
+  filename      String?
+  mimeType      String?  @map("mime_type")
+  sourceAssetId String?  @map("source_asset_id")
+  style         String?
+  prompt        String?
+  tags          String[] @default([])
+  visibility    String   @default("PUBLIC")
+  isFeatured    Boolean  @default(false) @map("is_featured")
+  sortOrder     Int      @default(0) @map("sort_order")
+  usageCount    Int      @default(0) @map("usage_count")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  hero Hero @relation(fields: [heroId], references: [id], onDelete: Cascade)
+
+  @@index([heroId, slot])
+  @@index([heroId, isFeatured])
+  @@map("hero_showcase_assets")
+}
+
+model HeroCard {
+  id               String         @id
+  heroId           String         @map("hero_id")
+  slug             String         @unique
+  title            String
+  subtitle         String?
+  description      String?
+  cardType         HeroCardType   @default(IDENTITY) @map("card_type")
+  rarity           HeroCardRarity @default(COMMON)
+  era              String?
+  intent           String         @default("showcase")
+  tower            String?
+  artworkUrl       String?        @map("artwork_url")
+  thumbnailUrl     String?        @map("thumbnail_url")
+  mediaAssetId     String?        @map("media_asset_id")
+  prompt           String?
+  style            String?
+  tags             String[]       @default([])
+  stats            Json           @default("{}")
+  visibility       String         @default("PUBLIC")
+  isFeatured       Boolean        @default(false) @map("is_featured")
+  createdByProfile String?        @map("created_by_profile_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  hero Hero @relation(fields: [heroId], references: [id], onDelete: Cascade)
+
+  @@index([heroId, cardType])
+  @@index([tower])
+  @@map("hero_cards")
+}
+
+model HeroRelation {
+  id               String           @id
+  sourceHeroId     String           @map("source_hero_id")
+  targetHeroId     String           @map("target_hero_id")
+  relationType     HeroRelationType @default(FOLLOW) @map("relation_type")
+  note             String?
+  createdByProfile String?          @map("created_by_profile_id") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  sourceHero Hero @relation("HeroOutgoingRelations", fields: [sourceHeroId], references: [id], onDelete: Cascade)
+  targetHero Hero @relation("HeroIncomingRelations", fields: [targetHeroId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceHeroId, targetHeroId, relationType])
+  @@index([targetHeroId])
+  @@map("hero_relations")
+}
+
+model HeroPost {
+  id               String    @id
+  heroId           String    @map("hero_id")
+  coHeroId         String?   @map("co_hero_id")
+  authorProfileId  String?   @map("author_profile_id") @db.Uuid
+  parentPostId     String?   @map("parent_post_id")
+  postType         String    @default("thought") @map("post_type")
+  intent           String    @default("showcase")
+  tower            String?
+  title            String?
+  text             String
+  moodEmoji        String?   @map("mood_emoji")
+  vectorTag        String?   @map("vector_tag")
+  tags             String[]  @default([])
+  mediaAttachments Json      @default("[]") @map("media_attachments")
+  cardId           String?   @map("card_id")
+  isPinned         Boolean   @default(false) @map("is_pinned")
+  seasonsNoteId    String?   @map("seasons_note_id")
+  seasonsFeedSlug  String?   @map("seasons_feed_slug")
+  seasonsSyncedAt  DateTime? @map("seasons_synced_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  hero      Hero               @relation("HeroAuthorPosts", fields: [heroId], references: [id], onDelete: Cascade)
+  coHero    Hero?              @relation("HeroCoAuthorPosts", fields: [coHeroId], references: [id], onDelete: SetNull)
+  parent    HeroPost?          @relation("HeroPostReplies", fields: [parentPostId], references: [id], onDelete: Cascade)
+  replies   HeroPost[]         @relation("HeroPostReplies")
+  reactions HeroPostReaction[]
+
+  @@index([heroId, createdAt])
+  @@index([parentPostId])
+  @@index([tower])
+  @@map("hero_posts")
+}
+
+model HeroPostReaction {
+  id              String   @id
+  postId          String   @map("post_id")
+  reactorHeroId   String   @map("reactor_hero_id")
+  emoji           String   @default("❤️")
+  authorProfileId String?  @map("author_profile_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  post        HeroPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reactorHero Hero     @relation(fields: [reactorHeroId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, reactorHeroId, emoji])
+  @@index([postId])
+  @@map("hero_post_reactions")
+}

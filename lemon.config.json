@@ -1,0 +1,32 @@
+{
+  "name": "lemon-heroes",
+  "version": "0.1.0",
+  "type": "heroes-social-platform",
+  "ports": {
+    "web": 4250,
+    "api": 3050,
+    "mcp": 4350,
+    "postgres": 5445
+  },
+  "urls": {
+    "web": "http://localhost:4250",
+    "api": "http://localhost:3050/api",
+    "swagger": "http://localhost:3050/api/docs",
+    "mcp": "http://localhost:4350/mcp",
+    "healthCheckApi": "http://localhost:3050/api/health",
+    "healthCheckMcp": "http://localhost:4350/health",
+    "healthCheckWeb": "http://localhost:4250/"
+  },
+  "projectarium": {
+    "server": "http://192.168.1.100:3200",
+    "endpoint": "/api/projectarium/register",
+    "cockpit": "http://192.168.1.100:4205"
+  },
+  "runtime": {
+    "frontend": "Angular 18 (Standalone)",
+    "backend": "NestJS",
+    "database": "PostgreSQL 15",
+    "themes": "@lemon/themes",
+    "sdk": "@lemon/heroes-sdk"
+  }
+}

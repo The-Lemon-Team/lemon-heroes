@@ -1,0 +1,91 @@
+name: lemon-heroes
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: lemon-heroes-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lemon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lemon_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-lemon_heroes_db}
+    ports:
+      - "${POSTGRES_PORT:-5445}:5432"
+    volumes:
+      - lemon_heroes_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lemon} -d ${POSTGRES_DB:-lemon_heroes_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    image: lemon-heroes-api:latest
+    container_name: lemon-heroes-api
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${API_PORT:-3050}:3050"
+    environment:
+      NODE_ENV: production
+      PORT: 3050
+      DATABASE_URL: postgresql://${POSTGRES_USER:-lemon}:${POSTGRES_PASSWORD:-lemon_dev_password}@postgres:5432/${POSTGRES_DB:-lemon_heroes_db}
+      LEMON_SEASONS_URL: ${LEMON_SEASONS_URL:-http://host.docker.internal:3001}
+      LEMON_MEDIA_HUB_URL: ${LEMON_MEDIA_HUB_URL:-http://host.docker.internal:3005}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3050/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mcp:
+    image: lemon-heroes-api:latest
+    container_name: lemon-heroes-mcp
+    restart: unless-stopped
+    ports:
+      - "${MCP_PORT:-4350}:4350"
+    environment:
+      NODE_ENV: production
+      MCP_PORT: 4350
+      HEROES_API_URL: http://api:3050/api
+    command: ["node", "dist/mcp/heroes-mcp.http.js"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4350/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+    image: lemon-heroes-web:latest
+    container_name: lemon-heroes-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-4250}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  lemon_heroes_pgdata:

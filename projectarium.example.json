@@ -1,0 +1,48 @@
+{
+  "$schema": "https://raw.githubusercontent.com/The-Lemon-Team/lemon-projectarium/master/schemas/projectarium.schema.json",
+  "projectName": "Lemon Heroes",
+  "projectSlug": "lemon-heroes",
+  "neuronWorkspace": "workspace.lemon-heroes",
+  "ports": {
+    "web": 4250,
+    "api": 3050,
+    "mcp": 4350,
+    "db": 5445
+  },
+  "environment": "production",
+  "networkMode": "local",
+  "apps": [
+    {
+      "appName": "Lemon Heroes API",
+      "port": 3050,
+      "healthUrl": "http://localhost:3050/api/health",
+      "framework": "NestJS + PostgreSQL 15 + Media Hub & Seasons Bridges",
+      "role": "api",
+      "description": "Hero Cards Registry, Showcase Asset Store, Social Feed & Character Graph API"
+    },
+    {
+      "appName": "Lemon Heroes Web UI",
+      "port": 4250,
+      "healthUrl": "http://localhost:4250/",
+      "framework": "Angular 18 Standalone + Tailwind CSS + @lemon/themes",
+      "role": "web",
+      "description": "Character Social Feed, Hero Profiles, Collectible Card Store & Asset/Prompt Studio"
+    },
+    {
+      "appName": "Lemon Heroes MCP",
+      "port": 4350,
+      "healthUrl": "http://localhost:4350/health",
+      "framework": "Node.js Streamable HTTP MCP + OpenAPI Sync",
+      "role": "mcp",
+      "description": "Lemon Heroes MCP Server (heroes, skills, showcases, collectible cards, avatars & social posts)"
+    },
+    {
+      "appName": "Lemon Heroes DB",
+      "port": 5445,
+      "healthUrl": "postgresql://localhost:5445/lemon_heroes_db",
+      "framework": "PostgreSQL 15",
+      "role": "db",
+      "description": "Database for Hero Profiles, Cards, Showcase Assets, Relations & Social Posts"
+    }
+  ]
+}
