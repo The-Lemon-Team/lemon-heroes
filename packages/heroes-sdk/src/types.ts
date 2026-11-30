@@ -1,0 +1,254 @@
+import type {
+  ActorSkillCategory,
+  ActorSkillDto,
+  ActorSkillLevel,
+} from './actors-skills.seed';
+import type {
+  ArenaAccentColor,
+  ArenaActorCardDto,
+  ArenaActorCategory,
+  ArenaTower,
+} from './actors.seed';
+
+export type {
+  ActorSkillCategory,
+  ActorSkillDto,
+  ActorSkillLevel,
+  ArenaAccentColor,
+  ArenaActorCardDto,
+  ArenaActorCategory,
+  ArenaTower,
+};
+
+export type HeroCardProfileDto = ArenaActorCardDto & {
+  era?: string | null;
+  visibility?: 'PUBLIC' | 'PRIVATE';
+  isCanonical?: boolean;
+  updatedAt?: string;
+};
+
+export interface ListHeroesQuery {
+  category?: string;
+  search?: string;
+  tower?: string;
+  isLead?: string | boolean;
+  skill?: string;
+}
+
+export interface MatchHeroesForTaskInput {
+  task?: string;
+  requiredSkills?: string[];
+  requiredConditions?: string[];
+  tower?: ArenaTower;
+  limit?: number;
+}
+
+export interface ActorTaskMatchDto {
+  actor: {
+    id: string;
+    handle: string;
+    name: string;
+    title: string;
+    avatarIcon: string;
+    avatarImageUrl?: string | null;
+    accentColor: ArenaAccentColor;
+    tower?: ArenaTower;
+    engineeringRole?: string;
+    workConditions?: string[];
+  };
+  score: number;
+  fitPercent: number;
+  matchedSkills: ActorSkillDto[];
+  matchedKeywords: string[];
+  suggestedRole: string;
+  reasons: string[];
+}
+
+export type ShowcaseAssetSlot =
+  | 'HERO_BANNER'
+  | 'ATTENTION_HOOK'
+  | 'VECTOR_EXAMPLE'
+  | 'DECISION_CARD'
+  | 'GALLERY';
+
+export type ShowcaseAssetIntent =
+  | 'showcase'
+  | 'support'
+  | 'counter'
+  | 'paradox'
+  | 'summary';
+
+export interface HeroMediaAttachmentDto {
+  mediaAssetId?: string;
+  url: string;
+  thumbnailUrl?: string;
+  filename?: string;
+  mimeType?: string;
+  caption?: string;
+  isMain?: boolean;
+}
+
+export interface CharacterShowcaseAssetDto {
+  id: string;
+  actorId: string;
+  mediaAssetId: string | null;
+  slot: ShowcaseAssetSlot;
+  intent: ShowcaseAssetIntent;
+  vectorTag: string | null;
+  title: string | null;
+  caption: string | null;
+  url: string;
+  thumbnailUrl: string | null;
+  filename: string | null;
+  mimeType: string | null;
+  sourceAssetId: string | null;
+  style: string | null;
+  prompt: string | null;
+  tags: string[];
+  visibility: 'PUBLIC' | 'PRIVATE';
+  isFeatured: boolean;
+  sortOrder: number;
+  usageCount: number;
+  source: 'SHOWCASE_DB' | 'MEDIA_HUB' | 'SEED';
+  createdAt: string;
+}
+
+export interface CharacterViewNoteDto {
+  id: string;
+  boardId: string;
+  dateKey: string;
+  time: string;
+  type: string;
+  actorId: string;
+  actorName: string;
+  title: string | null;
+  text: string;
+  moodEmoji: string | null;
+  tags: string[];
+  mediaAttachments: HeroMediaAttachmentDto[];
+  isPinnedToHero: boolean;
+  votesCount: number;
+  seasonsNoteId: string | null;
+  seasonsSyncedAt: string | null;
+  createdAt: string;
+}
+
+export interface CharacterDevelopmentVectorDto {
+  tag: string;
+  label: string;
+  source: 'WORK_CONDITION' | 'NOTE' | 'ASSET' | 'AFFINITY';
+  notesCount: number;
+  assetsCount: number;
+}
+
+export interface CharacterShowcaseResponseDto {
+  actor: ArenaActorCardDto;
+  folderPath: string;
+  seasonsFeedSlug: string;
+  assets: CharacterShowcaseAssetDto[];
+  views: CharacterViewNoteDto[];
+  developmentVectors: CharacterDevelopmentVectorDto[];
+  seasonsFeed: {
+    connected: boolean;
+    total: number;
+    items: any[];
+    error?: string;
+  };
+  agentBrief: {
+    recommendedAssetIds: string[];
+    exampleDecisionsCount: number;
+    summaryPromptHint: string;
+    primarySkills?: Array<{ id: string; name: string; category: string; level: number }>;
+    skillTags?: string[];
+  };
+}
+
+export type HeroCardType = 'IDENTITY' | 'SKIN' | 'DECISION' | 'ERA';
+export type HeroCardRarity = 'COMMON' | 'RARE' | 'EPIC' | 'MYTHIC';
+
+export interface CollectibleHeroCardDto {
+  id: string;
+  heroId: string;
+  heroName?: string;
+  heroAvatarIcon?: string;
+  heroAvatarImageUrl?: string | null;
+  heroAccentColor?: ArenaAccentColor;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  cardType: HeroCardType;
+  rarity: HeroCardRarity;
+  era: string | null;
+  intent: ShowcaseAssetIntent;
+  tower: ArenaTower | null;
+  artworkUrl: string | null;
+  thumbnailUrl: string | null;
+  mediaAssetId: string | null;
+  prompt: string | null;
+  style: string | null;
+  tags: string[];
+  stats: Record<string, unknown>;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  isFeatured: boolean;
+  createdByProfileId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type HeroRelationType = 'FOLLOW' | 'ALLY' | 'RIVAL' | 'MENTOR';
+
+export interface HeroRelationDto {
+  id: string;
+  sourceHeroId: string;
+  sourceHeroName?: string;
+  sourceHeroAvatarIcon?: string;
+  sourceHeroAvatarImageUrl?: string | null;
+  targetHeroId: string;
+  targetHeroName?: string;
+  targetHeroAvatarIcon?: string;
+  targetHeroAvatarImageUrl?: string | null;
+  relationType: HeroRelationType;
+  note: string | null;
+  createdByProfileId: string | null;
+  createdAt: string;
+}
+
+export interface HeroPostReactionSummaryDto {
+  emoji: string;
+  count: number;
+  reactorHeroIds: string[];
+}
+
+export interface HeroPostDto {
+  id: string;
+  heroId: string;
+  heroName: string;
+  heroHandle: string;
+  heroAvatarIcon: string;
+  heroAvatarImageUrl?: string | null;
+  heroAccentColor: ArenaAccentColor;
+  coHeroId: string | null;
+  coHeroName?: string | null;
+  authorProfileId: string | null;
+  parentPostId: string | null;
+  postType: 'thought' | 'action' | 'proposal' | 'dialogue';
+  intent: ShowcaseAssetIntent;
+  tower: ArenaTower | null;
+  title: string | null;
+  text: string;
+  moodEmoji: string | null;
+  vectorTag: string | null;
+  tags: string[];
+  mediaAttachments: HeroMediaAttachmentDto[];
+  cardId: string | null;
+  isPinned: boolean;
+  reactions: HeroPostReactionSummaryDto[];
+  repliesCount: number;
+  replies?: HeroPostDto[];
+  seasonsNoteId: string | null;
+  seasonsFeedSlug: string | null;
+  seasonsSyncedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
