@@ -1,0 +1,125 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  ActorSkill,
+  ActorSkillCategory,
+  ActorSkillLevel,
+  UpsertActorSkillRequest,
+} from '../../../core/models/showcase.models';
+import {
+  SKILL_CATEGORY_META,
+  SKILL_LEVEL_LABELS,
+} from '../../../core/utils/hero-ui.utils';
+
+const ALL_CATEGORIES: ActorSkillCategory[] = [
+  'ENGINEERING',
+  'ARCHITECTURE',
+  'DESIGN',
+  'STRATEGY',
+  'COMMUNICATION',
+  'AI_OPS',
+  'CRAFT',
+];
+
+@Component({
+  selector: 'app-character-skills-panel',
+  standalone: true,
+  imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './character-skills-panel.component.html',
+})
+export class CharacterSkillsPanelComponent {
+  readonly actorName = input.required<string>();
+  readonly skills = input<ActorSkill[]>([]);
+  readonly engineeringRole = input<string | undefined>(undefined);
+  readonly everydayRole = input<string | undefined>(undefined);
+  readonly workConditions = input<string[]>([]);
+  readonly submitting = input<boolean>(false);
+
+  readonly saveSkill = output<UpsertActorSkillRequest>();
+  readonly removeSkill = output<string>();
+
+  protected readonly categoryMeta = SKILL_CATEGORY_META;
+  protected readonly levelLabels = SKILL_LEVEL_LABELS;
+  protected readonly categories = ALL_CATEGORIES;
+  protected readonly levelSteps: ActorSkillLevel[] = [1, 2, 3, 4, 5];
+
+  readonly selectedCategory = signal<'ALL' | ActorSkillCategory>('ALL');
+  readonly formOpen = signal<boolean>(false);
+  readonly editingSkillId = signal<string | null>(null);
+
+  draftName = '';
+  draftCategory: ActorSkillCategory = 'ENGINEERING';
+  draftLevel: ActorSkillLevel = 4;
+  draftDescription = '';
+  draftTagsText = '';
+  draftIsPrimary = false;
+
+  readonly availableCategories = computed(() => {
+    const present = new Set(this.skills().map((s) => s.category));
+    return ALL_CATEGORIES.filter((cat) => present.has(cat));
+  });
+
+  readonly filteredSkills = computed(() => {
+    const cat = this.selectedCategory();
+    const sorted = [...this.skills()].sort(
+      (a, b) => Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary)) || b.level - a.level,
+    );
+    if (cat === 'ALL') return sorted;
+    return sorted.filter((s) => s.category === cat);
+  });
+
+  openCreateForm(): void {
+    this.resetDraft();
+    this.editingSkillId.set(null);
+    this.formOpen.set(true);
+  }
+
+  openEditForm(skill: ActorSkill): void {
+    this.editingSkillId.set(skill.id);
+    this.draftName = skill.name;
+    this.draftCategory = skill.category;
+    this.draftLevel = skill.level;
+    this.draftDescription = skill.description ?? '';
+    this.draftTagsText = (skill.tags ?? []).join(', ');
+    this.draftIsPrimary = Boolean(skill.isPrimary);
+    this.formOpen.set(true);
+  }
+
+  closeForm(): void {
+    this.formOpen.set(false);
+    this.editingSkillId.set(null);
+    this.resetDraft();
+  }
+
+  submitForm(): void {
+    const name = this.draftName.trim();
+    if (!name) return;
+    const tags = this.draftTagsText
+      .split(',')
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean);
+
+    this.saveSkill.emit({
+      ...(this.editingSkillId() ? { id: this.editingSkillId()! } : {}),
+      name,
+      category: this.draftCategory,
+      level: Number(this.draftLevel) as ActorSkillLevel,
+      ...(this.draftDescription.trim() ? { description: this.draftDescription.trim() } : {}),
+      tags,
+      isPrimary: this.draftIsPrimary,
+      source: 'CUSTOM',
+    });
+    this.closeForm();
+  }
+
+  private resetDraft(): void {
+    this.draftName = '';
+    this.draftCategory = 'ENGINEERING';
+    this.draftLevel = 4;
+    this.draftDescription = '';
+    this.draftTagsText = '';
+    this.draftIsPrimary = false;
+  }
+}
+

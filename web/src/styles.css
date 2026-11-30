@@ -1,0 +1,202 @@
+@import './fonts.css';
+@import '@lemon/themes/tokens.css';
+@import '@lemon/themes/surfaces.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /*
+   * Symbiosis of @lemon/themes (Atom & Slate, Light & Dark) with Lemon Universe `--c-*` tokens.
+   * Light modes combine crisp white tiles/panels on architectural platform surfaces with warm lemon accents.
+   */
+  :root {
+    --c-surface: var(--lemon-panel-rgb);
+    --c-surface-dim: var(--lemon-tile-muted-rgb);
+    --c-surface-bright: var(--lemon-tile-rgb);
+    --c-surface-variant: var(--lemon-tile-muted-rgb);
+    --c-surface-tint: var(--lemon-primary-rgb);
+    --c-surface-container-lowest: var(--lemon-tile-rgb);
+    --c-surface-container-low: var(--lemon-tile-subtle-rgb);
+    --c-surface-container: var(--lemon-canvas-rgb);
+    --c-surface-container-high: var(--lemon-tile-muted-rgb);
+    --c-surface-container-highest: var(--lemon-tile-muted-rgb);
+    --c-background: var(--lemon-platform-rgb);
+    --c-on-background: var(--lemon-text-main-rgb);
+    --c-on-surface: var(--lemon-text-main-rgb);
+    --c-on-surface-variant: var(--lemon-text-secondary-rgb);
+    --c-inverse-surface: 56 58 66;
+    --c-inverse-on-surface: 250 250 250;
+    --c-outline: var(--lemon-text-muted-rgb);
+    --c-outline-variant: var(--lemon-text-dim-rgb);
+
+    --c-primary: var(--lemon-primary-rgb);
+    --c-on-primary: var(--lemon-on-primary-rgb);
+    --c-primary-container: 242 214 117; /* soft lemon symbiosis */
+    --c-on-primary-container: 72 56 0;
+    --c-inverse-primary: 229 192 123;
+    --c-primary-fixed: 247 229 160;
+    --c-primary-fixed-dim: 232 200 90;
+    --c-on-primary-fixed: 60 45 0;
+    --c-on-primary-fixed-variant: 110 80 0;
+
+    --c-secondary: 193 132 1;
+    --c-on-secondary: 255 255 255;
+    --c-secondary-container: 250 228 150;
+    --c-on-secondary-container: 92 69 0;
+    --c-secondary-fixed: 250 232 165;
+    --c-secondary-fixed-dim: 235 200 90;
+    --c-on-secondary-fixed: 70 50 0;
+    --c-on-secondary-fixed-variant: 110 80 0;
+
+    --c-tertiary: var(--lemon-info-rgb);
+    --c-on-tertiary: 255 255 255;
+    --c-tertiary-container: 214 227 253;
+    --c-on-tertiary-container: 36 70 150;
+    --c-tertiary-fixed: 214 227 253;
+    --c-tertiary-fixed-dim: 170 196 250;
+    --c-on-tertiary-fixed: 30 60 130;
+    --c-on-tertiary-fixed-variant: 36 70 150;
+
+    --c-error: var(--lemon-error-rgb);
+    --c-on-error: 255 255 255;
+    --c-error-container: 252 226 222;
+    --c-on-error-container: 140 40 32;
+
+    --c-success: var(--lemon-success-rgb);
+    --c-success-container: 226 242 224;
+    --c-on-success-container: 40 100 40;
+    --c-warning: var(--lemon-warning-rgb);
+    --c-warning-container: 252 238 205;
+    --c-on-warning-container: 120 80 0;
+  }
+
+  /* ---- Lemon Slate Light ---- */
+  :root[data-theme="slate"] {
+    --c-primary-container: 219 234 254;
+    --c-on-primary-container: 23 68 128;
+    --c-inverse-primary: 147 197 253;
+    --c-secondary: 14 165 233;
+    --c-secondary-container: 224 242 254;
+    --c-on-secondary-container: 12 74 110;
+  }
+
+  /* ---- Dark themes: Lemon Atom Dark (default .dark) ---- */
+  :root.dark,
+  :root[data-theme="atom"].dark {
+    --c-surface-container-high: 57 63 75;
+    --c-surface-container-highest: 62 68 81;
+    --c-inverse-surface: 226 232 240;
+    --c-inverse-on-surface: 27 29 35;
+
+    --c-primary-container: 72 62 42;
+    --c-on-primary-container: 240 211 141;
+    --c-inverse-primary: 112 118 0;
+    --c-primary-fixed: 72 66 52;
+    --c-primary-fixed-dim: 209 154 102;
+    --c-on-primary-fixed: 229 192 123;
+    --c-on-primary-fixed-variant: 209 154 102;
+
+    --c-secondary: 209 154 102;
+    --c-on-secondary: 30 34 39;
+    --c-secondary-container: 79 68 50;
+    --c-on-secondary-container: 229 192 123;
+    --c-secondary-fixed: 79 68 50;
+    --c-secondary-fixed-dim: 209 154 102;
+    --c-on-secondary-fixed: 229 192 123;
+    --c-on-secondary-fixed-variant: 209 154 102;
+
+    --c-on-tertiary: 30 34 39;
+    --c-tertiary-container: 40 70 100;
+    --c-on-tertiary-container: 150 200 245;
+    --c-tertiary-fixed: 40 70 100;
+    --c-tertiary-fixed-dim: 97 175 239;
+    --c-on-tertiary-fixed: 97 175 239;
+    --c-on-tertiary-fixed-variant: 150 200 245;
+
+    --c-on-error: 30 34 39;
+    --c-error-container: 90 45 50;
+    --c-on-error-container: 240 160 165;
+
+    --c-success-container: 45 66 48;
+    --c-on-success-container: 152 195 121;
+    --c-warning-container: 70 62 40;
+    --c-on-warning-container: 229 192 123;
+  }
+
+  /* ---- Lemon Slate Dark ---- */
+  :root[data-theme="slate"].dark {
+    --c-surface-container-high: 39 53 68;
+    --c-surface-container-highest: 47 64 82;
+    --c-inverse-surface: 226 232 240;
+    --c-inverse-on-surface: 14 22 33;
+
+    --c-primary-container: 30 58 95;
+    --c-on-primary-container: 147 197 253;
+    --c-inverse-primary: 36 129 204;
+
+    --c-secondary: 56 189 248;
+    --c-on-secondary: 14 22 33;
+    --c-secondary-container: 26 52 78;
+    --c-on-secondary-container: 125 211 252;
+
+    --c-tertiary-container: 26 52 78;
+    --c-on-tertiary-container: 147 197 253;
+    --c-error-container: 88 32 42;
+    --c-on-error-container: 254 202 202;
+    --c-success-container: 20 68 52;
+    --c-on-success-container: 110 231 183;
+    --c-warning-container: 74 52 20;
+    --c-on-warning-container: 253 230 138;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    background-color: rgb(var(--lemon-platform-rgb));
+    color: rgb(var(--lemon-text-main-rgb));
+    overscroll-behavior: none;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar,
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar,
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variation-settings: 'FILL' 0, 'wght' 400;
+  user-select: none;
+  vertical-align: middle;
+  flex-shrink: 0;
+}

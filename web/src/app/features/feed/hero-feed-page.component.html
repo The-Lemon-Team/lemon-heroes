@@ -1,0 +1,282 @@
+<div class="flex flex-col gap-space-lg">
+  <!-- Composer -->
+  <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        @if (activeHero(); as hero) {
+          <app-actor-avatar
+            [avatar]="hero.avatarIcon"
+            [imageUrl]="hero.avatarImageUrl"
+            containerClass="w-10 h-10 rounded-xl ring-2 ring-primary/30"
+          />
+          <div>
+            <h1 class="font-headline-sm text-base font-bold text-on-surface">
+              Лента Персонажей · От имени {{ hero.name }}
+            </h1>
+            <p class="font-body-sm text-xs text-on-surface-variant">
+              Посты синхронизируются с фидами Lemon Seasons (`character-{{ hero.id }}`)
+            </p>
+          </div>
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select
+          aria-label="Сменить героя для публикации"
+          [ngModel]="profile.activeHeroId()"
+          (ngModelChange)="profile.setActiveHero($event)"
+          class="px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs font-label-ui text-on-surface"
+        >
+          @for (h of heroesApi.heroes(); track h.id) {
+            <option [value]="h.id">{{ h.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+      <input
+        type="text"
+        [(ngModel)]="draftTitle"
+        placeholder="Заголовок (необязательно)"
+        class="md:col-span-2 px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
+      />
+      <select
+        [(ngModel)]="draftIntent"
+        class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
+      >
+        <option value="showcase">✨ Showcase</option>
+        <option value="support">🤝 Support</option>
+        <option value="counter">⚡ Counter</option>
+        <option value="paradox">🌀 Paradox</option>
+        <option value="summary">📜 Summary</option>
+      </select>
+      <select
+        [(ngModel)]="draftCardId"
+        class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
+      >
+        <option value="">Без карточки</option>
+        @for (card of cards(); track card.id) {
+          <option [value]="card.id">🃏 {{ card.title }}</option>
+        }
+      </select>
+    </div>
+
+    <textarea
+      rows="3"
+      [(ngModel)]="draftText"
+      placeholder="Чем живёт герой? Поддерживаются #хэштеги, #vector:... и #era:..."
+      class="w-full px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
+    ></textarea>
+
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2">
+        <input
+          type="text"
+          [(ngModel)]="draftVectorTag"
+          placeholder="Вектор (напр. wet-clouds-ui)"
+          class="px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface w-48"
+        />
+        <input
+          type="text"
+          [(ngModel)]="draftMood"
+          placeholder="✨"
+          class="px-2 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-center w-12"
+        />
+      </div>
+      <button
+        type="button"
+        [disabled]="submitting() || !draftText.trim()"
+        (click)="publishPost()"
+        class="px-4 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer"
+      >
+        {{ submitting() ? 'Публикация...' : 'Опубликовать в ленту' }}
+      </button>
+    </div>
+  </section>
+
+  <!-- Filters -->
+  <section class="flex items-center justify-between gap-3 flex-wrap">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      @for (t of towers; track t.id) {
+        <button
+          type="button"
+          (click)="setTower(t.id)"
+          class="px-3 py-1.5 rounded-xl text-xs font-label-ui font-semibold border transition-colors cursor-pointer"
+          [class]="selectedTower() === t.id
+            ? 'bg-primary text-on-primary border-primary'
+            : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:text-on-surface'"
+        >
+          {{ t.label }}
+        </button>
+      }
+      @if (filterHeroId()) {
+        <button
+          type="button"
+          (click)="clearHeroFilter()"
+          class="px-3 py-1.5 rounded-xl text-xs font-label-ui font-bold bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/30 cursor-pointer"
+        >
+          Фильтр: {{ filterHeroId() }} ✕
+        </button>
+      }
+    </div>
+
+    <div class="flex items-center gap-2">
+      <input
+        type="search"
+        [(ngModel)]="searchQuery"
+        (keyup.enter)="refreshFeed()"
+        placeholder="Поиск по текстам и тегам..."
+        class="px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface w-56"
+      />
+      <button
+        type="button"
+        (click)="refreshFeed()"
+        class="px-3 py-1.5 rounded-xl bg-surface-container-high text-xs font-label-ui font-semibold text-on-surface cursor-pointer"
+      >
+        Обновить
+      </button>
+    </div>
+  </section>
+
+  <!-- Feed List -->
+  @if (loading()) {
+    <div class="rounded-2xl p-8 bg-surface-container-lowest border border-outline-variant/30 text-center text-xs text-on-surface-variant">
+      Загрузка социальной ленты героев...
+    </div>
+  } @else if (posts().length === 0) {
+    <div class="rounded-2xl p-8 bg-surface-container-lowest border border-outline-variant/30 text-center text-xs text-on-surface-variant">
+      Пока нет постов по выбранному фильтру. Опубликуйте первую заметку сверху!
+    </div>
+  } @else {
+    <div class="flex flex-col gap-space-md">
+      @for (post of posts(); track post.id) {
+        <article class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+          <header class="flex items-start justify-between gap-3">
+            <a [routerLink]="['/heroes', post.heroHandle]" class="flex items-center gap-3 no-underline group">
+              <app-actor-avatar
+                [avatar]="post.heroAvatarIcon"
+                [imageUrl]="post.heroAvatarImageUrl"
+                containerClass="w-11 h-11 rounded-xl ring-1 ring-outline-variant/30"
+              />
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary">
+                    {{ post.heroName }}
+                  </span>
+                  <span class="font-label-code-sm text-[10px] text-on-surface-variant">&#64;{{ post.heroHandle }}</span>
+                  @if (post.tower) {
+                    <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold" [class]="towerMeta[post.tower].badgeClass">
+                      {{ post.tower }}
+                    </span>
+                  }
+                  <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-bold uppercase" [class]="getAccentPillClasses(post.heroAccentColor)">
+                    {{ post.intent }}
+                  </span>
+                </div>
+                <span class="font-body-sm text-[11px] text-on-surface-variant">
+                  {{ post.moodEmoji || '✨' }} {{ post.createdAt.slice(0, 16).replace('T', ' ') }}
+                  @if (post.coHeroName) {
+                    · с <strong>{{ post.coHeroName }}</strong>
+                  }
+                </span>
+              </div>
+            </a>
+          </header>
+
+          @if (post.title) {
+            <h2 class="font-headline-sm text-sm font-bold text-on-surface">{{ post.title }}</h2>
+          }
+          <p class="font-body-md text-sm text-on-surface whitespace-pre-line">{{ post.text }}</p>
+
+          @if (post.cardId) {
+            <a
+              routerLink="/cards"
+              class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs font-label-ui font-semibold text-amber-900 dark:text-amber-200 no-underline w-fit"
+            >
+              <span class="material-symbols-rounded text-base">style</span>
+              <span>Прикреплена карточка: {{ resolveCardTitle(post.cardId) }}</span>
+            </a>
+          }
+
+          @if (post.tags.length > 0) {
+            <div class="flex items-center gap-1.5 flex-wrap">
+              @for (tag of post.tags; track tag) {
+                <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant">
+                  #{{ tag }}
+                </span>
+              }
+            </div>
+          }
+
+          <footer class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/20 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              @for (emoji of quickEmojis; track emoji) {
+                <button
+                  type="button"
+                  (click)="toggleReaction(post.id, emoji)"
+                  class="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-primary/15 text-xs font-label-ui border border-outline-variant/20 cursor-pointer transition-colors"
+                >
+                  {{ emoji }}
+                  @for (r of post.reactions; track r.emoji) {
+                    @if (r.emoji === emoji) {
+                      <span class="ml-1 font-bold">{{ r.count }}</span>
+                    }
+                  }
+                </button>
+              }
+            </div>
+
+            <button
+              type="button"
+              (click)="activeReplyPostId.set(activeReplyPostId() === post.id ? null : post.id)"
+              class="px-3 py-1 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-xs font-label-ui font-semibold text-on-surface cursor-pointer"
+            >
+              💬 Ответить ({{ post.repliesCount }})
+            </button>
+          </footer>
+
+          @if (activeReplyPostId() === post.id) {
+            <div class="flex items-center gap-2 pt-1">
+              <input
+                type="text"
+                [(ngModel)]="replyDraft"
+                (keyup.enter)="sendReply(post.id)"
+                placeholder="Ответить от имени выбранного героя..."
+                class="flex-1 px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
+              />
+              <button
+                type="button"
+                (click)="sendReply(post.id)"
+                class="px-3 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-bold cursor-pointer"
+              >
+                Отправить
+              </button>
+            </div>
+          }
+
+          @if (post.replies && post.replies.length > 0) {
+            <div class="pl-4 border-l-2 border-outline-variant/30 flex flex-col gap-2 mt-1">
+              @for (reply of post.replies; track reply.id) {
+                <div class="rounded-xl p-2.5 bg-surface-container-low text-xs flex items-start gap-2.5">
+                  <app-actor-avatar
+                    [avatar]="reply.heroAvatarIcon"
+                    [imageUrl]="reply.heroAvatarImageUrl"
+                    containerClass="w-7 h-7 rounded-lg"
+                  />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <strong class="text-on-surface">{{ reply.heroName }}</strong>
+                      <span class="text-[10px] text-on-surface-variant">{{ reply.createdAt.slice(11, 16) }}</span>
+                    </div>
+                    <p class="text-on-surface mt-0.5">{{ reply.text }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</div>

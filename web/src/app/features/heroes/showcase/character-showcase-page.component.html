@@ -1,0 +1,266 @@
+<div class="flex flex-col gap-space-lg">
+  <nav class="flex items-center justify-between gap-space-md flex-wrap">
+    <div class="flex items-center gap-2 text-xs font-label-ui">
+      <a
+        routerLink="/heroes"
+        class="text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1 font-semibold"
+      >
+        <span class="material-symbols-rounded text-base">arrow_back</span>
+        <span>Каталог Героев</span>
+      </a>
+      <span class="text-outline-variant">/</span>
+      <span class="text-primary font-bold">Профиль &amp; Витрина</span>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <a
+        [routerLink]="['/feed']"
+        [queryParams]="{ heroId: actorId() }"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold no-underline"
+      >
+        <span class="material-symbols-rounded text-base text-primary">dynamic_feed</span>
+        <span>Лента героя</span>
+      </a>
+      <a
+        [routerLink]="['/cards']"
+        [queryParams]="{ heroId: actorId() }"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold no-underline"
+      >
+        <span class="material-symbols-rounded text-base text-amber-500">style</span>
+        <span>Карточки</span>
+      </a>
+      <button
+        type="button"
+        (click)="uploadModalOpen.set(true)"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold shadow-xs"
+      >
+        <span class="material-symbols-rounded text-base">add_photo_alternate</span>
+        <span>+ Ассет</span>
+      </button>
+    </div>
+  </nav>
+
+  @if (showcaseService.loading() && !activeShowcase()) {
+    <div class="rounded-2xl p-8 bg-surface-container-lowest border border-outline-variant/30 text-center text-xs text-on-surface-variant">
+      Загрузка Character Showcase...
+    </div>
+  } @else if (showcaseService.error() && !activeShowcase()) {
+    <div class="rounded-2xl p-6 bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300">
+      {{ showcaseService.error() }}
+    </div>
+  } @else {
+    @if (activeShowcase(); as data) {
+    <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+        <div class="flex items-start md:items-center gap-space-md">
+          <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+            <button
+              type="button"
+              (click)="openAvatarPreview($event)"
+              data-testid="avatar-preview-trigger"
+              [attr.aria-label]="'Открыть превью аватара ' + data.actor.name"
+              title="Открыть превью аватара"
+              class="group relative inline-flex items-center justify-center w-24 h-24 p-0 m-0 border-0 leading-none rounded-2xl shrink-0 cursor-pointer transition-transform hover:scale-[1.02] outline-none focus:outline-none focus-visible:outline-none"
+            >
+              <app-actor-avatar
+                [avatar]="data.actor.avatarIcon"
+                [imageUrl]="data.actor.avatarImageUrl"
+                containerClass="w-24 h-24 rounded-2xl shadow-md ring-2 ring-primary/25 group-hover:ring-primary/60 group-focus-visible:ring-primary/60 transition-all flex-shrink-0"
+              />
+              <span
+                class="pointer-events-none absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <span class="material-symbols-rounded text-sm">zoom_in</span>
+              </span>
+            </button>
+            <div class="flex items-center gap-1">
+              <label
+                class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary font-label-ui text-[10px] font-bold transition-colors"
+                title="Загрузить и обрезать реальный аватар (PNG/JPG, >620KB)"
+              >
+                <span class="material-symbols-rounded text-xs">photo_camera</span>
+                <span>PNG / JPG</span>
+                <input
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                  (change)="onAvatarFileSelected($event)"
+                  class="hidden"
+                />
+              </label>
+              @if (data.actor.avatarImageUrl; as avatarImg) {
+                <button
+                  type="button"
+                  (click)="openExistingAvatarCrop(avatarImg)"
+                  class="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary font-label-ui text-[10px] font-bold transition-colors"
+                  title="Обрезать текущий аватар"
+                >
+                  <span class="material-symbols-rounded text-xs">crop</span>
+                </button>
+              }
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span
+                class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-bold uppercase"
+                [class]="getAccentPillClasses(data.actor.accentColor)"
+              >
+                {{ data.actor.categoryLabel }}
+              </span>
+              @if (data.actor.tower) {
+                <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
+                  Tower: {{ data.actor.tower }}
+                </span>
+              }
+            </div>
+            <h1 class="font-headline-sm text-xl font-bold text-on-surface mt-1">
+              {{ data.actor.name }} · Character Showcase
+            </h1>
+            <p class="font-body-sm text-xs text-on-surface-variant">{{ data.actor.title }}</p>
+            <blockquote class="mt-2 p-2.5 rounded-xl bg-surface-container-low border-l-2 border-primary font-body-sm text-xs italic text-on-surface">
+              «{{ data.actor.quote }}»
+            </blockquote>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-surface-container-low p-3 text-xs flex flex-col gap-1 md:max-w-xs border border-outline-variant/20">
+          <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-primary font-bold">
+            AI Agent Brief (MCP: get_character_showcase)
+          </span>
+          <p class="font-body-sm text-[11px] text-on-surface-variant">
+            {{ data.agentBrief.summaryPromptHint }}
+          </p>
+          <span class="font-label-code-sm text-[10px] text-on-surface">
+            Подписчиков: <strong>{{ data.relations.followersCount }}</strong> ·
+            Карточек: <strong>{{ data.cards.length }}</strong> ·
+            Ассетов: <strong>{{ data.assets.length }}</strong>
+          </span>
+          @if (profile.activeHeroId() !== data.actor.id) {
+            <div class="flex items-center gap-1.5 pt-1 flex-wrap">
+              <button
+                type="button"
+                (click)="handleAddRelation('FOLLOW')"
+                class="px-2.5 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-bold cursor-pointer"
+              >
+                + Подписаться
+              </button>
+              <button
+                type="button"
+                (click)="handleAddRelation('ALLY')"
+                class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30 text-[11px] font-bold cursor-pointer"
+              >
+                Союзник
+              </button>
+              <button
+                type="button"
+                (click)="handleAddRelation('RIVAL')"
+                class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-800 dark:text-rose-200 border border-rose-500/30 text-[11px] font-bold cursor-pointer"
+              >
+                Соперник
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <app-character-skills-panel
+      [actorName]="data.actor.name"
+      [skills]="data.actor.skills ?? []"
+      [engineeringRole]="data.actor.engineeringRole"
+      [everydayRole]="data.actor.everydayRole"
+      [workConditions]="data.actor.workConditions ?? []"
+      [submitting]="showcaseService.submitting()"
+      (saveSkill)="handleSaveSkill($event)"
+      (removeSkill)="handleRemoveSkill($event)"
+    />
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+      <div class="lg:col-span-7">
+        <app-character-showcase-gallery
+          [actorName]="data.actor.name"
+          [folderPath]="data.folderPath"
+          [assets]="data.assets"
+          [selectedVector]="selectedVector()"
+          [deletingAssetId]="showcaseService.deletingAssetId()"
+          (openUpload)="uploadModalOpen.set(true)"
+          (previewAsset)="assetBeingPreviewedId.set($event.id)"
+          (toggleFeatured)="handleToggleFeatured($event)"
+          (editAsset)="assetBeingEdited.set($event)"
+          (removeAsset)="assetPendingDelete.set($event)"
+          (setAsAvatar)="handleSetAssetAsAvatar($event)"
+        />
+      </div>
+
+      <div class="lg:col-span-5">
+        <app-character-views-stream
+          [actorName]="data.actor.name"
+          [seasonsFeedSlug]="data.seasonsFeedSlug"
+          [seasonsConnected]="data.seasonsFeed.connected"
+          [vectors]="data.developmentVectors"
+          [views]="data.views"
+          [assets]="data.assets"
+          [selectedVector]="selectedVector()"
+          [submitting]="showcaseService.submitting()"
+          (selectVector)="selectedVector.set($event)"
+          (publishView)="handlePublishView($event)"
+        />
+      </div>
+    </div>
+
+    <app-character-asset-upload-modal
+      [isOpen]="uploadModalOpen()"
+      [actorName]="data.actor.name"
+      [submitting]="showcaseService.submitting()"
+      [uploadProgress]="showcaseService.uploadProgress()"
+      (close)="uploadModalOpen.set(false)"
+      (submitAssets)="handleUploadAssets($event)"
+    />
+
+    <app-character-avatar-crop-modal
+      [isOpen]="cropModalOpen()"
+      [actorName]="data.actor.name"
+      [sourceDataUrl]="cropSourceUrl()"
+      [sourceFilename]="cropFilename()"
+      [submitting]="showcaseService.submitting()"
+      (close)="closeCropModal()"
+      (confirmCrop)="handleCroppedAvatar($event)"
+    />
+
+    <app-character-asset-preview-modal
+      [asset]="assetBeingPreviewed()"
+      [actorName]="data.actor.name"
+      [actorAvatar]="data.actor.avatarIcon"
+      [actorAvatarUrl]="data.actor.avatarImageUrl"
+      [saving]="showcaseService.updatingAssetId() === assetBeingPreviewed()?.id"
+      (close)="assetBeingPreviewedId.set(null)"
+      (saveEdit)="handleSaveAssetEdit($event)"
+      (toggleFeatured)="handleToggleFeatured($event)"
+      (setAsAvatar)="handleSetAssetAsAvatar($event)"
+      (removeAsset)="assetPendingDelete.set($event)"
+    />
+
+    <app-character-asset-delete-modal
+      [asset]="assetPendingDelete()"
+      [deleting]="showcaseService.deletingAssetId() === assetPendingDelete()?.id"
+      (close)="assetPendingDelete.set(null)"
+      (confirm)="handleConfirmDeleteAsset($event)"
+    />
+
+    <app-character-asset-edit-modal
+      [asset]="assetBeingEdited()"
+      [saving]="showcaseService.updatingAssetId() === assetBeingEdited()?.id"
+      (close)="assetBeingEdited.set(null)"
+      (save)="handleSaveAssetEdit($event)"
+    />
+
+    <app-character-avatar-preview-modal
+      [isOpen]="avatarPreviewOpen()"
+      [actorName]="data.actor.name"
+      [avatarIcon]="data.actor.avatarIcon"
+      [imageUrl]="data.actor.avatarImageUrl"
+      (close)="avatarPreviewOpen.set(false)"
+    />
+    }
+  }
+</div>

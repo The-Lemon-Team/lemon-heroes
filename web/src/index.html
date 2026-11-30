@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Lemon Heroes | Социальная Сеть Персонажей, Карточки и Витрина Ассетов</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e2227">
+  <link rel="preload" href="/fonts/nunito-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    (function () {
+      try {
+        var palette = 'atom';
+        var mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var raw = localStorage.getItem('lemon_theme_state');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && (parsed.palette === 'atom' || parsed.palette === 'slate')) palette = parsed.palette;
+          if (parsed && (parsed.mode === 'light' || parsed.mode === 'dark')) mode = parsed.mode;
+        }
+        var root = document.documentElement;
+        root.setAttribute('data-theme', palette);
+        root.setAttribute('data-theme-mode', mode);
+        root.classList.toggle('dark', mode === 'dark');
+        root.classList.toggle('light', mode === 'light');
+        root.style.colorScheme = mode;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="bg-background font-body-md text-on-surface antialiased transition-colors duration-200 selection:bg-primary-container selection:text-on-primary-container">
+  <app-root></app-root>
+</body>
+</html>

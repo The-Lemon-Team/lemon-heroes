@@ -1,0 +1,86 @@
+@if (asset(); as item) {
+  <div
+    appModalOverlay
+    [appModalOverlayDismissable]="!deleting()"
+    (overlayClose)="onCancel()"
+    class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+    aria-labelledby="asset-delete-modal-title"
+  >
+    <div
+      (click)="$event.stopPropagation()"
+      class="w-full max-w-md rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl overflow-hidden flex flex-col"
+    >
+      <header class="px-5 py-3.5 border-b border-outline-variant/20 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-rounded text-rose-500">delete_outline</span>
+          <h2 id="asset-delete-modal-title" class="font-headline-sm text-base font-bold text-on-surface">
+            Удалить фото из витрины?
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="onCancel()"
+          [disabled]="deleting()"
+          aria-label="Закрыть"
+          class="p-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant disabled:opacity-40"
+        >
+          <span class="material-symbols-rounded text-lg">close</span>
+        </button>
+      </header>
+
+      <div class="p-5 flex flex-col gap-3">
+        <div class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
+          <img
+            [src]="item.thumbnailUrl || item.url"
+            [alt]="item.title || 'Фото витрины'"
+            class="w-16 h-16 rounded-xl object-cover flex-shrink-0 bg-surface-container-high"
+          />
+          <div class="min-w-0 flex-1">
+            <p class="font-label-ui text-xs font-bold text-on-surface truncate">
+              {{ item.title || item.filename || 'Ассет персонажа' }}
+            </p>
+            <p class="font-label-code-sm text-[11px] text-on-surface-variant mt-0.5">
+              {{ item.slot }} · intent:{{ item.intent }}
+            </p>
+          </div>
+        </div>
+
+        @if (deleting()) {
+          <div class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-label-ui font-semibold">
+            <span class="material-symbols-rounded text-base animate-spin">progress_activity</span>
+            <span>Удаляем фото и обновляем витрину...</span>
+          </div>
+        } @else {
+          <p class="font-body-sm text-xs text-on-surface-variant">
+            Фото исчезнет из витрины персонажа. Если оно привязано к прошлым заметкам, вы всегда сможете загрузить его снова.
+          </p>
+        }
+      </div>
+
+      <footer class="px-5 py-3.5 border-t border-outline-variant/20 flex justify-end gap-2">
+        <button
+          type="button"
+          (click)="onCancel()"
+          [disabled]="deleting()"
+          class="px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold disabled:opacity-50"
+        >
+          Оставить
+        </button>
+        <button
+          type="button"
+          (click)="onConfirm()"
+          [disabled]="deleting()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-label-ui text-xs font-bold disabled:opacity-60"
+        >
+          @if (deleting()) {
+            <span class="material-symbols-rounded text-sm animate-spin">progress_activity</span>
+            <span>Удаление...</span>
+          } @else {
+            <span class="material-symbols-rounded text-sm">delete</span>
+            <span>Да, удалить</span>
+          }
+        </button>
+      </footer>
+    </div>
+  </div>
+}

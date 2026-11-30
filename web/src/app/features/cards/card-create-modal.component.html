@@ -1,0 +1,109 @@
+@if (isOpen()) {
+  <div
+    appModalOverlay
+    [appModalOverlayDismissable]="!saving()"
+    (overlayClose)="onDismiss()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-card-modal-title"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+  >
+    <div class="w-full max-w-xl rounded-2xl bg-surface border border-outline-variant/40 shadow-2xl overflow-hidden">
+      <header class="px-5 py-4 border-b border-outline-variant/25 flex items-center justify-between">
+        <h2 id="create-card-modal-title" class="font-headline-sm text-base font-bold text-on-surface">
+          Сохранить новую карточку героя
+        </h2>
+        <button
+          type="button"
+          (click)="onDismiss()"
+          aria-label="Закрыть"
+          class="w-8 h-8 rounded-lg hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant cursor-pointer"
+        >
+          <span class="material-symbols-rounded text-lg">close</span>
+        </button>
+      </header>
+
+      <div class="p-5 flex flex-col gap-3 max-h-[75vh] overflow-y-auto text-xs">
+        @if (errorMsg()) {
+          <div class="p-2.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 font-semibold">
+            {{ errorMsg() }}
+          </div>
+        }
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Герой</span>
+            <select [(ngModel)]="heroId" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+              @for (h of heroes(); track h.id) {
+                <option [value]="h.id">{{ h.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Название карточки *</span>
+            <input type="text" [(ngModel)]="title" placeholder="Напр. Алиса · Кибер-Образ" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Тип</span>
+            <select [(ngModel)]="cardType" class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+              <option value="IDENTITY">IDENTITY</option>
+              <option value="SKIN">SKIN</option>
+              <option value="ERA">ERA</option>
+              <option value="DECISION">DECISION</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Редкость</span>
+            <select [(ngModel)]="rarity" class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+              <option value="COMMON">COMMON</option>
+              <option value="RARE">RARE</option>
+              <option value="EPIC">EPIC</option>
+              <option value="MYTHIC">MYTHIC</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Эпоха</span>
+            <input type="text" [(ngModel)]="era" placeholder="cyberpunk" class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Стиль</span>
+            <input type="text" [(ngModel)]="style" placeholder="cartoon" class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-on-surface-variant">Описание / Назначение карточки</span>
+          <textarea rows="2" [(ngModel)]="description" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"></textarea>
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">URL изображения</span>
+            <input type="text" [(ngModel)]="artworkUrl" placeholder="/avatars/alisa.png или https://..." class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Или загрузить файл в Media Hub</span>
+            <input type="file" accept="image/*" (change)="onFileSelected($event)" class="text-xs text-on-surface-variant" />
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-on-surface-variant">Промпт генерации</span>
+          <input type="text" [(ngModel)]="prompt" placeholder="Ссылка на prompts/image-generation/... или текст" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+        </label>
+      </div>
+
+      <footer class="px-5 py-3 border-t border-outline-variant/25 flex items-center justify-end gap-2">
+        <button type="button" (click)="onDismiss()" class="px-3.5 py-1.5 rounded-xl bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer">
+          Отмена
+        </button>
+        <button type="button" [disabled]="saving()" (click)="submit()" class="px-4 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-bold cursor-pointer disabled:opacity-50">
+          {{ saving() ? 'Сохранение...' : 'Сохранить карточку' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

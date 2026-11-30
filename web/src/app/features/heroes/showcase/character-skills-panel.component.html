@@ -1,0 +1,232 @@
+<section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+  <div class="flex items-start justify-between gap-3 flex-wrap">
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="material-symbols-rounded text-base text-primary">workspace_premium</span>
+        <h2 class="font-headline-sm text-sm font-bold text-on-surface">
+          Портфолио и Скиллы · {{ actorName() }}
+        </h2>
+        <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
+          {{ skills().length }} навыков
+        </span>
+      </div>
+      @if (engineeringRole() || everydayRole()) {
+        <p class="font-body-sm text-xs text-on-surface-variant mt-1">
+          @if (engineeringRole()) {
+            <strong class="text-on-surface">Инженерная роль:</strong> {{ engineeringRole() }}
+          }
+          @if (engineeringRole() && everydayRole()) {
+            <span class="mx-1.5 text-outline-variant">·</span>
+          }
+          @if (everydayRole()) {
+            <span>{{ everydayRole() }}</span>
+          }
+        </p>
+      }
+      @if (workConditions().length > 0) {
+        <div class="flex items-center gap-1.5 flex-wrap mt-2">
+          <span class="text-[10px] font-label-code-sm text-on-surface-variant uppercase font-bold">
+            Условия работы:
+          </span>
+          @for (cond of workConditions(); track cond) {
+            <span class="text-[10px] px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/30 text-on-surface">
+              {{ cond }}
+            </span>
+          }
+        </div>
+      }
+    </div>
+
+    <button
+      type="button"
+      (click)="formOpen() ? closeForm() : openCreateForm()"
+      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary/12 hover:bg-primary/20 text-primary border border-primary/25 font-label-ui text-xs font-bold cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-rounded text-sm">{{ formOpen() ? 'close' : 'add' }}</span>
+      <span>{{ formOpen() ? 'Скрыть форму' : '+ Добавить скилл' }}</span>
+    </button>
+  </div>
+
+  @if (formOpen()) {
+    <form
+      (ngSubmit)="submitForm()"
+      class="rounded-xl bg-surface-container-low border border-primary/30 p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5"
+    >
+      <input
+        type="text"
+        [(ngModel)]="draftName"
+        name="draftName"
+        required
+        placeholder="Название навыка (напр. Реактивные потоки RxJS)"
+        class="md:col-span-5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs text-on-surface"
+      />
+      <select
+        [(ngModel)]="draftCategory"
+        name="draftCategory"
+        class="md:col-span-4 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs font-semibold text-on-surface"
+      >
+        @for (cat of categories; track cat) {
+          <option [value]="cat">{{ categoryMeta[cat].label }}</option>
+        }
+      </select>
+      <select
+        [(ngModel)]="draftLevel"
+        name="draftLevel"
+        class="md:col-span-3 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs font-semibold text-on-surface"
+      >
+        @for (lvl of levelSteps; track lvl) {
+          <option [ngValue]="lvl">Уровень {{ lvl }}/5 · {{ levelLabels[lvl] }}</option>
+        }
+      </select>
+      <input
+        type="text"
+        [(ngModel)]="draftDescription"
+        name="draftDescription"
+        placeholder="Как герой применяет навык в задачах и портфолио..."
+        class="md:col-span-6 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs text-on-surface"
+      />
+      <input
+        type="text"
+        [(ngModel)]="draftTagsText"
+        name="draftTagsText"
+        placeholder="Теги для матчинга (через запятую: rxjs, ui, acceptance)"
+        class="md:col-span-6 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs text-on-surface"
+      />
+      <div class="md:col-span-12 flex items-center justify-between gap-2 flex-wrap">
+        <label class="inline-flex items-center gap-1.5 text-xs text-on-surface cursor-pointer">
+          <input type="checkbox" [(ngModel)]="draftIsPrimary" name="draftIsPrimary" />
+          <span>Ключевой (Signature) навык для агентов и карточек</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="closeForm()"
+            class="px-3 py-1.5 rounded-lg bg-surface-container-high text-xs font-semibold cursor-pointer"
+          >
+            Отмена
+          </button>
+          <button
+            type="submit"
+            [disabled]="submitting()"
+            class="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            {{ editingSkillId() ? 'Сохранить изменения' : 'Добавить в портфолио' }}
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+
+  @if (availableCategories().length > 1) {
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button
+        type="button"
+        (click)="selectedCategory.set('ALL')"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors"
+        [class]="
+          selectedCategory() === 'ALL'
+            ? 'bg-primary text-on-primary'
+            : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+        "
+      >
+        Все ({{ skills().length }})
+      </button>
+      @for (cat of availableCategories(); track cat) {
+        <button
+          type="button"
+          (click)="selectedCategory.set(cat)"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors"
+          [class]="
+            selectedCategory() === cat
+              ? 'bg-primary text-on-primary'
+              : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+          "
+        >
+          <span class="material-symbols-rounded text-xs">{{ categoryMeta[cat].icon }}</span>
+          <span>{{ categoryMeta[cat].label }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  @if (filteredSkills().length === 0) {
+    <div class="rounded-xl bg-surface-container-low p-4 text-center text-xs text-on-surface-variant">
+      Навыки в этой категории пока не добавлены. Нажмите «+ Добавить скилл», чтобы пополнить портфолио героя.
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      @for (skill of filteredSkills(); track skill.id) {
+        <article class="rounded-xl bg-surface-container-low/75 border border-outline-variant/25 p-3 flex flex-col justify-between gap-2">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <span
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                [class]="categoryMeta[skill.category].badgeClass"
+              >
+                <span class="material-symbols-rounded text-xs">{{ categoryMeta[skill.category].icon }}</span>
+                <span>{{ categoryMeta[skill.category].label }}</span>
+              </span>
+              <div class="flex items-center gap-1">
+                @if (skill.isPrimary) {
+                  <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                    ★ Ключевой
+                  </span>
+                }
+                <button
+                  type="button"
+                  (click)="openEditForm(skill)"
+                  class="p-0.5 rounded text-on-surface-variant hover:text-primary cursor-pointer"
+                  title="Редактировать навык"
+                >
+                  <span class="material-symbols-rounded text-sm">edit</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="removeSkill.emit(skill.id)"
+                  class="p-0.5 rounded text-on-surface-variant hover:text-rose-500 cursor-pointer"
+                  title="Удалить навык"
+                >
+                  <span class="material-symbols-rounded text-sm">delete</span>
+                </button>
+              </div>
+            </div>
+
+            <h3 class="font-label-ui text-xs font-bold text-on-surface leading-snug">
+              {{ skill.name }}
+            </h3>
+            @if (skill.description) {
+              <p class="font-body-sm text-[11px] text-on-surface-variant leading-relaxed">
+                {{ skill.description }}
+              </p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-1.5 pt-1 border-t border-outline-variant/15">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1">
+                @for (step of levelSteps; track step) {
+                  <span
+                    class="w-3.5 h-1.5 rounded-full"
+                    [class]="step <= skill.level ? 'bg-primary' : 'bg-surface-container-highest'"
+                  ></span>
+                }
+              </div>
+              <span class="font-label-code-sm text-[10px] font-bold text-primary">
+                {{ skill.level }}/5 · {{ levelLabels[skill.level] }}
+              </span>
+            </div>
+            @if (skill.tags.length > 0) {
+              <div class="flex items-center gap-1 flex-wrap">
+                @for (tag of skill.tags.slice(0, 5); track tag) {
+                  <span class="font-label-code-sm text-[10px] px-1.5 py-0.2 rounded bg-surface-container text-on-surface-variant">
+                    #{{ tag }}
+                  </span>
+                }
+              </div>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

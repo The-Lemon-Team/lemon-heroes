@@ -1,0 +1,446 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, ActivatedRoute, convertToParamMap } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+import { CharacterShowcasePageComponent } from './character-showcase-page.component';
+import { CharacterAssetDeleteModalComponent } from './character-asset-delete-modal.component';
+import { CharacterAssetEditModalComponent } from './character-asset-edit-modal.component';
+import { CharacterAssetPreviewModalComponent } from './character-asset-preview-modal.component';
+import { CharacterAssetUploadModalComponent } from './character-asset-upload-modal.component';
+import { CharacterAvatarCropModalComponent } from './character-avatar-crop-modal.component';
+import { CharacterAvatarPreviewModalComponent } from './character-avatar-preview-modal.component';
+import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
+import { CharacterShowcaseService } from '../../../core/services/character-showcase.service';
+import { HeroesApiService } from '../../../core/services/heroes-api.service';
+import { ProfileService } from '../../../core/services/profile.service';
+
+describe('CharacterShowcasePageComponent', () => {
+  let fixture: ComponentFixture<CharacterShowcasePageComponent>;
+  let paramMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let loadingFlag = false;
+
+  const mockShowcaseData = {
+    actor: {
+      id: 'actor-alisa',
+      handle: 'alisa_quantum',
+      flowId: 'flow-actor-alisa',
+      name: 'Алиса',
+      title: 'Дизайнер Влажных Облачков',
+      category: 'HUMAN' as const,
+      categoryLabel: 'Земля (EARTH)',
+      avatarIcon: 'alisa',
+      avatarImageUrl: '/avatars/alisa.png',
+      accentColor: 'violet' as const,
+      rankLabel: 'Хранитель Элемента',
+      quote: 'Добавим влажных облачков!',
+      paradoxPhilosophy: 'Природа и уют',
+      favoriteDesire: 'Прогулка с фото',
+      affinities: ['земля', 'дизайн'],
+      tower: 'EARTH' as const,
+      engineeringRole: 'UI/UX Aesthetics Lead',
+      workConditions: ['приёмка задач от Старлидера'],
+      skills: [
+        {
+          id: 'wet-clouds-ui-design',
+          name: 'Дизайн влажных облачков',
+          category: 'DESIGN' as const,
+          level: 5 as const,
+          description: 'Живая эстетика природы',
+          tags: ['ui', 'clouds'],
+          isPrimary: true,
+        },
+      ],
+      traits: { charisma: 89, analytical: 99, rebelVersus: 65 },
+      voicePitch: 1.1,
+      voiceRate: 1.05,
+      sampleVoices: { support: 'Да', counter: 'Нет', paradox: 'Баланс' },
+      isLead: false,
+      voicesCount: 8,
+    },
+    folderPath: 'universe/characters/actor-alisa',
+    seasonsFeedSlug: 'character-actor-alisa',
+    assets: [
+      {
+        id: 'asset-1',
+        actorId: 'actor-alisa',
+        mediaAssetId: 'hub-1',
+        slot: 'HERO_BANNER' as const,
+        intent: 'showcase' as const,
+        vectorTag: 'wet-clouds-ui',
+        title: 'Облачка на закате',
+        caption: 'Главный визуальный якорь',
+        url: 'https://example.test/clouds.png',
+        thumbnailUrl: 'https://example.test/clouds.png',
+        filename: 'clouds.png',
+        mimeType: 'image/png',
+        sourceAssetId: null,
+        style: null,
+        prompt: null,
+        tags: ['character:actor-alisa'],
+        visibility: 'PUBLIC' as const,
+        isFeatured: true,
+        sortOrder: 0,
+        usageCount: 2,
+        source: 'SHOWCASE_DB' as const,
+        createdAt: '2026-11-29T01:00:00.000Z',
+      },
+    ],
+    views: [
+      {
+        id: 'view-1',
+        boardId: 'board-tower-earth',
+        dateKey: '2026-11-29',
+        time: '01:30',
+        type: 'proposal',
+        actorId: 'actor-alisa',
+        actorName: 'Алиса',
+        title: 'Взгляд на влажные облачка',
+        text: 'Эстетика природы для агентов',
+        moodEmoji: '🌧️',
+        tags: ['vector:wet-clouds-ui'],
+        mediaAttachments: [],
+        isPinnedToHero: true,
+        votesCount: 5,
+        seasonsNoteId: null,
+        seasonsSyncedAt: null,
+        createdAt: '2026-11-29T01:30:00.000Z',
+      },
+    ],
+    developmentVectors: [
+      {
+        tag: 'wet-clouds-ui',
+        label: 'wet-clouds-ui',
+        source: 'NOTE' as const,
+        notesCount: 1,
+        assetsCount: 1,
+      },
+    ],
+    seasonsFeed: { connected: true, total: 1, items: [] },
+    cards: [],
+    relations: { outgoing: [], incoming: [], followersCount: 0, followingCount: 0 },
+    agentBrief: {
+      recommendedAssetIds: ['hub-1'],
+      exampleDecisionsCount: 1,
+      summaryPromptHint: 'Алиса (EARTH): Природа и уют',
+    },
+  };
+
+  beforeEach(async () => {
+    loadingFlag = false;
+    paramMap$ = new BehaviorSubject(convertToParamMap({ actorId: 'actor-alisa' }));
+    const mockShowcaseService = {
+      showcase: () => mockShowcaseData,
+      loading: () => loadingFlag,
+      error: () => null,
+      submitting: () => false,
+      deletingAssetId: () => null,
+      updatingAssetId: () => null,
+      uploadProgress: () => null,
+      clearShowcase: jasmine.createSpy('clearShowcase'),
+      loadShowcase: jasmine.createSpy('loadShowcase').and.resolveTo(),
+      addAsset: jasmine.createSpy('addAsset').and.resolveTo(mockShowcaseData.assets[0]),
+      addAssetsBatch: jasmine.createSpy('addAssetsBatch').and.resolveTo(mockShowcaseData.assets),
+      toggleFeatured: jasmine.createSpy('toggleFeatured').and.resolveTo(),
+      updateAsset: jasmine.createSpy('updateAsset').and.resolveTo(mockShowcaseData.assets[0]),
+      deleteAsset: jasmine.createSpy('deleteAsset').and.resolveTo(),
+      publishViewNote: jasmine.createSpy('publishViewNote').and.resolveTo({}),
+      upsertSkill: jasmine.createSpy('upsertSkill').and.resolveTo([]),
+      deleteSkill: jasmine.createSpy('deleteSkill').and.resolveTo([]),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [CharacterShowcasePageComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: paramMap$.asObservable() },
+        },
+        { provide: CharacterShowcaseService, useValue: mockShowcaseService },
+        { provide: HeroesApiService, useValue: { addRelation: jasmine.createSpy('addRelation').and.resolveTo({}) } },
+        { provide: ProfileService, useValue: { activeHeroId: () => 'actor-alexey' } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(CharacterShowcasePageComponent);
+    fixture.detectChanges();
+  });
+
+  it('renders Alisa Character Showcase with assets, views, and agent brief', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Алиса · Character Showcase');
+    expect(el.textContent).toContain('Облачка на закате');
+    expect(el.textContent).toContain('Взгляд на влажные облачка');
+    expect(el.textContent).toContain('character-actor-alisa');
+    expect(el.textContent).toContain('Дизайн влажных облачков');
+  });
+
+  it('queues and submits multiple items via CharacterAssetUploadModalComponent', () => {
+    const modalFixture = TestBed.createComponent(CharacterAssetUploadModalComponent);
+    modalFixture.componentRef.setInput('isOpen', true);
+    modalFixture.componentRef.setInput('actorName', 'Алиса');
+    modalFixture.detectChanges();
+
+    const modal = modalFixture.componentInstance;
+    const emitted: any[] = [];
+    modal.submitAssets.subscribe((items) => emitted.push(items));
+
+    modal.slot = 'HERO_BANNER';
+    modal.vectorTag = 'wet-clouds-ui';
+    modal.caption = 'Тестовая загрузка';
+    modal.urlDraft = 'https://example.test/one.png';
+    modal.addUrlToQueue();
+    modal.urlDraft = 'https://example.test/two.png';
+    modal.addUrlToQueue();
+    modalFixture.detectChanges();
+
+    expect(modal.queuedItems().length).toBe(2);
+    expect(modal.totalToUpload()).toBe(2);
+
+    modal.onSubmit();
+    expect(emitted.length).toBe(1);
+    expect(emitted[0].length).toBe(2);
+    expect(emitted[0][0].url).toBe('https://example.test/one.png');
+    expect(emitted[0][1].url).toBe('https://example.test/two.png');
+
+    // Keeps form and queue filled while upload runs
+    expect(modal.queuedItems().length).toBe(2);
+    expect(modal.slot).toBe('HERO_BANNER');
+    expect(modal.vectorTag).toBe('wet-clouds-ui');
+    expect(modal.caption).toBe('Тестовая загрузка');
+
+    // Disables controls and renders explicit loading state when submitting
+    modalFixture.componentRef.setInput('submitting', true);
+    modalFixture.componentRef.setInput('uploadProgress', { done: 1, total: 2 });
+    modalFixture.detectChanges();
+
+    const modalEl: HTMLElement = modalFixture.nativeElement;
+    const fieldset = modalEl.querySelector('fieldset') as HTMLFieldSetElement;
+    expect(fieldset.disabled).toBeTrue();
+    const banner = modalEl.querySelector('[data-testid="upload-loading-banner"]');
+    expect(banner?.textContent).toContain('Загружаем файлы в витрину (1 из 2)...');
+    expect(modalEl.textContent).toContain('Загрузка 1/2...');
+
+    // Resets only after modal closes
+    modalFixture.componentRef.setInput('submitting', false);
+    modalFixture.componentRef.setInput('isOpen', false);
+    modalFixture.detectChanges();
+    expect(modal.queuedItems().length).toBe(0);
+    expect(modal.slot).toBe('ATTENTION_HOOK');
+    expect(modal.vectorTag).toBe('');
+  });
+
+  it('renders real PNG/JPG <img> avatar in ActorAvatarComponent with SVG fallback on error', () => {
+    const avatarFixture = TestBed.createComponent(ActorAvatarComponent);
+    avatarFixture.componentRef.setInput('avatar', 'alisa');
+    avatarFixture.componentRef.setInput('imageUrl', '/avatars/alisa.png');
+    avatarFixture.detectChanges();
+
+    const img = avatarFixture.nativeElement.querySelector('img') as HTMLImageElement | null;
+    expect(img).toBeTruthy();
+    expect(img?.getAttribute('src')).toBe('/avatars/alisa.png');
+
+    avatarFixture.componentInstance.onImageError('/avatars/alisa.png');
+    avatarFixture.detectChanges();
+    expect(avatarFixture.nativeElement.querySelector('img')).toBeNull();
+    expect(avatarFixture.nativeElement.querySelector('svg')).toBeTruthy();
+  });
+
+  it('hides previous character immediately when navigating to another character while loading', () => {
+    loadingFlag = true;
+    paramMap$.next(convertToParamMap({ actorId: 'actor-alexey' }));
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Загрузка Character Showcase...');
+    expect(el.textContent).not.toContain('Алиса · Character Showcase');
+  });
+
+  it('supports interactive zoom and confirmCrop in CharacterAvatarCropModalComponent', () => {
+    const cropFixture = TestBed.createComponent(CharacterAvatarCropModalComponent);
+    cropFixture.componentRef.setInput('isOpen', true);
+    cropFixture.componentRef.setInput('actorName', 'Алиса');
+    cropFixture.componentRef.setInput('sourceFilename', 'alisa.webp');
+    cropFixture.componentRef.setInput(
+      'sourceDataUrl',
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    cropFixture.detectChanges();
+
+    const cropComp = cropFixture.componentInstance;
+    const emitted: any[] = [];
+    cropComp.confirmCrop.subscribe((p) => emitted.push(p));
+
+    cropComp.onZoomChange(2.0);
+    expect(cropComp.zoom()).toBe(2.0);
+
+    cropComp.onConfirm();
+    expect(emitted.length).toBe(1);
+    expect(emitted[0].filename).toBe('alisa-cropped.webp');
+    expect(emitted[0].mimeType).toBe('image/webp');
+  });
+
+  it('asks friendly delete confirmation and displays loading progress while deleting', () => {
+    const deleteFixture = TestBed.createComponent(CharacterAssetDeleteModalComponent);
+    deleteFixture.componentRef.setInput('asset', mockShowcaseData.assets[0]);
+    deleteFixture.componentRef.setInput('deleting', false);
+    deleteFixture.detectChanges();
+
+    const el: HTMLElement = deleteFixture.nativeElement;
+    expect(el.textContent).toContain('Удалить фото из витрины?');
+    expect(el.textContent).toContain('Облачка на закате');
+
+    const confirmed: any[] = [];
+    deleteFixture.componentInstance.confirm.subscribe((a) => confirmed.push(a));
+    deleteFixture.componentInstance.onConfirm();
+    expect(confirmed.length).toBe(1);
+    expect(confirmed[0].id).toBe('asset-1');
+
+    deleteFixture.componentRef.setInput('deleting', true);
+    deleteFixture.detectChanges();
+    expect(el.textContent).toContain('Удаляем фото и обновляем витрину...');
+    expect(el.textContent).toContain('Удаление...');
+  });
+
+  it('edits showcase category (slot) and AI intent via CharacterAssetEditModalComponent', () => {
+    const editFixture = TestBed.createComponent(CharacterAssetEditModalComponent);
+    editFixture.componentRef.setInput('asset', mockShowcaseData.assets[0]);
+    editFixture.componentRef.setInput('saving', false);
+    editFixture.detectChanges();
+
+    const comp = editFixture.componentInstance;
+    expect(comp.slot).toBe('HERO_BANNER');
+    expect(comp.intent).toBe('showcase');
+
+    const saved: any[] = [];
+    comp.save.subscribe((ev) => saved.push(ev));
+
+    comp.slot = 'DECISION_CARD';
+    comp.intent = 'support';
+    comp.vectorTag = 'earth-acceptance';
+    comp.onSubmit();
+
+    expect(saved.length).toBe(1);
+    expect(saved[0].assetId).toBe('asset-1');
+    expect(saved[0].payload.slot).toBe('DECISION_CARD');
+    expect(saved[0].payload.intent).toBe('support');
+    expect(saved[0].payload.vectorTag).toBe('earth-acceptance');
+  });
+
+  it('opens avatar preview modal on click and closes on cross button, outside click, and Escape', () => {
+    const trigger: HTMLButtonElement | null = fixture.nativeElement.querySelector(
+      '[data-testid="avatar-preview-trigger"]'
+    );
+    expect(trigger).toBeTruthy();
+    expect(trigger!.className).toContain('inline-flex');
+    expect(trigger!.className).toContain('w-24');
+    expect(trigger!.className).toContain('h-24');
+
+    trigger!.focus();
+    trigger!.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).not.toBe(trigger);
+
+    expect(fixture.componentInstance.avatarPreviewOpen()).toBeTrue();
+    const previewOverlay = fixture.nativeElement.querySelector(
+      '[aria-labelledby="avatar-preview-modal-title"]'
+    ) as HTMLElement | null;
+    expect(previewOverlay).toBeTruthy();
+    expect(previewOverlay!.textContent).toContain('Аватар · Алиса');
+
+    // Close via cross button
+    const closeBtn = previewOverlay!.querySelector(
+      '[data-testid="avatar-preview-close"]'
+    ) as HTMLButtonElement | null;
+    expect(closeBtn).toBeTruthy();
+    closeBtn!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.avatarPreviewOpen()).toBeFalse();
+
+    // Reopen and close via backdrop outside click
+    trigger!.click();
+    fixture.detectChanges();
+    const reopenedOverlay = fixture.nativeElement.querySelector(
+      '[aria-labelledby="avatar-preview-modal-title"]'
+    ) as HTMLElement;
+    reopenedOverlay.dispatchEvent(new MouseEvent('mousedown', { clientX: 5, clientY: 5, bubbles: true }));
+    reopenedOverlay.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5, bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.avatarPreviewOpen()).toBeFalse();
+
+    // Reopen and close via Escape key
+    const previewFixture = TestBed.createComponent(CharacterAvatarPreviewModalComponent);
+    previewFixture.componentRef.setInput('isOpen', true);
+    previewFixture.componentRef.setInput('actorName', 'Алиса');
+    previewFixture.componentRef.setInput('avatarIcon', 'alisa');
+    previewFixture.componentRef.setInput('imageUrl', '/avatars/alisa.png');
+    previewFixture.detectChanges();
+
+    let closedCount = 0;
+    previewFixture.componentInstance.close.subscribe(() => {
+      closedCount += 1;
+    });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(closedCount).toBe(1);
+  });
+
+  it('opens timeline-style asset card preview modal on image click and supports inline pencil editing', () => {
+    const imgTrigger = fixture.nativeElement.querySelector(
+      '[data-testid="asset-image-preview-trigger"]'
+    ) as HTMLButtonElement | null;
+    expect(imgTrigger).toBeTruthy();
+
+    imgTrigger!.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.assetBeingPreviewedId()).toBe('asset-1');
+    const modalOverlay = fixture.nativeElement.querySelector(
+      '[aria-labelledby="asset-preview-modal-title"]'
+    ) as HTMLElement | null;
+    expect(modalOverlay).toBeTruthy();
+    expect(modalOverlay!.textContent).toContain('Облачка на закате');
+    expect(modalOverlay!.textContent).toContain('intent:showcase');
+
+    // Open inline edit via pencil icon
+    const pencilBtn = modalOverlay!.querySelector(
+      '[data-testid="asset-preview-edit-pencil"]'
+    ) as HTMLButtonElement | null;
+    expect(pencilBtn).toBeTruthy();
+    pencilBtn!.click();
+    fixture.detectChanges();
+    expect(modalOverlay!.textContent).toContain('Редактирование карточки ассета');
+
+    // Close via cross button
+    const closeBtn = modalOverlay!.querySelector(
+      '[data-testid="asset-preview-close"]'
+    ) as HTMLButtonElement | null;
+    closeBtn!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.assetBeingPreviewedId()).toBeNull();
+
+    // Standalone check for inline saveEdit output & Esc close
+    const previewModalFixture = TestBed.createComponent(CharacterAssetPreviewModalComponent);
+    previewModalFixture.componentRef.setInput('asset', mockShowcaseData.assets[0]);
+    previewModalFixture.componentRef.setInput('actorName', 'Алиса');
+    previewModalFixture.componentRef.setInput('actorAvatar', 'alisa');
+    previewModalFixture.detectChanges();
+
+    const comp = previewModalFixture.componentInstance;
+    const savedEvents: any[] = [];
+    comp.saveEdit.subscribe((ev) => savedEvents.push(ev));
+
+    comp.startEdit();
+    comp.editTitle = 'Обновленный заголовок';
+    comp.editCaption = 'Новое описание для ИИ и зрителей';
+    comp.editSlot = 'ATTENTION_HOOK';
+    comp.editIntent = 'support';
+    comp.submitEdit();
+
+    expect(savedEvents.length).toBe(1);
+    expect(savedEvents[0].assetId).toBe('asset-1');
+    expect(savedEvents[0].payload.title).toBe('Обновленный заголовок');
+    expect(savedEvents[0].payload.caption).toBe('Новое описание для ИИ и зрителей');
+    expect(savedEvents[0].payload.slot).toBe('ATTENTION_HOOK');
+    expect(savedEvents[0].payload.intent).toBe('support');
+  });
+});
+

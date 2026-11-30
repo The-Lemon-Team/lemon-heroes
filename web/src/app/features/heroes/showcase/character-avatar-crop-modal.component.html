@@ -1,0 +1,91 @@
+@if (isOpen() && sourceDataUrl()) {
+  <div
+    appModalOverlay
+    [appModalOverlayDismissable]="!submitting()"
+    (overlayClose)="onDismiss()"
+    class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+    aria-labelledby="avatar-crop-modal-title"
+  >
+    <div
+      (click)="$event.stopPropagation()"
+      class="w-full max-w-md rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl overflow-hidden flex flex-col"
+    >
+      <header class="px-5 py-3.5 border-b border-outline-variant/20 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-rounded text-primary">crop</span>
+          <h2 id="avatar-crop-modal-title" class="font-headline-sm text-base font-bold text-on-surface">
+            Обрезка аватара · {{ actorName() }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="onDismiss()"
+          aria-label="Закрыть"
+          class="p-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant"
+        >
+          <span class="material-symbols-rounded text-lg">close</span>
+        </button>
+      </header>
+
+      <div class="p-5 flex flex-col items-center gap-4">
+        <div
+          class="relative w-[280px] h-[280px] rounded-2xl overflow-hidden bg-surface-container-high border-2 border-primary/40 shadow-inner select-none touch-none cursor-grab active:cursor-grabbing"
+          (pointerdown)="onPointerDown($event)"
+          (pointermove)="onPointerMove($event)"
+          (pointerup)="onPointerUp()"
+          (pointerleave)="onPointerUp()"
+        >
+          @if (sourceDataUrl(); as src) {
+            <img
+              [src]="src"
+              [alt]="actorName()"
+              [style.width]="imageStyle().width"
+              [style.height]="imageStyle().height"
+              [style.transform]="imageStyle().transform"
+              class="absolute top-1/2 left-1/2 max-w-none pointer-events-none select-none"
+              draggable="false"
+            />
+          }
+          <div class="absolute inset-0 pointer-events-none ring-1 ring-inset ring-white/25 rounded-2xl"></div>
+        </div>
+
+        <label class="w-full flex items-center gap-3 text-xs font-label-ui text-on-surface-variant">
+          <span class="material-symbols-rounded text-base">zoom_in</span>
+          <input
+            type="range"
+            min="1"
+            max="3"
+            step="0.05"
+            [ngModel]="zoom()"
+            (ngModelChange)="onZoomChange($event)"
+            class="flex-1 accent-primary"
+          />
+          <span class="font-label-code-sm w-10 text-right">{{ zoom().toFixed(2) }}×</span>
+        </label>
+
+        <p class="font-body-sm text-[11px] text-on-surface-variant text-center">
+          Перетащите изображение для центрирования лица и отрегулируйте масштаб (экспорт 1024×1024 PNG).
+        </p>
+      </div>
+
+      <footer class="px-5 py-3.5 border-t border-outline-variant/20 flex justify-end gap-2">
+        <button
+          type="button"
+          (click)="onDismiss()"
+          [disabled]="submitting()"
+          class="px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold"
+        >
+          Отмена
+        </button>
+        <button
+          type="button"
+          (click)="onConfirm()"
+          [disabled]="submitting()"
+          class="px-4 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold disabled:opacity-50"
+        >
+          {{ submitting() ? 'Сохранение...' : 'Обрезать и сохранить' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

@@ -1,0 +1,273 @@
+@if (isOpen()) {
+  <div
+    appModalOverlay
+    [appModalOverlayDismissable]="!submitting()"
+    (overlayClose)="onDismiss()"
+    class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+    aria-labelledby="showcase-upload-modal-title"
+  >
+    <div
+      (click)="$event.stopPropagation()"
+      class="w-full max-w-2xl max-h-[90vh] rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl overflow-hidden flex flex-col"
+    >
+      <header class="px-5 py-3.5 border-b border-outline-variant/20 flex items-center justify-between flex-shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-rounded text-primary">add_photo_alternate</span>
+          <h2 id="showcase-upload-modal-title" class="font-headline-sm text-base font-bold text-on-surface">
+            Загрузка ассетов в витрину · {{ actorName() }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="onDismiss()"
+          [disabled]="submitting()"
+          aria-label="Закрыть"
+          class="p-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant disabled:opacity-40 disabled:pointer-events-none"
+        >
+          <span class="material-symbols-rounded text-lg">close</span>
+        </button>
+      </header>
+
+      <form (ngSubmit)="onSubmit()" class="p-5 flex flex-col gap-3 overflow-y-auto">
+        <fieldset [disabled]="submitting()" class="flex flex-col gap-3 min-w-0 border-0 p-0 m-0 disabled:opacity-75">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
+            <span>Слот витрины (для всех)</span>
+            <select
+              name="slot"
+              [(ngModel)]="slot"
+              class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+            >
+              <option value="HERO_BANNER">Баннер героя</option>
+              <option value="ATTENTION_HOOK">Привлечение внимания</option>
+              <option value="DECISION_CARD">Карточка для ИИ-решений</option>
+              <option value="VECTOR_EXAMPLE">Пример вектора развития</option>
+              <option value="GALLERY">Галерея</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
+            <span>Намерение (для ИИ-агентов)</span>
+            <select
+              name="intent"
+              [(ngModel)]="intent"
+              class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+            >
+              <option value="showcase">showcase (витрина)</option>
+              <option value="support">support (поддержка)</option>
+              <option value="counter">counter (возражение)</option>
+              <option value="paradox">paradox (парадокс)</option>
+              <option value="summary">summary (сводка)</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- MULTI-FILE DRAG & DROP ZONE -->
+        <label
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+          class="rounded-2xl border-2 border-dashed p-4 text-center transition-all flex flex-col items-center gap-1.5"
+          [class]="
+            submitting()
+              ? 'border-outline-variant/40 bg-surface-container-low/40 opacity-60 pointer-events-none cursor-not-allowed'
+              : isDragging()
+                ? 'border-primary bg-primary/10 cursor-pointer'
+                : 'border-outline-variant/50 bg-surface-container-low/60 hover:border-primary/60 cursor-pointer'
+          "
+        >
+          <span class="material-symbols-rounded text-2xl text-primary">cloud_upload</span>
+          <span class="font-label-ui text-xs font-bold text-on-surface">
+            Перетащите несколько изображений сюда или выберите файлы
+          </span>
+          <span class="font-body-sm text-[11px] text-on-surface-variant">
+            Поддерживается мульти-выбор (PNG, JPG, WebP, GIF, видео, аудио)
+          </span>
+          <input
+            type="file"
+            multiple
+            [disabled]="submitting()"
+            accept="image/*,video/*,audio/*"
+            (change)="onFilesSelected($event)"
+            class="hidden"
+          />
+        </label>
+
+        <!-- PREVIEW QUEUE -->
+        @if (queuedItems().length > 0) {
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between text-xs font-label-ui text-on-surface-variant">
+              <span>Выбрано файлов: <strong class="text-on-surface">{{ queuedItems().length }}</strong></span>
+              <button
+                type="button"
+                (click)="clearQueue()"
+                [disabled]="submitting()"
+                class="text-[11px] text-rose-600 hover:underline font-semibold disabled:opacity-40"
+              >
+                Очистить очередь
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
+              @for (item of queuedItems(); track item.id) {
+                <div class="flex items-center gap-2 p-2 rounded-xl border border-outline-variant/30 bg-surface-container-low">
+                  @if (item.isImage && item.previewUrl) {
+                    <img
+                      [src]="item.previewUrl"
+                      [alt]="item.filename"
+                      class="w-12 h-12 rounded-lg object-cover flex-shrink-0 bg-surface-container-high"
+                    />
+                  } @else {
+                    <div class="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+                      <span class="material-symbols-rounded text-lg text-on-surface-variant">perm_media</span>
+                    </div>
+                  }
+                  <div class="flex-1 min-w-0 flex flex-col gap-1">
+                    <input
+                      type="text"
+                      [ngModel]="item.title"
+                      (ngModelChange)="updateItemTitle(item.id, $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                      placeholder="Название"
+                      class="w-full px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant/30 text-[11px] text-on-surface"
+                    />
+                    <span class="font-label-code-sm text-[10px] text-on-surface-variant truncate">
+                      {{ item.filename }} · {{ item.sizeLabel }}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="removeQueuedItem(item.id)"
+                    aria-label="Убрать файл"
+                    class="p-1 rounded-lg hover:bg-rose-500/10 text-on-surface-variant hover:text-rose-600"
+                  >
+                    <span class="material-symbols-rounded text-sm">close</span>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- OPTIONAL URL ADDITION -->
+        <div class="flex items-end gap-2">
+          <label class="flex-1 flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
+            <span>Добавить ссылку URL (опционально)</span>
+            <input
+              type="url"
+              name="urlDraft"
+              [(ngModel)]="urlDraft"
+              placeholder="https://..."
+              class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+            />
+          </label>
+          <button
+            type="button"
+            (click)="addUrlToQueue()"
+            [disabled]="!urlDraft.trim()"
+            class="px-3 py-2 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold disabled:opacity-40"
+          >
+            + В очередь
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input
+            type="text"
+            name="vectorTag"
+            [(ngModel)]="vectorTag"
+            placeholder="Вектор (напр. wet-clouds-ui)"
+            class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+          />
+          <label class="inline-flex items-center gap-2 text-xs font-label-ui text-on-surface cursor-pointer px-1">
+            <input type="checkbox" name="isFeatured" [(ngModel)]="isFeatured" class="rounded" />
+            <span>Закрепить в топе витрины (★)</span>
+          </label>
+        </div>
+
+        <textarea
+          name="caption"
+          [(ngModel)]="caption"
+          rows="2"
+          placeholder="Общее описание или подсказка: когда агенту выбирать эти ассеты..."
+          class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+        ></textarea>
+        </fieldset>
+
+        @if (submitting()) {
+          <div
+            data-testid="upload-loading-banner"
+            class="flex flex-col gap-2 px-3.5 py-2.5 rounded-xl bg-primary/10 border border-primary/25 text-primary text-xs font-label-ui"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-2 font-bold">
+                <span class="material-symbols-rounded text-base animate-spin">progress_activity</span>
+                @if (uploadProgress(); as prog) {
+                  <span>Загружаем файлы в витрину ({{ prog.done }} из {{ prog.total }})...</span>
+                } @else {
+                  <span>Загружаем ассет и обновляем витрину...</span>
+                }
+              </span>
+              @if (uploadProgress()) {
+                <span class="font-label-code-sm text-[11px] font-bold">
+                  {{ uploadPercent() }}%
+                </span>
+              }
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-primary/15 overflow-hidden">
+              @if (uploadProgress()) {
+                <div
+                  class="h-full bg-primary transition-all duration-300 rounded-full"
+                  [style.width.%]="uploadPercent()"
+                ></div>
+              } @else {
+                <div class="h-full w-1/2 bg-primary rounded-full animate-pulse"></div>
+              }
+            </div>
+          </div>
+        }
+
+        <footer class="pt-3 border-t border-outline-variant/20 flex items-center justify-between gap-2">
+          <span class="font-label-code-sm text-[11px] text-on-surface-variant">
+            @if (submitting()) {
+              @if (uploadProgress(); as prog) {
+                Отправка {{ prog.done }} / {{ prog.total }}...
+              } @else {
+                Сохранение в витрину...
+              }
+            } @else if (totalToUpload() > 0) {
+              Готово к загрузке: {{ totalToUpload() }}
+            }
+          </span>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="onDismiss()"
+              [disabled]="submitting()"
+              class="px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold disabled:opacity-40"
+            >
+              Отмена
+            </button>
+            <button
+              type="submit"
+              [disabled]="!canSubmit()"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold disabled:opacity-60"
+            >
+              @if (submitting()) {
+                <span class="material-symbols-rounded text-sm animate-spin">progress_activity</span>
+                @if (uploadProgress(); as prog) {
+                  <span>Загрузка {{ prog.done }}/{{ prog.total }}...</span>
+                } @else {
+                  <span>Загрузка...</span>
+                }
+              } @else if (totalToUpload() > 1) {
+                <span>Сохранить ({{ totalToUpload() }})</span>
+              } @else {
+                <span>Сохранить в витрину</span>
+              }
+            </button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

@@ -1,0 +1,63 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { CharacterShowcaseAsset, ShowcaseAssetSlot } from '../../../core/models/showcase.models';
+import { getShowcaseSlotLabel, SHOWCASE_SLOT_TABS } from '../../../core/utils/hero-ui.utils';
+
+@Component({
+  selector: 'app-character-showcase-gallery',
+  standalone: true,
+  imports: [],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './character-showcase-gallery.component.html',
+})
+export class CharacterShowcaseGalleryComponent {
+  readonly actorName = input.required<string>();
+  readonly folderPath = input.required<string>();
+  readonly assets = input.required<CharacterShowcaseAsset[]>();
+  readonly selectedVector = input<string | null>(null);
+  readonly deletingAssetId = input<string | null>(null);
+
+  readonly openUpload = output<void>();
+  readonly previewAsset = output<CharacterShowcaseAsset>();
+  readonly toggleFeatured = output<CharacterShowcaseAsset>();
+  readonly editAsset = output<CharacterShowcaseAsset>();
+  readonly removeAsset = output<CharacterShowcaseAsset>();
+  readonly setAsAvatar = output<CharacterShowcaseAsset>();
+
+  readonly activeSlot = signal<'ALL' | ShowcaseAssetSlot>('ALL');
+  readonly slotTabs = SHOWCASE_SLOT_TABS;
+
+  readonly heroBanner = computed(() => {
+    const list = this.assets();
+    return (
+      list.find((a) => a.slot === 'HERO_BANNER' && a.isFeatured) ??
+      list.find((a) => a.slot === 'HERO_BANNER') ??
+      list.find((a) => a.isFeatured) ??
+      null
+    );
+  });
+
+  readonly filteredAssets = computed(() => {
+    const slot = this.activeSlot();
+    const vec = this.selectedVector();
+    return this.assets().filter((asset) => {
+      if (slot !== 'ALL' && asset.slot !== slot) return false;
+      if (vec && asset.vectorTag !== vec && !asset.tags.includes(`vector:${vec}`)) {
+        return false;
+      }
+      return true;
+    });
+  });
+
+  slotLabel(slot: ShowcaseAssetSlot): string {
+    return getShowcaseSlotLabel(slot);
+  }
+
+  getSlotTabClasses(tabId: 'ALL' | ShowcaseAssetSlot): string {
+    const base =
+      'px-3 py-1.5 min-h-[32px] box-border rounded-xl border font-label-ui text-xs font-semibold leading-none transition-colors duration-150 inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+    return this.activeSlot() === tabId
+      ? `${base} bg-primary text-on-primary border-primary shadow-xs`
+      : `${base} bg-surface-container-low text-on-surface-variant hover:text-on-surface border-outline-variant/30`;
+  }
+}
+

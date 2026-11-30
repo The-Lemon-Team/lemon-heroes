@@ -1,0 +1,146 @@
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ModalOverlayDirective } from '../../../core/directives/modal-overlay.directive';
+import {
+  CharacterShowcaseAsset,
+  ShowcaseAssetIntent,
+  ShowcaseAssetSlot,
+  UpdateShowcaseAssetRequest,
+} from '../../../core/models/showcase.models';
+import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
+import { getShowcaseSlotLabel } from '../../../core/utils/hero-ui.utils';
+
+/**
+ * Expanded card-view modal for showcase assets styled after the timeline board
+ * message inspect modal. Shows full-resolution preview, descriptions, tags,
+ * inline pencil editing, and asset actions (featured, avatar, delete, copy URL).
+ */
+@Component({
+  selector: 'app-character-asset-preview-modal',
+  standalone: true,
+  imports: [FormsModule, ModalOverlayDirective, ActorAvatarComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './character-asset-preview-modal.component.html',
+})
+export class CharacterAssetPreviewModalComponent {
+  readonly asset = input<CharacterShowcaseAsset | null>(null);
+  readonly actorName = input<string>('Персонаж');
+  readonly actorAvatar = input<string>('alexey');
+  readonly actorAvatarUrl = input<string | null | undefined>(null);
+  readonly saving = input<boolean>(false);
+
+  readonly close = output<void>();
+  readonly saveEdit = output<{ assetId: string; payload: UpdateShowcaseAssetRequest }>();
+  readonly toggleFeatured = output<CharacterShowcaseAsset>();
+  readonly setAsAvatar = output<CharacterShowcaseAsset>();
+  readonly removeAsset = output<CharacterShowcaseAsset>();
+
+  readonly isEditing = signal<boolean>(false);
+  readonly copiedUrl = signal<boolean>(false);
+
+  editTitle = '';
+  editCaption = '';
+  editSlot: ShowcaseAssetSlot = 'GALLERY';
+  editIntent: ShowcaseAssetIntent = 'showcase';
+  editVectorTag = '';
+
+  readonly extraTags = computed(() => {
+    const current = this.asset();
+    if (!current?.tags?.length) return [];
+    return current.tags.filter(
+      (tag) =>
+        !tag.startsWith('slot:') &&
+        !tag.startsWith('intent:') &&
+        !tag.startsWith('vector:'),
+    );
+  });
+
+  private wasSaving = false;
+  private copyTimerId: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    effect(
+      () => {
+        const current = this.asset();
+        const nowSaving = this.saving();
+
+        if (!current) {
+          this.isEditing.set(false);
+          this.copiedUrl.set(false);
+          this.wasSaving = false;
+          return;
+        }
+
+        if (this.wasSaving && !nowSaving) {
+          this.isEditing.set(false);
+        }
+        this.wasSaving = nowSaving;
+
+        if (!this.isEditing()) {
+          this.syncDrafts(current);
+        }
+      },
+      { allowSignalWrites: true },
+    );
+  }
+
+  slotLabel(slot: ShowcaseAssetSlot): string {
+    return getShowcaseSlotLabel(slot);
+  }
+
+  startEdit(): void {
+    const current = this.asset();
+    if (!current || current.source !== 'SHOWCASE_DB' || this.saving()) return;
+    this.syncDrafts(current);
+    this.isEditing.set(true);
+  }
+
+  cancelEdit(): void {
+    if (this.saving()) return;
+    const current = this.asset();
+    if (current) this.syncDrafts(current);
+    this.isEditing.set(false);
+  }
+
+  submitEdit(): void {
+    const current = this.asset();
+    if (!current || this.saving()) return;
+
+    this.saveEdit.emit({
+      assetId: current.id,
+      payload: {
+        title: this.editTitle.trim() || null,
+        caption: this.editCaption.trim() || null,
+        slot: this.editSlot,
+        intent: this.editIntent,
+        vectorTag: this.editVectorTag.trim() || null,
+      },
+    });
+  }
+
+  onDismiss(): void {
+    if (this.saving()) return;
+    this.isEditing.set(false);
+    this.close.emit();
+  }
+
+  copyAssetUrl(url: string): void {
+    if (!url) return;
+    void navigator.clipboard?.writeText(url);
+    this.copiedUrl.set(true);
+    if (this.copyTimerId !== null) clearTimeout(this.copyTimerId);
+    this.copyTimerId = setTimeout(() => {
+      this.copiedUrl.set(false);
+      this.copyTimerId = null;
+    }, 1800);
+  }
+
+  private syncDrafts(current: CharacterShowcaseAsset): void {
+    this.editTitle = current.title ?? '';
+    this.editCaption = current.caption ?? '';
+    this.editSlot = current.slot;
+    this.editIntent = current.intent;
+    this.editVectorTag = current.vectorTag ?? '';
+  }
+}
+

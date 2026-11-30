@@ -1,0 +1,97 @@
+<div class="flex flex-col gap-space-lg">
+  <header class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
+    <h1 class="font-headline-sm text-xl font-bold text-on-surface">
+      Студия Ассетов &amp; Промптов
+    </h1>
+    <p class="font-body-sm text-xs text-on-surface-variant">
+      Пакетная загрузка медиафайлов в Lemon Media Hub (`universe/characters/&lt;heroId&gt;`) и библиотека промптов
+    </p>
+  </header>
+
+  <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+    <h2 class="font-headline-sm text-base font-bold text-on-surface">Быстрая загрузка в витрину героя</h2>
+
+    @if (statusMsg()) {
+      <div class="p-3 rounded-xl bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center justify-between">
+        <span>{{ statusMsg() }}</span>
+        <a [routerLink]="['/heroes', selectedHeroId]" class="font-bold underline">Открыть витрину →</a>
+      </div>
+    }
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <label class="flex flex-col gap-1">
+        <span class="font-semibold text-on-surface-variant">Герой</span>
+        <select [(ngModel)]="selectedHeroId" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+          @for (h of heroesApi.heroes(); track h.id) {
+            <option [value]="h.id">{{ h.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1">
+        <span class="font-semibold text-on-surface-variant">Слот витрины</span>
+        <select [(ngModel)]="selectedSlot" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+          <option value="HERO_BANNER">HERO_BANNER</option>
+          <option value="ATTENTION_HOOK">ATTENTION_HOOK</option>
+          <option value="DECISION_CARD">DECISION_CARD</option>
+          <option value="VECTOR_EXAMPLE">VECTOR_EXAMPLE</option>
+          <option value="GALLERY">GALLERY</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1">
+        <span class="font-semibold text-on-surface-variant">Intent для агентов</span>
+        <select [(ngModel)]="selectedIntent" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+          <option value="showcase">showcase</option>
+          <option value="support">support</option>
+          <option value="counter">counter</option>
+          <option value="paradox">paradox</option>
+          <option value="summary">summary</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <input type="text" [(ngModel)]="title" placeholder="Название ассета" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+      <input type="text" [(ngModel)]="vectorTag" placeholder="Вектор (напр. wet-clouds-ui)" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+      <input type="text" [(ngModel)]="prompt" placeholder="Промпт / заметка о генерации" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+    </div>
+
+    <div class="flex items-center justify-between gap-3 flex-wrap pt-1">
+      <label class="cursor-pointer px-4 py-2 rounded-xl bg-surface-container-high hover:bg-primary/15 text-xs font-label-ui font-bold text-on-surface inline-flex items-center gap-2">
+        <span class="material-symbols-rounded text-base">upload_file</span>
+        <span>Выбрать файлы ({{ selectedFiles.length }})</span>
+        <input type="file" multiple accept="image/*,video/*" (change)="onFilesPicked($event)" class="hidden" />
+      </label>
+
+      <button
+        type="button"
+        [disabled]="uploading() || selectedFiles.length === 0"
+        (click)="uploadBatch()"
+        class="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-label-ui font-bold cursor-pointer disabled:opacity-50"
+      >
+        {{ uploading() ? 'Загрузка в Media Hub...' : 'Загрузить ассеты' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+    <h2 class="font-headline-sm text-base font-bold text-on-surface">Библиотека Промптов (prompts/image-generation)</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+      @for (item of promptLibrary; track item.file) {
+        <div class="rounded-xl p-3 bg-surface-container-low border border-outline-variant/20 flex items-center gap-3">
+          @if (item.preview) {
+            <img [src]="item.preview" [alt]="item.hero" class="w-14 h-14 rounded-xl object-cover shrink-0" />
+          } @else {
+            <app-actor-avatar avatar="ansy" containerClass="w-14 h-14 rounded-xl shrink-0" />
+          }
+          <div class="min-w-0">
+            <div class="font-label-ui text-xs font-bold text-on-surface truncate">{{ item.hero }}</div>
+            <div class="font-body-sm text-[11px] text-on-surface-variant truncate">{{ item.style }}</div>
+            <div class="font-label-code-sm text-[10px] text-primary truncate">{{ item.file }}</div>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+</div>

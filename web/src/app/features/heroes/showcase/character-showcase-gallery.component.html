@@ -1,0 +1,190 @@
+<section
+  class="bg-surface-container-lowest rounded-2xl p-space-md shadow-xs border border-outline-variant/30 flex flex-col gap-space-md"
+>
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="material-symbols-rounded text-primary text-xl">auto_awesome_mosaic</span>
+        <h2 class="font-headline-sm text-base font-bold text-on-surface">
+          Character Showcase · Хранилище ассетов
+        </h2>
+        <span class="font-label-code-sm text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+          {{ folderPath() }}
+        </span>
+      </div>
+      <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
+        Медиа для привлечения внимания, визуальные якоря {{ actorName() }} и готовые ассеты для ИИ-агентов.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="openUpload.emit()"
+      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold hover:brightness-105 transition-all shadow-xs self-start"
+    >
+      <span class="material-symbols-rounded text-base">add_photo_alternate</span>
+      <span>Добавить ассет</span>
+    </button>
+  </div>
+
+  @if (heroBanner(); as banner) {
+    <button
+      type="button"
+      (click)="previewAsset.emit(banner)"
+      class="group relative w-full text-left rounded-2xl overflow-hidden border border-outline-variant/30 bg-surface-container-low max-h-56 cursor-pointer outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      title="Открыть карточку ассета"
+    >
+      <img
+        [src]="banner.url"
+        [alt]="banner.title || actorName()"
+        class="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+      />
+      <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-3 text-white flex items-end justify-between gap-2">
+        <div>
+          <span class="font-label-code-sm text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-xs">
+            {{ slotLabel(banner.slot) }} · {{ banner.intent }}
+          </span>
+          <p class="font-headline-sm text-sm font-bold mt-1">{{ banner.title || actorName() }}</p>
+          @if (banner.caption) {
+            <p class="font-body-sm text-xs text-white/85 line-clamp-1">{{ banner.caption }}</p>
+          }
+        </div>
+        <span class="font-label-code-sm text-[11px] px-2 py-0.5 rounded-full bg-black/40">
+          Использован ИИ: {{ banner.usageCount }}×
+        </span>
+      </div>
+    </button>
+  }
+
+  <div class="flex items-center gap-1.5 flex-wrap">
+    @for (tab of slotTabs; track tab.id) {
+      <button
+        type="button"
+        (click)="activeSlot.set(tab.id)"
+        [class]="getSlotTabClasses(tab.id)"
+      >
+        <span class="material-symbols-rounded text-sm leading-none">{{ tab.icon }}</span>
+        <span>{{ tab.label }}</span>
+      </button>
+    }
+  </div>
+
+  @if (filteredAssets().length === 0) {
+    <div class="rounded-2xl border border-dashed border-outline-variant/50 p-6 text-center flex flex-col items-center gap-2 bg-surface-container-low/50">
+      <span class="material-symbols-rounded text-3xl text-on-surface-variant/60">add_to_photos</span>
+      <p class="font-label-ui text-xs font-semibold text-on-surface">
+        В этом слоте пока нет ассетов для {{ actorName() }}
+      </p>
+      <p class="font-body-sm text-xs text-on-surface-variant max-w-md">
+        Загрузите изображение или привяжите ссылку — ассет сохранится в Media Hub ({{ folderPath() }}) и станет доступен ИИ-агентам.
+      </p>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+      @for (asset of filteredAssets(); track asset.id) {
+        <article class="relative rounded-2xl border border-outline-variant/30 bg-surface-container-low overflow-hidden flex flex-col">
+          @if (deletingAssetId() === asset.id) {
+            <div class="absolute inset-0 z-10 bg-surface-container-lowest/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-xs font-label-ui font-bold text-rose-600">
+              <span class="material-symbols-rounded text-2xl animate-spin">progress_activity</span>
+              <span>Удаление...</span>
+            </div>
+          }
+          <button
+            type="button"
+            (click)="previewAsset.emit(asset)"
+            data-testid="asset-image-preview-trigger"
+            [attr.aria-label]="'Открыть превью ассета ' + (asset.title || asset.filename || actorName())"
+            title="Открыть полное превью и инструменты карточки"
+            class="group relative aspect-video w-full p-0 border-0 bg-surface-container-high overflow-hidden cursor-pointer outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 block"
+          >
+            <img
+              [src]="asset.thumbnailUrl || asset.url"
+              [alt]="asset.title || actorName()"
+              class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              loading="lazy"
+            />
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-black/65 text-white">
+              {{ slotLabel(asset.slot) }}
+            </span>
+            @if (asset.isFeatured) {
+              <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-amber-500 text-white">
+                ★ В топе
+              </span>
+            }
+            <span class="pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-lg bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <span class="material-symbols-rounded text-base">open_in_full</span>
+            </span>
+          </button>
+
+          <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+            <div>
+              <h3 class="font-label-ui text-xs font-bold text-on-surface line-clamp-1">
+                {{ asset.title || asset.filename || 'Ассет персонажа' }}
+              </h3>
+              @if (asset.caption) {
+                <p class="font-body-sm text-[11px] text-on-surface-variant mt-0.5 line-clamp-2">
+                  {{ asset.caption }}
+                </p>
+              }
+              <div class="flex flex-wrap gap-1 mt-2">
+                <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold">
+                  intent:{{ asset.intent }}
+                </span>
+                @if (asset.vectorTag) {
+                  <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
+                    #{{ asset.vectorTag }}
+                  </span>
+                }
+                <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
+                  ИИ: {{ asset.usageCount }}×
+                </span>
+              </div>
+            </div>
+
+            @if (asset.source === 'SHOWCASE_DB') {
+              <div class="flex items-center justify-between gap-1 pt-2 border-t border-outline-variant/20 text-xs flex-wrap">
+                <button
+                  type="button"
+                  (click)="toggleFeatured.emit(asset)"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-label-ui text-[11px] font-semibold"
+                >
+                  <span class="material-symbols-rounded text-sm text-amber-500">
+                    {{ asset.isFeatured ? 'star' : 'star_outline' }}
+                  </span>
+                  <span>{{ asset.isFeatured ? 'Убрать из топа' : 'В топ' }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="setAsAvatar.emit(asset)"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-ui text-[11px] font-semibold"
+                  title="Установить как реальный аватар персонажа"
+                >
+                  <span class="material-symbols-rounded text-sm">account_circle</span>
+                  <span>На аватар</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="editAsset.emit(asset)"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-label-ui text-[11px] font-semibold"
+                  title="Изменить категорию (слот) и намерение для ИИ"
+                >
+                  <span class="material-symbols-rounded text-sm text-primary">tune</span>
+                  <span>Слот / ИИ</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="removeAsset.emit(asset)"
+                  [disabled]="deletingAssetId() === asset.id"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-rose-500/10 text-rose-600 font-label-ui text-[11px] font-semibold ml-auto disabled:opacity-40"
+                  title="Удалить ассет из витрины"
+                >
+                  <span class="material-symbols-rounded text-sm">delete</span>
+                </button>
+              </div>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

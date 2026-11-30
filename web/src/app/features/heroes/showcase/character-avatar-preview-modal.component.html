@@ -1,0 +1,39 @@
+@if (isOpen()) {
+  <div
+    appModalOverlay
+    (overlayClose)="onClose()"
+    class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+    aria-labelledby="avatar-preview-modal-title"
+  >
+    <div
+      (click)="$event.stopPropagation()"
+      class="w-full max-w-lg rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-2xl overflow-hidden flex flex-col"
+    >
+      <header class="px-5 py-3.5 border-b border-outline-variant/20 flex items-center justify-between">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="material-symbols-rounded text-primary">account_circle</span>
+          <h2 id="avatar-preview-modal-title" class="font-headline-sm text-base font-bold text-on-surface truncate">
+            Аватар · {{ actorName() }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="onClose()"
+          aria-label="Закрыть"
+          data-testid="avatar-preview-close"
+          class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+        >
+          <span class="material-symbols-rounded text-lg">close</span>
+        </button>
+      </header>
+
+      <div class="p-5 flex items-center justify-center bg-surface-container-low/50">
+        <app-actor-avatar
+          [avatar]="avatarIcon()"
+          [imageUrl]="imageUrl()"
+          containerClass="w-72 h-72 sm:w-[26rem] sm:h-[26rem] rounded-2xl shadow-xl ring-1 ring-outline-variant/30 bg-surface-container-lowest"
+        />
+      </div>
+    </div>
+  </div>
+}

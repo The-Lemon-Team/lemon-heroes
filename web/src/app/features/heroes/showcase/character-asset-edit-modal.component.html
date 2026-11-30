@@ -1,0 +1,141 @@
+@if (asset(); as item) {
+  <div
+    appModalOverlay
+    [appModalOverlayDismissable]="!saving()"
+    (overlayClose)="onCancel()"
+    class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+    aria-labelledby="asset-edit-modal-title"
+  >
+    <div
+      (click)="$event.stopPropagation()"
+      class="w-full max-w-lg rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl overflow-hidden flex flex-col"
+    >
+      <header class="px-5 py-3.5 border-b border-outline-variant/20 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-rounded text-primary">tune</span>
+          <h2 id="asset-edit-modal-title" class="font-headline-sm text-base font-bold text-on-surface">
+            Настройка ассета витрины
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="onCancel()"
+          [disabled]="saving()"
+          aria-label="Закрыть"
+          class="p-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant disabled:opacity-40"
+        >
+          <span class="material-symbols-rounded text-lg">close</span>
+        </button>
+      </header>
+
+      <form (ngSubmit)="onSubmit()" class="p-5 flex flex-col gap-3">
+        <div class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
+          <img
+            [src]="item.thumbnailUrl || item.url"
+            [alt]="item.title || 'Ассет'"
+            class="w-14 h-14 rounded-xl object-cover flex-shrink-0 bg-surface-container-high"
+          />
+          <div class="min-w-0 flex-1">
+            <p class="font-label-ui text-xs font-bold text-on-surface truncate">
+              {{ item.title || item.filename || 'Ассет персонажа' }}
+            </p>
+            <p class="font-label-code-sm text-[10px] text-on-surface-variant">
+              Использован ИИ: {{ item.usageCount }}×
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
+            <span>Категория (слот витрины)</span>
+            <select
+              name="editSlot"
+              [(ngModel)]="slot"
+              class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+            >
+              <option value="HERO_BANNER">Баннер героя</option>
+              <option value="ATTENTION_HOOK">Привлечение внимания</option>
+              <option value="DECISION_CARD">Карточка для ИИ-решений</option>
+              <option value="VECTOR_EXAMPLE">Пример вектора развития</option>
+              <option value="GALLERY">Галерея</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
+            <span>Намерение для ИИ</span>
+            <select
+              name="editIntent"
+              [(ngModel)]="intent"
+              class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+            >
+              <option value="showcase">showcase (витрина)</option>
+              <option value="support">support (поддержка)</option>
+              <option value="counter">counter (возражение)</option>
+              <option value="paradox">paradox (парадокс)</option>
+              <option value="summary">summary (сводка)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
+            <span>Название</span>
+            <input
+              type="text"
+              name="editTitle"
+              [(ngModel)]="title"
+              placeholder="Название ассета"
+              class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+            />
+          </label>
+
+          <label class="flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
+            <span>Вектор развития</span>
+            <input
+              type="text"
+              name="editVectorTag"
+              [(ngModel)]="vectorTag"
+              placeholder="напр. wet-clouds-ui"
+              class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+            />
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
+          <span>Подсказка для ИИ и описание</span>
+          <textarea
+            name="editCaption"
+            [(ngModel)]="caption"
+            rows="2"
+            placeholder="Когда агенту стоит выбирать этот ассет..."
+            class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+          ></textarea>
+        </label>
+
+        <footer class="pt-3 border-t border-outline-variant/20 flex justify-end gap-2">
+          <button
+            type="button"
+            (click)="onCancel()"
+            [disabled]="saving()"
+            class="px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold disabled:opacity-50"
+          >
+            Отмена
+          </button>
+          <button
+            type="submit"
+            [disabled]="saving()"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold disabled:opacity-60"
+          >
+            @if (saving()) {
+              <span class="material-symbols-rounded text-sm animate-spin">progress_activity</span>
+              <span>Сохранение...</span>
+            } @else {
+              <span class="material-symbols-rounded text-sm">check</span>
+              <span>Сохранить изменения</span>
+            }
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}
