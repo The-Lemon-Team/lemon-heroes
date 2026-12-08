@@ -4,6 +4,7 @@ tmp/
 out-tsc/
 bazel-out/
 .test-dist/
+.docker-deps/
 
 # Node
 node_modules/

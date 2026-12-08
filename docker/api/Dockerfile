@@ -1,22 +1,48 @@
 FROM node:20-alpine AS builder
-WORKDIR /app
+WORKDIR /workspace
 
-COPY packages/heroes-sdk/package*.json ./packages/heroes-sdk/
-COPY packages/heroes-sdk/tsconfig*.json ./packages/heroes-sdk/
-COPY packages/heroes-sdk/src ./packages/heroes-sdk/src
-RUN npm --prefix packages/heroes-sdk install && npm --prefix packages/heroes-sdk run build
+COPY packages/heroes-sdk ./packages/heroes-sdk
+RUN npm --prefix packages/heroes-sdk install --no-audit --no-fund && npm --prefix packages/heroes-sdk run build
 
-COPY server/package*.json ./server/
-COPY server/tsconfig.json ./server/
-COPY server/nest-cli.json ./server/
+COPY server/package.json ./server/package.json
+COPY server/.docker-deps ./server/.docker-deps
+RUN node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('server/package.json','utf8'));for(const [k,v] of Object.entries(p.dependencies||{})){if(typeof v==='string'&&v.startsWith('file:'))delete p.dependencies[k];}fs.writeFileSync('server/package.json',JSON.stringify(p,null,2));" \
+  && npm --prefix server install --no-audit --no-fund --no-package-lock
+
+COPY server/tsconfig.json server/nest-cli.json ./server/
 COPY server/src ./server/src
-RUN npm --prefix server install --omit=dev && npm --prefix server run build
 
-FROM node:20-alpine
+RUN mkdir -p /workspace/server/node_modules/@lemon/heroes-sdk \
+  /workspace/server/node_modules/@lemon/core-combinator \
+  /workspace/server/node_modules/@lemon/core-combinator-sdk \
+  /workspace/server/node_modules/@lemon/media-hub-neurons \
+  /workspace/server/node_modules/@lemon/seasons-neurons \
+  && cp -r /workspace/packages/heroes-sdk/package.json /workspace/packages/heroes-sdk/dist /workspace/server/node_modules/@lemon/heroes-sdk/ \
+  && tar -xzf /workspace/server/.docker-deps/lemon-core-combinator-[0-9]*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/core-combinator \
+  && tar -xzf /workspace/server/.docker-deps/lemon-core-combinator-sdk-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/core-combinator-sdk \
+  && tar -xzf /workspace/server/.docker-deps/lemon-media-hub-neurons-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/media-hub-neurons \
+  && tar -xzf /workspace/server/.docker-deps/lemon-seasons-neurons-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/seasons-neurons \
+  && npm --prefix server run build \
+  && npm --prefix server prune --omit=dev \
+  && mkdir -p /workspace/server/node_modules/@lemon/heroes-sdk \
+    /workspace/server/node_modules/@lemon/core-combinator \
+    /workspace/server/node_modules/@lemon/core-combinator-sdk \
+    /workspace/server/node_modules/@lemon/media-hub-neurons \
+    /workspace/server/node_modules/@lemon/seasons-neurons \
+  && cp -r /workspace/packages/heroes-sdk/package.json /workspace/packages/heroes-sdk/dist /workspace/server/node_modules/@lemon/heroes-sdk/ \
+  && tar -xzf /workspace/server/.docker-deps/lemon-core-combinator-[0-9]*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/core-combinator \
+  && tar -xzf /workspace/server/.docker-deps/lemon-core-combinator-sdk-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/core-combinator-sdk \
+  && tar -xzf /workspace/server/.docker-deps/lemon-media-hub-neurons-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/media-hub-neurons \
+  && tar -xzf /workspace/server/.docker-deps/lemon-seasons-neurons-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/seasons-neurons
+
+FROM node:20-alpine AS runner
 WORKDIR /app/server
 ENV NODE_ENV=production
-COPY --from=builder /app/packages/heroes-sdk /app/packages/heroes-sdk
-COPY --from=builder /app/server/node_modules /app/server/node_modules
-COPY --from=builder /app/server/dist /app/server/dist
+RUN mkdir -p uploads/media
+
+COPY --from=builder /workspace/server/package.json ./package.json
+COPY --from=builder /workspace/server/node_modules ./node_modules
+COPY --from=builder /workspace/server/dist ./dist
+
 EXPOSE 3050 4350
 CMD ["node", "dist/main.js"]
