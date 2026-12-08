@@ -301,7 +301,7 @@ const RAW_ACTORS_SEED: ArenaActorCardDto[] = [
     handle: 'antigravity_agent',
     flowId: 'c0000001-0000-4000-8000-000000000003',
     ownerProfileId: 'a7e49c10-9100-4b22-a811-9000a6e17001',
-    name: 'Antigravity Agent',
+    name: 'AI Agents',
     title: 'Автономный AI-Архитектор & Кодинг-Агент Lemon Universe',
     avatarIcon: 'antigravity-agent',
     accentColor: 'violet',
