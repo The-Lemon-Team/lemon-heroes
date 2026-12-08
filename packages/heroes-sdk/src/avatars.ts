@@ -16,21 +16,80 @@ const REAL_AVATAR_REGISTRY = new Map<string, string>([
   ['actor-alisa', '/avatars/alisa.png'],
 ]);
 
+const REAL_AVATAR_LISTENERS = new Set<() => void>();
+let realAvatarVersion = 0;
+
+function notifyRealAvatarListeners(): void {
+  realAvatarVersion += 1;
+  for (const listener of REAL_AVATAR_LISTENERS) {
+    try {
+      listener();
+    } catch {
+      // Ignore subscriber errors so registry updates never fail callers.
+    }
+  }
+}
+
+export function getRealHeroAvatarVersion(): number {
+  return realAvatarVersion;
+}
+
+export function subscribeRealHeroAvatars(listener: () => void): () => void {
+  REAL_AVATAR_LISTENERS.add(listener);
+  return () => {
+    REAL_AVATAR_LISTENERS.delete(listener);
+  };
+}
+
 export function registerRealHeroAvatar(keyOrId?: string | null, imageUrl?: string | null): void {
   const key = keyOrId?.trim();
   const url = imageUrl?.trim();
   if (!key) return;
+  const prev = REAL_AVATAR_REGISTRY.get(key);
   if (url) {
+    if (prev === url) return;
     REAL_AVATAR_REGISTRY.set(key, url);
   } else {
+    if (prev === undefined) return;
     REAL_AVATAR_REGISTRY.delete(key);
+  }
+  notifyRealAvatarListeners();
+}
+
+export interface HeroAvatarRegistryEntry {
+  id?: string | null;
+  actorId?: string | null;
+  avatarIcon?: string | null;
+  avatarImageUrl?: string | null;
+}
+
+export function registerRealHeroAvatars(entries: ReadonlyArray<HeroAvatarRegistryEntry>): void {
+  let changed = false;
+  for (const entry of entries) {
+    const url = entry?.avatarImageUrl?.trim();
+    if (!url) continue;
+    for (const rawKey of [entry.id, entry.actorId, entry.avatarIcon]) {
+      const key = rawKey?.trim();
+      if (!key || REAL_AVATAR_REGISTRY.get(key) === url) continue;
+      REAL_AVATAR_REGISTRY.set(key, url);
+      changed = true;
+    }
+  }
+  if (changed) {
+    notifyRealAvatarListeners();
   }
 }
 
 export function getRegisteredRealHeroAvatar(keyOrId?: string | null): string | null {
   const key = keyOrId?.trim();
   if (!key) return null;
-  return REAL_AVATAR_REGISTRY.get(key) ?? null;
+  return (
+    REAL_AVATAR_REGISTRY.get(key) ??
+    (key.startsWith('actor-')
+      ? REAL_AVATAR_REGISTRY.get(key.slice('actor-'.length))
+      : REAL_AVATAR_REGISTRY.get(`actor-${key}`)) ??
+    null
+  );
 }
 
 export function resolveHeroAvatarSvgInner(avatarKey?: string | null): string {
@@ -57,9 +116,9 @@ export function resolveHeroAvatarImageUrl(
   const explicit = opts.imageUrl?.trim();
   const rawAvatar = opts.avatar?.trim();
   const candidate =
-    explicit ||
+    (explicit && HERO_IMAGE_SOURCE_RE.test(explicit) ? explicit : undefined) ||
     (rawAvatar && HERO_IMAGE_SOURCE_RE.test(rawAvatar) ? rawAvatar : undefined) ||
-    (rawAvatar ? REAL_AVATAR_REGISTRY.get(rawAvatar) : undefined) ||
+    (rawAvatar ? getRegisteredRealHeroAvatar(rawAvatar) : undefined) ||
     null;
 
   if (!candidate) return null;

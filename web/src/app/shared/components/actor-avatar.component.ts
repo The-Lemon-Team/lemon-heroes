@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, Input, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
   buildHeroAvatarSvgMarkup,
+  getRealHeroAvatarVersion,
   registerRealHeroAvatar,
   resolveHeroAvatarImageUrl,
+  subscribeRealHeroAvatars,
 } from '@lemon/heroes-sdk';
 
 export { registerRealHeroAvatar };
@@ -46,13 +48,25 @@ const SANITIZED_AVATAR_CACHE = new Map<string, SafeHtml>();
 })
 export class ActorAvatarComponent {
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly failedSrc = signal<string | null>(null);
+  private readonly registryVersion = signal(getRealHeroAvatarVersion());
 
   @Input() avatar = 'alexey';
   @Input() imageUrl?: string | null;
   @Input() containerClass = 'w-12 h-12 rounded-2xl shadow-xs';
 
+  constructor() {
+    const unsubscribe = subscribeRealHeroAvatars(() => {
+      this.registryVersion.set(getRealHeroAvatarVersion());
+      this.cdr.markForCheck();
+    });
+    this.destroyRef.onDestroy(unsubscribe);
+  }
+
   get resolvedImageUrl(): string | null {
+    this.registryVersion();
     const candidate = resolveHeroAvatarImageUrl({
       imageUrl: this.imageUrl,
       avatar: this.avatar,

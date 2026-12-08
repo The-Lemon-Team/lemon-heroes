@@ -4,9 +4,13 @@ import {
   ACTORS_SEED,
   buildHeroAvatarSvgMarkup,
   filterHeroCards,
+  getRealHeroAvatarVersion,
   HeroesApiClient,
   matchHeroesForTask,
+  registerRealHeroAvatar,
+  registerRealHeroAvatars,
   resolveHeroAvatarImageUrl,
+  subscribeRealHeroAvatars,
 } from '../src';
 
 test('ACTORS_SEED contains canonical heroes with skills', () => {
@@ -38,6 +42,34 @@ test('resolveHeroAvatarImageUrl resolves canonical Alisa avatar and SVG fallback
   assert.equal(url, 'http://localhost:3050/avatars/alisa.png');
   const svg = buildHeroAvatarSvgMarkup('zeus');
   assert.ok(svg.includes('<svg'));
+});
+
+test('registerRealHeroAvatars notifies subscribers and resolves actor-/icon aliases without mistaking icon keys for URLs', () => {
+  const events: number[] = [];
+  const unsubscribe = subscribeRealHeroAvatars(() => events.push(getRealHeroAvatarVersion()));
+  try {
+    registerRealHeroAvatars([
+      { id: 'actor-ansy', avatarIcon: 'ansy', avatarImageUrl: '/api/media/ansy-test/file/full' },
+    ]);
+    assert.equal(events.length, 1);
+    assert.equal(
+      resolveHeroAvatarImageUrl({ avatar: 'ansy' }),
+      '/api/media/ansy-test/file/full',
+    );
+    assert.equal(
+      resolveHeroAvatarImageUrl({ avatar: 'actor-ansy', imageUrl: 'ansy' }),
+      '/api/media/ansy-test/file/full',
+    );
+    // Re-registering identical entry does not emit duplicate notifications
+    registerRealHeroAvatars([
+      { id: 'actor-ansy', avatarIcon: 'ansy', avatarImageUrl: '/api/media/ansy-test/file/full' },
+    ]);
+    assert.equal(events.length, 1);
+  } finally {
+    unsubscribe();
+    registerRealHeroAvatar('actor-ansy', null);
+    registerRealHeroAvatar('ansy', null);
+  }
 });
 
 test('HeroesApiClient falls back cleanly to ACTORS_SEED when server is offline', async () => {
