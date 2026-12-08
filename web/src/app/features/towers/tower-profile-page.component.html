@@ -1,0 +1,195 @@
+<div class="flex flex-col gap-space-lg">
+  <div class="flex items-center gap-2 flex-wrap">
+    <a
+      routerLink="/towers"
+      class="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant font-label-ui text-xs font-semibold border border-outline-variant/30 no-underline inline-flex items-center gap-1.5"
+    >
+      <span class="material-symbols-rounded text-base">arrow_back</span>
+      <span>Все башни</span>
+    </a>
+    @if (detail(); as d) {
+      <a
+        [href]="spaceWebUrl + '/towers/' + d.tower.slug"
+        target="_blank"
+        rel="noopener"
+        class="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant font-label-ui text-xs font-semibold border border-outline-variant/30 no-underline inline-flex items-center gap-1.5"
+      >
+        <span class="material-symbols-rounded text-base">open_in_new</span>
+        <span>Открыть в Lemon Space</span>
+      </a>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 text-sm text-on-surface-variant">
+      Загрузка профиля башни...
+    </div>
+  }
+
+  @if (error(); as err) {
+    <div class="rounded-2xl p-space-md bg-error-container/30 border border-error/40 text-sm text-error">
+      Не удалось загрузить башню: {{ err }}
+    </div>
+  }
+
+  @if (detail(); as d) {
+    <header class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-start gap-4 min-w-0">
+        <div class="w-16 h-16 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-center text-4xl shrink-0">
+          {{ d.tower.emoji }}
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-bold" [class]="accentPill(d.tower.accentColor)">
+              {{ d.tower.element }}
+            </span>
+            <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant/30">
+              {{ d.tower.currencySymbol }} {{ d.tower.currencyCode }} · {{ d.tower.currencyName }}
+            </span>
+          </div>
+          <h1 class="font-headline-sm text-2xl font-black tracking-tight mt-1">{{ d.tower.title }}</h1>
+          <p class="font-body-sm text-sm text-on-surface-variant mt-0.5">{{ d.tower.subtitle }}</p>
+          <p class="font-body-sm text-xs text-on-surface-variant mt-1 max-w-2xl">{{ d.tower.description }}</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 shrink-0">
+        <div class="rounded-xl px-4 py-2 bg-surface-container-low border border-outline-variant/30 text-center">
+          <div class="font-headline-sm text-xl font-bold">{{ d.heroes.length }}</div>
+          <div class="font-label-code-sm text-[10px] text-on-surface-variant uppercase">Герои</div>
+        </div>
+        <div class="rounded-xl px-4 py-2 bg-surface-container-low border border-outline-variant/30 text-center">
+          <div class="font-headline-sm text-xl font-bold">{{ d.achievements.length }}</div>
+          <div class="font-label-code-sm text-[10px] text-on-surface-variant uppercase">Достижения</div>
+        </div>
+        <div class="rounded-xl px-4 py-2 bg-surface-container-low border border-outline-variant/30 text-center">
+          <div class="font-headline-sm text-xl font-bold">{{ d.assets.length }}</div>
+          <div class="font-label-code-sm text-[10px] text-on-surface-variant uppercase">Ассеты</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-headline-sm text-lg font-bold">Герои башни</h2>
+        <span class="font-label-code-sm text-[11px] text-on-surface-variant">{{ d.heroes.length }} в составе</span>
+      </div>
+
+      @if (d.heroes.length === 0) {
+        <div class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 text-sm text-on-surface-variant">
+          Пока нет героев, закреплённых за этой башней.
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
+          @for (hero of d.heroes; track hero.id) {
+            <a
+              [routerLink]="['/heroes', hero.handle]"
+              class="rounded-2xl p-3 bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex items-center gap-3 no-underline text-on-surface hover:border-primary/50 transition-colors"
+            >
+              <app-actor-avatar
+                [avatar]="hero.avatarIcon"
+                [imageUrl]="hero.avatarImageUrl"
+                containerClass="w-12 h-12 rounded-xl ring-2 ring-primary/20"
+              />
+              <div class="min-w-0">
+                <div class="font-headline-sm text-sm font-bold truncate">{{ hero.name }}</div>
+                <div class="font-body-sm text-[11px] text-on-surface-variant truncate">{{ hero.title }}</div>
+                <div class="font-label-code-sm text-[10px] text-on-surface-variant mt-0.5">{{ hero.rankLabel }}</div>
+              </div>
+            </a>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-headline-sm text-lg font-bold">Стена достижений</h2>
+        <span class="font-label-code-sm text-[11px] text-on-surface-variant">{{ d.achievements.length }} наград</span>
+      </div>
+
+      @if (d.achievements.length === 0) {
+        <div class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 text-sm text-on-surface-variant">
+          У башни пока нет достижений. Выдать награду можно через API `/api/achievements` или MCP `award_achievement`.
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
+          @for (achievement of d.achievements; track achievement.id) {
+            <article class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+              <div class="flex items-start gap-3">
+                <img
+                  [src]="achievement.imageUrl"
+                  [alt]="achievement.title"
+                  class="w-16 h-16 rounded-2xl object-cover border border-outline-variant/30 shrink-0"
+                />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-bold">
+                      {{ achievement.rarity }}
+                    </span>
+                    @if (achievement.towerElement) {
+                      <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant/30">
+                        {{ achievement.towerElement }}
+                      </span>
+                    }
+                  </div>
+                  <h3 class="font-headline-sm text-sm font-bold mt-1">{{ achievement.title }}</h3>
+                  <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">{{ achievement.description }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-outline-variant/25">
+                @for (recipient of achievement.recipients; track recipient.heroId) {
+                  <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-surface-container-low border border-outline-variant/30">
+                    <app-actor-avatar
+                      [avatar]="recipient.heroAvatarIcon"
+                      [imageUrl]="recipient.heroAvatarImageUrl"
+                      containerClass="w-5 h-5 rounded-md"
+                    />
+                    <span class="font-label-code-sm text-[10px] font-semibold">{{ recipient.heroName }}</span>
+                  </span>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-headline-sm text-lg font-bold">Галерея башни</h2>
+        <span class="font-label-code-sm text-[11px] text-on-surface-variant">{{ d.assets.length }} ассетов</span>
+      </div>
+
+      @if (d.assets.length === 0) {
+        <div class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 text-sm text-on-surface-variant">
+          Галерея пока пуста. Ассеты добавляются через `/api/towers/{{ d.tower.slug }}/assets` или MCP `attach_tower_asset`.
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-md">
+          @for (asset of d.assets; track asset.id) {
+            <article class="rounded-2xl overflow-hidden bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
+              <img
+                [src]="asset.thumbnailUrl || asset.url"
+                [alt]="asset.title"
+                class="w-full h-40 object-cover bg-surface-container-low"
+              />
+              <div class="p-3 flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-headline-sm text-sm font-bold truncate">{{ asset.title }}</h3>
+                  <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant/30">
+                    {{ asset.kind }}
+                  </span>
+                </div>
+                @if (asset.description) {
+                  <p class="font-body-sm text-[11px] text-on-surface-variant line-clamp-2">{{ asset.description }}</p>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

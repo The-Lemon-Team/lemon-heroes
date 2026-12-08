@@ -9,6 +9,7 @@ import type {
   ArenaActorCategory,
   ArenaTower,
 } from './actors.seed';
+import type { TowerElement } from './towers.seed';
 
 export type {
   ActorSkillCategory,
@@ -18,6 +19,7 @@ export type {
   ArenaActorCardDto,
   ArenaActorCategory,
   ArenaTower,
+  TowerElement,
 };
 
 export type HeroCardProfileDto = ArenaActorCardDto & {
@@ -218,6 +220,114 @@ export interface HeroPostReactionSummaryDto {
   emoji: string;
   count: number;
   reactorHeroIds: string[];
+}
+
+/* ------------------------------- Towers -------------------------------- */
+
+export interface TowerCountsDto {
+  heroes: number;
+  achievements: number;
+  assets: number;
+}
+
+export interface TowerDto {
+  element: TowerElement;
+  slug: string;
+  title: string;
+  shortName: string;
+  emoji: string;
+  subtitle: string;
+  description: string;
+  currencyCode: string;
+  currencySymbol: string;
+  currencyName: string;
+  accentColor: ArenaAccentColor;
+  sortOrder: number;
+  isOpen: boolean;
+  counts?: TowerCountsDto;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface TowerAchievementRecipientDto {
+  heroId: string;
+  heroName: string;
+  heroHandle: string;
+  heroAvatarIcon: string;
+  heroAvatarImageUrl: string | null;
+  role: string;
+}
+
+export interface TowerAchievementDto {
+  id: string;
+  towerElement: TowerElement | null;
+  title: string;
+  description: string;
+  imageUrl: string;
+  badgeIcon: string | null;
+  rarity: 'COMMON' | 'RARE' | 'EPIC' | 'MYTHIC';
+  awardedByActorId: string | null;
+  awardedByName: string;
+  noteRef: string | null;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  recipients: TowerAchievementRecipientDto[];
+  createdAt: string;
+}
+
+export interface TowerAssetDto {
+  id: string;
+  towerElement: TowerElement;
+  mediaAssetId: string | null;
+  title: string;
+  description: string | null;
+  kind: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT';
+  url: string;
+  thumbnailUrl: string | null;
+  filename: string | null;
+  mimeType: string | null;
+  actorId: string | null;
+  tags: string[];
+  visibility: 'PUBLIC' | 'PRIVATE';
+  isFeatured: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface TowerDetailDto {
+  tower: TowerDto;
+  heroes: ArenaActorCardDto[];
+  achievements: TowerAchievementDto[];
+  assets: TowerAssetDto[];
+}
+
+export interface AwardTowerAchievementInput {
+  title: string;
+  description: string;
+  imageUrl?: string;
+  badgeIcon?: string;
+  rarity?: 'COMMON' | 'RARE' | 'EPIC' | 'MYTHIC';
+  towerElement?: TowerElement | null;
+  awardedByActorId?: string | null;
+  awardedByName?: string;
+  noteRef?: string | null;
+  recipientHeroIds: string[];
+  visibility?: 'PUBLIC' | 'PRIVATE';
+}
+
+export interface AttachTowerAssetInput {
+  title: string;
+  description?: string;
+  kind?: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT';
+  url: string;
+  thumbnailUrl?: string;
+  mediaAssetId?: string;
+  filename?: string;
+  mimeType?: string;
+  actorId?: string;
+  tags?: string[];
+  visibility?: 'PUBLIC' | 'PRIVATE';
+  isFeatured?: boolean;
+  sortOrder?: number;
 }
 
 export interface HeroPostDto {

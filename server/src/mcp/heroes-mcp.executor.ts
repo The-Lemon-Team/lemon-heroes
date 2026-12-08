@@ -30,6 +30,12 @@ export interface HeroesMcpBackend {
   getRelations(hero: string): Promise<any>;
   addRelation(hero: string, dto: Record<string, any>): Promise<any>;
   removeRelation(hero: string, targetHeroId: string, relationType?: string): Promise<any>;
+  listTowers(): Promise<any>;
+  getTower(tower: string): Promise<any>;
+  listAchievements(query?: { heroId?: string; tower?: string }): Promise<any>;
+  awardAchievement(dto: Record<string, any>): Promise<any>;
+  listTowerAssets(tower: string): Promise<any>;
+  attachTowerAsset(tower: string, dto: Record<string, any>): Promise<any>;
 }
 
 export async function executeHeroesMcpTool(
@@ -144,6 +150,34 @@ export async function executeHeroesMcpTool(
         );
       }
       return backend.getRelations(hero);
+    }
+
+    case 'list_towers':
+      return backend.listTowers();
+
+    case 'get_tower':
+      return backend.getTower(String(args.tower || ''));
+
+    case 'list_achievements':
+      return backend.listAchievements({
+        heroId: args.heroId ? String(args.heroId) : undefined,
+        tower: args.tower ? String(args.tower) : undefined,
+      });
+
+    case 'award_achievement': {
+      const { tower, ...dto } = args;
+      return backend.awardAchievement({
+        ...dto,
+        ...(tower ? { towerElement: String(tower).toUpperCase() } : {}),
+      });
+    }
+
+    case 'list_tower_assets':
+      return backend.listTowerAssets(String(args.tower || ''));
+
+    case 'attach_tower_asset': {
+      const { tower, ...dto } = args;
+      return backend.attachTowerAsset(String(tower || ''), dto);
     }
 
     default:

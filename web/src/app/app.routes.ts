@@ -24,12 +24,27 @@ export const routes: Routes = [
     title: 'Профиль & Витрина Героя | Lemon Heroes',
   },
   {
+    path: 'towers',
+    loadComponent: () =>
+      import('./features/towers/tower-directory-page.component').then(
+        (m) => m.TowerDirectoryPageComponent,
+      ),
+    title: 'Башни Lemon | Lemon Heroes',
+  },
+  {
+    path: 'towers/:slug',
+    loadComponent: () =>
+      import('./features/towers/tower-profile-page.component').then(
+        (m) => m.TowerProfilePageComponent,
+      ),
+    title: 'Профиль башни | Lemon Heroes',
+  },
+  {
     path: 'cards',
     loadComponent: () =>
       import('./features/cards/card-store-page.component').then((m) => m.CardStorePageComponent),
     title: 'Хранилище Карточек | Lemon Heroes',
-  },
-  {
+  },  {
     path: 'studio',
     loadComponent: () =>
       import('./features/studio/asset-studio-page.component').then(

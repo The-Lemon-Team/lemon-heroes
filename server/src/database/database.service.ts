@@ -238,6 +238,74 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       CREATE INDEX IF NOT EXISTS idx_hero_post_reactions_post ON hero_post_reactions(post_id);
     `);
 
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS towers (
+        element TEXT PRIMARY KEY,
+        slug TEXT UNIQUE NOT NULL,
+        title TEXT NOT NULL,
+        short_name TEXT NOT NULL,
+        emoji TEXT NOT NULL,
+        subtitle TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        currency_code TEXT NOT NULL,
+        currency_symbol TEXT NOT NULL,
+        currency_name TEXT NOT NULL,
+        accent_color TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        is_open BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS tower_achievements (
+        id TEXT PRIMARY KEY,
+        tower_element TEXT REFERENCES towers(element) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        image_url TEXT NOT NULL,
+        badge_icon TEXT,
+        rarity TEXT NOT NULL DEFAULT 'COMMON',
+        awarded_by_actor_id TEXT,
+        awarded_by_name TEXT NOT NULL DEFAULT 'ThinkPad Hero',
+        note_ref TEXT,
+        visibility TEXT NOT NULL DEFAULT 'PUBLIC',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_tower_achievements_tower
+        ON tower_achievements(tower_element, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS tower_achievement_recipients (
+        achievement_id TEXT NOT NULL REFERENCES tower_achievements(id) ON DELETE CASCADE,
+        hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        role TEXT NOT NULL DEFAULT 'RECIPIENT',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (achievement_id, hero_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_tower_achievement_recipients_hero
+        ON tower_achievement_recipients(hero_id);
+
+      CREATE TABLE IF NOT EXISTS tower_assets (
+        id TEXT PRIMARY KEY,
+        tower_element TEXT NOT NULL REFERENCES towers(element) ON DELETE CASCADE,
+        media_asset_id TEXT,
+        title TEXT NOT NULL,
+        description TEXT,
+        kind TEXT NOT NULL DEFAULT 'IMAGE',
+        url TEXT NOT NULL,
+        thumbnail_url TEXT,
+        filename TEXT,
+        mime_type TEXT,
+        actor_id TEXT,
+        tags TEXT[] NOT NULL DEFAULT '{}'::text[],
+        visibility TEXT NOT NULL DEFAULT 'PUBLIC',
+        is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_tower_assets_tower
+        ON tower_assets(tower_element, sort_order, created_at DESC);
+    `);
+
     this.schemaReady = true;
     return true;
   }

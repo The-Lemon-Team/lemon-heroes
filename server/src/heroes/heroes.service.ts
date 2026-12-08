@@ -415,6 +415,7 @@ export class HeroesService implements OnModuleInit {
           record.voicesCount,
           record.era ?? null,
           record.visibility ?? 'PUBLIC',
+          record.isLead,
         ],
       );
     } catch {

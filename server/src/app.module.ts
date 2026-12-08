@@ -10,6 +10,7 @@ import { MediaModule } from './media/media.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { ShowcaseModule } from './showcase/showcase.module';
 import { SocialModule } from './social/social.module';
+import { TowersModule } from './towers/towers.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { SocialModule } from './social/social.module';
     CardsModule,
     SocialModule,
     ShowcaseModule,
+    TowersModule,
     McpModule,
   ],
   controllers: [HealthController],

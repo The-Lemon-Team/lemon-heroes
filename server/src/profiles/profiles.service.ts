@@ -56,6 +56,16 @@ const DEFAULT_PROFILES_SEED = [
     isAdmin: false,
     defaultFeedSlug: 'universe-coding-sessions',
   },
+  {
+    // Canonical owner profile for actor-antigravity-agent / AI Agents (see ONBOARDING).
+    id: 'a7e49c10-9100-4b22-a811-9000a6e17001',
+    handle: 'antigravity_agent',
+    displayName: 'AI Agents',
+    avatarIcon: 'smart_toy',
+    playerType: 'AGENT' as const,
+    isAdmin: false,
+    defaultFeedSlug: 'universe-coding-sessions',
+  },
 ];
 
 @Injectable()

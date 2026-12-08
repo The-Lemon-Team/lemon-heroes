@@ -11,6 +11,10 @@ import {
   HeroRelationDto,
   HeroRelationType,
   ShowcaseAssetIntent,
+  TowerAchievementDto,
+  TowerAssetDto,
+  TowerDetailDto,
+  TowerDto,
 } from '@lemon/heroes-sdk';
 import { environment } from '../../../environments/environment';
 import { registerRealHeroAvatar } from '../../shared/components/actor-avatar.component';
@@ -24,6 +28,8 @@ export class HeroesApiService {
 
   readonly heroes = signal<HeroCardProfileDto[]>(ACTORS_SEED);
   readonly loadingHeroes = signal<boolean>(false);
+  readonly towers = signal<TowerDto[]>([]);
+  readonly loadingTowers = signal<boolean>(false);
 
   async loadHeroes(query?: { tower?: string; category?: string; search?: string }): Promise<HeroCardProfileDto[]> {
     this.loadingHeroes.set(true);
@@ -186,6 +192,78 @@ export class HeroesApiService {
       this.http.delete(
         `${this.base}/heroes/${encodeURIComponent(sourceHeroId)}/relations/${encodeURIComponent(targetHeroId)}`,
         { params, headers: this.profile.authHeaders() },
+      ),
+    );
+  }
+
+  async loadTowers(): Promise<TowerDto[]> {
+    this.loadingTowers.set(true);
+    try {
+      const list = await firstValueFrom(this.http.get<TowerDto[]>(`${this.base}/towers`));
+      this.towers.set(list);
+      return list;
+    } finally {
+      this.loadingTowers.set(false);
+    }
+  }
+
+  getTower(slugOrElement: string): Promise<TowerDetailDto> {
+    return firstValueFrom(
+      this.http.get<TowerDetailDto>(`${this.base}/towers/${encodeURIComponent(slugOrElement)}`),
+    );
+  }
+
+  listAchievements(query?: { heroId?: string; tower?: string }): Promise<TowerAchievementDto[]> {
+    let params = new HttpParams();
+    if (query?.heroId) params = params.set('heroId', query.heroId);
+    if (query?.tower) params = params.set('tower', query.tower);
+    return firstValueFrom(
+      this.http.get<TowerAchievementDto[]>(`${this.base}/achievements`, { params }),
+    );
+  }
+
+  awardAchievement(payload: {
+    title: string;
+    description: string;
+    towerElement?: string;
+    badgeIcon?: string;
+    imageUrl?: string;
+    rarity?: string;
+    recipientHeroIds: string[];
+    awardedByName?: string;
+    noteRef?: string;
+  }): Promise<TowerAchievementDto> {
+    return firstValueFrom(
+      this.http.post<TowerAchievementDto>(`${this.base}/achievements`, payload, {
+        headers: this.profile.authHeaders(),
+      }),
+    );
+  }
+
+  listTowerAssets(tower: string): Promise<TowerAssetDto[]> {
+    return firstValueFrom(
+      this.http.get<TowerAssetDto[]>(`${this.base}/towers/${encodeURIComponent(tower)}/assets`),
+    );
+  }
+
+  attachTowerAsset(
+    tower: string,
+    payload: {
+      title: string;
+      url: string;
+      description?: string;
+      kind?: string;
+      thumbnailUrl?: string;
+      mediaAssetId?: string;
+      tags?: string[];
+      isFeatured?: boolean;
+    },
+  ): Promise<TowerAssetDto> {
+    return firstValueFrom(
+      this.http.post<TowerAssetDto>(
+        `${this.base}/towers/${encodeURIComponent(tower)}/assets`,
+        payload,
+        { headers: this.profile.authHeaders() },
       ),
     );
   }

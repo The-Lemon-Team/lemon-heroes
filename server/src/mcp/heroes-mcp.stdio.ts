@@ -144,6 +144,23 @@ export function createHttpHeroesMcpBackend(
         { method: 'DELETE' },
       );
     },
+    listTowers: () => req('/towers'),
+    getTower: (tower) => req(`/towers/${encodeURIComponent(tower)}`),
+    listAchievements: (q) => {
+      const p = new URLSearchParams();
+      if (q?.heroId) p.set('heroId', q.heroId);
+      if (q?.tower) p.set('tower', q.tower);
+      const qs = p.toString();
+      return req(`/achievements${qs ? `?${qs}` : ''}`);
+    },
+    awardAchievement: (dto) =>
+      req('/achievements', { method: 'POST', body: JSON.stringify(dto) }),
+    listTowerAssets: (tower) => req(`/towers/${encodeURIComponent(tower)}/assets`),
+    attachTowerAsset: (tower, dto) =>
+      req(`/towers/${encodeURIComponent(tower)}/assets`, {
+        method: 'POST',
+        body: JSON.stringify(dto),
+      }),
   };
 }
 

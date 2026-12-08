@@ -33,7 +33,8 @@ export const HEROES_MCP_INSTRUCTIONS =
   'Authenticate remotely via `Authorization: Bearer <token>` or `x-api-key: <token>`. ' +
   'Use list_actors / get_actor / create_hero / match_actors_for_task / upsert_actor_skill / delete_actor_skill to manage heroes and skills; ' +
   'get_character_showcase / add_showcase_asset / add_showcase_assets_batch / update_showcase_asset / delete_showcase_asset / set_character_avatar / delete_character_avatar for showcases and avatars; ' +
-  'list_hero_cards / create_hero_card for collectible/era/decision cards; and list_hero_feed / create_hero_post / react_hero_post / manage_hero_relation for the character social network.';
+  'list_hero_cards / create_hero_card for collectible/era/decision cards; and list_hero_feed / create_hero_post / react_hero_post / manage_hero_relation for the character social network. ' +
+  'Tower social profiles: list_towers / get_tower, list_achievements / award_achievement, list_tower_assets / attach_tower_asset.';
 
 export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
   {
@@ -408,6 +409,80 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         note: { type: 'string' },
       },
       required: ['hero'],
+    },
+  },
+  {
+    name: 'list_towers',
+    description: 'List the five Lemon towers (GENESIS + four elements) with hero, achievement and asset counts.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_tower',
+    description: 'Get a tower social profile: banner, hero roster, achievements wall and asset gallery.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tower: { type: 'string', description: 'Tower slug or element (genesis, fire, water, earth, air).' },
+      },
+      required: ['tower'],
+    },
+  },
+  {
+    name: 'list_achievements',
+    description: 'List tower achievements, optionally filtered by recipient hero or tower.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        heroId: { type: 'string', description: 'Filter by recipient hero ID.' },
+        tower: { type: 'string', enum: ['GENESIS', 'FIRE', 'AIR', 'EARTH', 'WATER'] },
+      },
+    },
+  },
+  {
+    name: 'award_achievement',
+    description: 'Award a visual achievement to one or more heroes, optionally bound to a tower.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        description: { type: 'string' },
+        tower: { type: 'string', enum: ['GENESIS', 'FIRE', 'AIR', 'EARTH', 'WATER'] },
+        badgeIcon: { type: 'string', default: '🏆' },
+        imageUrl: { type: 'string' },
+        rarity: { type: 'string', enum: ['COMMON', 'RARE', 'EPIC', 'MYTHIC'] },
+        recipientHeroIds: { type: 'array', items: { type: 'string' } },
+        awardedByName: { type: 'string' },
+        noteRef: { type: 'string' },
+      },
+      required: ['title', 'description', 'recipientHeroIds'],
+    },
+  },
+  {
+    name: 'list_tower_assets',
+    description: 'List showcase media assets attached to a tower.',
+    inputSchema: {
+      type: 'object',
+      properties: { tower: { type: 'string' } },
+      required: ['tower'],
+    },
+  },
+  {
+    name: 'attach_tower_asset',
+    description: 'Attach a media URL (image/video/document) to a tower gallery.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tower: { type: 'string' },
+        title: { type: 'string' },
+        url: { type: 'string' },
+        description: { type: 'string' },
+        kind: { type: 'string', enum: ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT'] },
+        thumbnailUrl: { type: 'string' },
+        mediaAssetId: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+        isFeatured: { type: 'boolean' },
+      },
+      required: ['tower', 'title', 'url'],
     },
   },
 ];

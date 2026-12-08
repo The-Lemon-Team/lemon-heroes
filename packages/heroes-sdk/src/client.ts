@@ -1,12 +1,19 @@
 import { ACTORS_SEED, ArenaActorCardDto } from './actors.seed';
 import { filterHeroCards, matchHeroesForTask } from './matching';
+import { TOWERS_SEED } from './towers.seed';
 import type {
   ActorTaskMatchDto,
+  AttachTowerAssetInput,
+  AwardTowerAchievementInput,
   CharacterShowcaseResponseDto,
   CollectibleHeroCardDto,
   HeroPostDto,
   ListHeroesQuery,
   MatchHeroesForTaskInput,
+  TowerAchievementDto,
+  TowerAssetDto,
+  TowerDetailDto,
+  TowerDto,
 } from './types';
 
 export interface HeroesApiClientOptions {
@@ -150,5 +157,46 @@ export class HeroesApiClient {
     if (opts?.limit) params.set('limit', String(opts.limit));
     const qs = params.toString();
     return this.requestJson<HeroPostDto[]>(`/social/feed${qs ? `?${qs}` : ''}`);
+  }
+
+  /* ------------------------------- Towers -------------------------------- */
+
+  async listTowers(): Promise<TowerDto[]> {
+    try {
+      return await this.requestJson<TowerDto[]>('/towers');
+    } catch (err) {
+      if (!this.fallbackToSeeds) throw err;
+      return TOWERS_SEED.map((tower) => ({ ...tower }));
+    }
+  }
+
+  async getTower(slugOrElement: string): Promise<TowerDetailDto> {
+    return this.requestJson<TowerDetailDto>(`/towers/${encodeURIComponent(slugOrElement)}`);
+  }
+
+  async listAchievements(query?: { heroId?: string; tower?: string }): Promise<TowerAchievementDto[]> {
+    const params = new URLSearchParams();
+    if (query?.heroId) params.set('heroId', query.heroId);
+    if (query?.tower) params.set('tower', query.tower);
+    const qs = params.toString();
+    return this.requestJson<TowerAchievementDto[]>(`/achievements${qs ? `?${qs}` : ''}`);
+  }
+
+  async awardAchievement(input: AwardTowerAchievementInput): Promise<TowerAchievementDto> {
+    return this.requestJson<TowerAchievementDto>('/achievements', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  async listTowerAssets(tower: string): Promise<TowerAssetDto[]> {
+    return this.requestJson<TowerAssetDto[]>(`/towers/${encodeURIComponent(tower)}/assets`);
+  }
+
+  async attachTowerAsset(tower: string, input: AttachTowerAssetInput): Promise<TowerAssetDto> {
+    return this.requestJson<TowerAssetDto>(`/towers/${encodeURIComponent(tower)}/assets`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
   }
 }

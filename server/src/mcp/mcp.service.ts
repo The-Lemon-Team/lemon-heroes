@@ -5,6 +5,7 @@ import { CardsService } from '../cards/cards.service';
 import { HeroCallerContext, HeroesService } from '../heroes/heroes.service';
 import { ShowcaseService } from '../showcase/showcase.service';
 import { SocialService } from '../social/social.service';
+import { TowersService } from '../towers/towers.service';
 import {
   HEROES_MCP_INSTRUCTIONS,
   HEROES_MCP_TOOLS,
@@ -40,6 +41,7 @@ export class McpService {
     private readonly showcaseService: ShowcaseService,
     private readonly cardsService: CardsService,
     private readonly socialService: SocialService,
+    private readonly towersService: TowersService,
   ) {}
 
   syncWithOpenApi(openApiDoc: OpenAPIObject): void {
@@ -94,6 +96,13 @@ export class McpService {
       addRelation: (hero, dto) => this.socialService.upsertRelation(hero, dto as any, caller),
       removeRelation: (hero, targetHeroId, relationType) =>
         this.socialService.removeRelation(hero, targetHeroId, relationType, caller),
+      listTowers: () => this.towersService.listTowers(),
+      getTower: (tower) => this.towersService.getTower(tower),
+      listAchievements: (q) => this.towersService.listAchievements(q),
+      awardAchievement: (dto) => this.towersService.awardAchievement(dto as any),
+      listTowerAssets: (tower) => this.towersService.listAssets(tower),
+      attachTowerAsset: (tower, dto) =>
+        this.towersService.attachAsset(tower, dto as any),
     };
   }
 
