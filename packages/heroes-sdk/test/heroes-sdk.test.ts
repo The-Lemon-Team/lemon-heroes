@@ -37,9 +37,23 @@ test('matchHeroesForTask ranks heroes for engineering/tower tasks', () => {
   assert.ok(matches[0].fitPercent > 0);
 });
 
-test('resolveHeroAvatarImageUrl resolves canonical Alisa avatar and SVG fallback', () => {
-  const url = resolveHeroAvatarImageUrl({ avatar: 'alisa', heroesBaseUrl: 'http://localhost:3050' });
-  assert.equal(url, 'http://localhost:3050/avatars/alisa.png');
+test('resolveHeroAvatarImageUrl resolves canonical Alisa avatar, thumb variant, signed URLs, and SVG fallback', () => {
+  const fullUrl = resolveHeroAvatarImageUrl({ avatar: 'alisa', heroesBaseUrl: 'http://localhost:3050' });
+  assert.equal(fullUrl, 'http://localhost:3050/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/full');
+
+  const thumbUrl = resolveHeroAvatarImageUrl({
+    avatar: 'alisa',
+    heroesBaseUrl: 'http://localhost:3050',
+    variant: 'thumb',
+  });
+  assert.equal(thumbUrl, 'http://localhost:3050/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/thumb');
+
+  const signedUrl = resolveHeroAvatarImageUrl({
+    imageUrl: '/api/media/private-id/file/full?exp=1800000000&sig=abc123',
+    variant: 'thumb',
+  });
+  assert.equal(signedUrl, '/api/media/private-id/file/full?exp=1800000000&sig=abc123');
+
   const svg = buildHeroAvatarSvgMarkup('zeus');
   assert.ok(svg.includes('<svg'));
 });

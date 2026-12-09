@@ -330,6 +330,97 @@ export interface AttachTowerAssetInput {
   sortOrder?: number;
 }
 
+export type HeroFeedEventKind =
+  | 'manual'
+  | 'hero_created'
+  | 'hero_updated'
+  | 'avatar_updated'
+  | 'skill_upserted'
+  | 'media_added'
+  | 'music_added'
+  | 'card_created'
+  | 'card_updated'
+  | 'tower_changed'
+  | 'waypoint_updated'
+  | 'task_completed'
+  | 'achievement_awarded'
+  | 'system_event';
+
+export type HeroFeedEventCategory =
+  | 'all'
+  | 'posts'
+  | 'heroes'
+  | 'media'
+  | 'music'
+  | 'descriptions'
+  | 'space';
+
+export type HeroPathwayEventType =
+  | 'TOWER_JOINED'
+  | 'TOWER_CHANGED'
+  | 'TOWER_LEFT'
+  | 'WAYPOINT_CREATED'
+  | 'WAYPOINT_STAGE_CHANGED'
+  | 'WAYPOINT_GRADUATED'
+  | 'TASK_COMPLETED'
+  | 'ACHIEVEMENT_AWARDED';
+
+export interface HeroPathwayEventDto {
+  id: string;
+  heroId: string;
+  eventType: HeroPathwayEventType;
+  title: string;
+  description: string | null;
+  towerFrom: string | null;
+  towerTo: string | null;
+  waypointId: string | null;
+  waypointTitle: string | null;
+  waypointStage: string | null;
+  taskId: string | null;
+  taskTitle: string | null;
+  achievementId: string | null;
+  sourceApp: string;
+  externalEventId: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface StudioPromptEntryDto {
+  id: string;
+  heroId: string;
+  heroName: string;
+  heroHandle: string;
+  heroAvatarIcon: string;
+  heroAvatarImageUrl: string | null;
+  tower: ArenaTower | null;
+  title: string;
+  prompt: string;
+  style: string | null;
+  slot: ShowcaseAssetSlot | 'CARD' | 'AVATAR_PROMPT' | 'CARD_PROMPT';
+  resultUrl: string | null;
+  resultThumbnailUrl: string | null;
+  resultMimeType: string | null;
+  isFeatured: boolean;
+  usageCount: number;
+  source: 'SHOWCASE_ASSET' | 'HERO_CARD' | 'PROMPT_LIBRARY';
+  createdAt: string;
+}
+
+export interface HeroStackBusEnvelopeDto<TPayload = Record<string, unknown>> {
+  eventId: string;
+  seq: number;
+  topic: string;
+  projectSlug: string;
+  domain: string;
+  event: string;
+  sourceApp: string;
+  timestamp: string;
+  correlationId?: string;
+  dedupKey?: string;
+  tags?: string[];
+  payload: TPayload;
+}
+
 export interface HeroPostDto {
   id: string;
   heroId: string;
@@ -344,6 +435,9 @@ export interface HeroPostDto {
   parentPostId: string | null;
   postType: 'thought' | 'action' | 'proposal' | 'dialogue';
   intent: ShowcaseAssetIntent;
+  eventKind?: HeroFeedEventKind;
+  sourceApp?: string | null;
+  eventMeta?: Record<string, unknown> | null;
   tower: ArenaTower | null;
   title: string | null;
   text: string;

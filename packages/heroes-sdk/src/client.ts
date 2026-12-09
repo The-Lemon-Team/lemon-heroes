@@ -7,9 +7,13 @@ import type {
   AwardTowerAchievementInput,
   CharacterShowcaseResponseDto,
   CollectibleHeroCardDto,
+  HeroFeedEventCategory,
+  HeroFeedEventKind,
+  HeroPathwayEventDto,
   HeroPostDto,
   ListHeroesQuery,
   MatchHeroesForTaskInput,
+  StudioPromptEntryDto,
   TowerAchievementDto,
   TowerAssetDto,
   TowerDetailDto,
@@ -150,13 +154,44 @@ export class HeroesApiClient {
     return this.requestJson<CollectibleHeroCardDto[]>(`/cards${qs ? `?${qs}` : ''}`);
   }
 
-  async listFeed(opts?: { tower?: string; heroId?: string; limit?: number }): Promise<HeroPostDto[]> {
+  async listFeed(opts?: {
+    tower?: string;
+    heroId?: string;
+    intent?: string;
+    eventKind?: HeroFeedEventKind;
+    category?: HeroFeedEventCategory;
+    search?: string;
+    limit?: number;
+  }): Promise<HeroPostDto[]> {
     const params = new URLSearchParams();
     if (opts?.tower) params.set('tower', opts.tower);
     if (opts?.heroId) params.set('heroId', opts.heroId);
+    if (opts?.intent) params.set('intent', opts.intent);
+    if (opts?.eventKind) params.set('eventKind', opts.eventKind);
+    if (opts?.category) params.set('category', opts.category);
+    if (opts?.search) params.set('search', opts.search);
     if (opts?.limit) params.set('limit', String(opts.limit));
     const qs = params.toString();
     return this.requestJson<HeroPostDto[]>(`/social/feed${qs ? `?${qs}` : ''}`);
+  }
+
+  async getHeroPathway(idOrHandle: string): Promise<HeroPathwayEventDto[]> {
+    return this.requestJson<HeroPathwayEventDto[]>(
+      `/heroes/${encodeURIComponent(idOrHandle)}/pathway`,
+    );
+  }
+
+  async listStudioPrompts(opts?: {
+    heroId?: string;
+    featuredOnly?: boolean;
+    search?: string;
+  }): Promise<StudioPromptEntryDto[]> {
+    const params = new URLSearchParams();
+    if (opts?.heroId) params.set('heroId', opts.heroId);
+    if (opts?.featuredOnly) params.set('featuredOnly', 'true');
+    if (opts?.search) params.set('search', opts.search);
+    const qs = params.toString();
+    return this.requestJson<StudioPromptEntryDto[]>(`/studio/prompts${qs ? `?${qs}` : ''}`);
   }
 
   /* ------------------------------- Towers -------------------------------- */

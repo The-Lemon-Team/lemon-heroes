@@ -11,9 +11,15 @@ export const ALL_HERO_AVATAR_SVGS: Record<string, string> = {
 export const HERO_IMAGE_SOURCE_RE =
   /^(?:\/|https?:\/\/|data:image\/|blob:)|\.(?:png|jpe?g|webp|gif|avif)(?:[?#].*)?$/i;
 
+const ALISA_MEDIA_HUB_AVATAR_URL =
+  '/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/full';
+
+const MEDIA_HUB_VARIANT_RE =
+  /(\/api\/media\/[^/?#]+\/file\/)(full|original|auto|thumb)([?#].*)?$/i;
+
 const REAL_AVATAR_REGISTRY = new Map<string, string>([
-  ['alisa', '/avatars/alisa.png'],
-  ['actor-alisa', '/avatars/alisa.png'],
+  ['alisa', ALISA_MEDIA_HUB_AVATAR_URL],
+  ['actor-alisa', ALISA_MEDIA_HUB_AVATAR_URL],
 ]);
 
 const REAL_AVATAR_LISTENERS = new Set<() => void>();
@@ -103,14 +109,35 @@ export function buildHeroAvatarSvgMarkup(avatarKey?: string | null): string {
   return `<svg viewBox="0 0 100 100" class="w-full h-full block pointer-events-none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${key}">${inner}</svg>`;
 }
 
+export type HeroAvatarMediaVariant = 'thumb' | 'full';
+
 /**
- * Resolves a hero avatar URL, rewriting relative `/avatars/...` paths to `heroesBaseUrl` when provided.
+ * Rewrites unsigned Lemon Media Hub `/file/(full|original|auto)` URLs to `/file/thumb`
+ * for compact avatar slots while preserving signed URLs (`?sig=` / `?exp=`).
+ */
+export function resolveMediaHubAvatarVariantUrl(
+  url: string,
+  variant: HeroAvatarMediaVariant = 'full',
+): string {
+  if (variant !== 'thumb') return url;
+  const match = url.match(MEDIA_HUB_VARIANT_RE);
+  if (!match) return url;
+  const [, prefix, currentVariant, suffix = ''] = match;
+  if (currentVariant.toLowerCase() === 'thumb') return url;
+  if (/[?&](?:sig|exp)=/i.test(suffix)) return url;
+  return `${prefix}thumb${suffix}`;
+}
+
+/**
+ * Resolves a hero avatar URL, rewriting relative `/avatars/...` and `/api/media/...`
+ * paths to `heroesBaseUrl` when provided, and optionally selecting the `/file/thumb` variant.
  */
 export function resolveHeroAvatarImageUrl(
   opts: {
     imageUrl?: string | null;
     avatar?: string | null;
     heroesBaseUrl?: string | null;
+    variant?: HeroAvatarMediaVariant;
   },
 ): string | null {
   const explicit = opts.imageUrl?.trim();
@@ -122,11 +149,12 @@ export function resolveHeroAvatarImageUrl(
     null;
 
   if (!candidate) return null;
+  const variantUrl = resolveMediaHubAvatarVariantUrl(candidate, opts.variant ?? 'full');
   if (
     opts.heroesBaseUrl &&
-    candidate.startsWith('/avatars/')
+    (variantUrl.startsWith('/avatars/') || variantUrl.startsWith('/api/media/'))
   ) {
-    return `${opts.heroesBaseUrl.replace(/\/+$/, '')}${candidate}`;
+    return `${opts.heroesBaseUrl.replace(/\/+$/, '')}${variantUrl}`;
   }
-  return candidate;
+  return variantUrl;
 }

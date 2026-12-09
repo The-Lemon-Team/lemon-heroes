@@ -390,7 +390,7 @@ const RAW_ACTORS_SEED: ArenaActorCardDto[] = [
     name: 'Алиса',
     title: 'Дизайнер Влажных Облачков, Природы & Исследователь Космоса · Башня Земли (EARTH)',
     avatarIcon: 'alisa',
-    avatarImageUrl: '/avatars/alisa.png',
+    avatarImageUrl: '/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/full',
     accentColor: 'violet',
     category: 'HUMAN',
     categoryLabel: 'Природа, Уют, Космос & Земля (EARTH)',
