@@ -32,6 +32,8 @@ export class SocialController {
   @ApiQuery({ name: 'tower', required: false, enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] })
   @ApiQuery({ name: 'heroId', required: false })
   @ApiQuery({ name: 'intent', required: false })
+  @ApiQuery({ name: 'eventKind', required: false })
+  @ApiQuery({ name: 'category', required: false, enum: ['all', 'posts', 'heroes', 'media', 'music', 'descriptions', 'space'] })
   @ApiQuery({ name: 'vectorTag', required: false })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'limit', required: false, type: Number })
@@ -40,6 +42,8 @@ export class SocialController {
     @Query('tower') tower?: string,
     @Query('heroId') heroId?: string,
     @Query('intent') intent?: string,
+    @Query('eventKind') eventKind?: string,
+    @Query('category') category?: string,
     @Query('vectorTag') vectorTag?: string,
     @Query('search') search?: string,
     @Query('limit') limit?: string,
@@ -49,11 +53,20 @@ export class SocialController {
       tower,
       heroId,
       intent,
+      eventKind,
+      category,
       vectorTag,
       search,
       limit: limit ? Number(limit) : undefined,
       offset: offset ? Number(offset) : undefined,
     });
+  }
+
+  @Get('heroes/:idOrHandle/pathway')
+  @ApiOperation({ summary: 'Get a hero pathway timeline (towers, waypoints, tasks, achievements)' })
+  @ApiParam({ name: 'idOrHandle' })
+  getPathway(@Param('idOrHandle') idOrHandle: string) {
+    return this.socialService.getHeroPathway(idOrHandle);
   }
 
   @Get('social/posts/:postId')

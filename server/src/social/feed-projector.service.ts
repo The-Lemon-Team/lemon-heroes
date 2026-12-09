@@ -1,0 +1,540 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import type {
+  ArenaTower,
+  HeroMediaAttachmentDto,
+  HeroStackBusEnvelopeDto,
+} from '@lemon/heroes-sdk';
+import { Subscription } from 'rxjs';
+import { HeroesBusService } from '../events/heroes-bus.service';
+import { SocialService } from './social.service';
+
+const AUDIO_EXT_RE = /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus)(\?.*)?$/i;
+
+function isAudioAttachment(att: { mimeType?: string | null; url?: string; filename?: string | null }): boolean {
+  const mime = (att.mimeType || '').toLowerCase();
+  if (mime.startsWith('audio/')) return true;
+  return AUDIO_EXT_RE.test(att.url || '') || AUDIO_EXT_RE.test(att.filename || '');
+}
+
+const VALID_TOWERS = new Set<ArenaTower>(['FIRE', 'AIR', 'EARTH', 'WATER']);
+
+function normalizeTower(raw: unknown): ArenaTower | null {
+  const upper = String(raw || '').trim().toUpperCase();
+  return VALID_TOWERS.has(upper as ArenaTower) ? (upper as ArenaTower) : null;
+}
+
+@Injectable()
+export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(FeedProjectorService.name);
+  private sub: Subscription | null = null;
+
+  constructor(
+    private readonly bus: HeroesBusService,
+    private readonly social: SocialService,
+  ) {}
+
+  onModuleInit(): void {
+    this.sub = this.bus.events$().subscribe((envelope) => {
+      void this.handleEnvelope(envelope).catch((err) => {
+        this.logger.warn(
+          `Feed projection skipped for ${envelope.topic}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
+    });
+  }
+
+  onModuleDestroy(): void {
+    this.sub?.unsubscribe();
+    this.sub = null;
+  }
+
+  private async handleEnvelope(env: HeroStackBusEnvelopeDto<Record<string, any>>): Promise<void> {
+    if (env.projectSlug === 'lemon-heroes' && env.domain === 'post') {
+      return; // Manual posts are already persisted by SocialService.createPost
+    }
+
+    const p = env.payload ?? {};
+    const extId = env.dedupKey || env.eventId;
+
+    if (env.projectSlug === 'lemon-heroes') {
+      await this.projectHeroDomainEvent(env.domain, env.event, p, extId);
+      return;
+    }
+
+    if (env.projectSlug === 'lemon-space') {
+      await this.projectSpaceDomainEvent(env.domain, env.event, p, extId);
+    }
+  }
+
+  private async projectHeroDomainEvent(
+    domain: string,
+    event: string,
+    p: Record<string, any>,
+    extId: string,
+  ): Promise<void> {
+    if (domain === 'hero' && event === 'created') {
+      const heroId = String(p.heroId || '');
+      const name = String(p.name || heroId);
+      const tower = normalizeTower(p.tower);
+      const attachments: HeroMediaAttachmentDto[] = p.avatarImageUrl
+        ? [{ url: String(p.avatarImageUrl), thumbnailUrl: String(p.avatarImageUrl), mimeType: 'image/png', caption: name }]
+        : [];
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'hero_created',
+        postType: 'action',
+        intent: 'showcase',
+        externalEventId: extId,
+        tower,
+        moodEmoji: '🌟',
+        title: `Новый герой в Lemon Heroes: ${name}`,
+        text: [
+          p.title ? `${p.title}.` : null,
+          p.quote ? `«${p.quote}»` : null,
+          tower ? `Башня: ${tower}.` : null,
+        ]
+          .filter(Boolean)
+          .join(' '),
+        tags: ['new-hero', ...(tower ? [`tower:${tower.toLowerCase()}`] : [])],
+        mediaAttachments: attachments,
+        eventMeta: { heroId, name, title: p.title, tower },
+      });
+      return;
+    }
+
+    if (domain === 'hero' && event === 'tower_changed') {
+      const heroId = String(p.heroId || '');
+      const name = String(p.name || heroId);
+      const fromTower = p.fromTower ? String(p.fromTower) : null;
+      const toTower = p.toTower ? String(p.toTower) : null;
+      const normalizedTo = normalizeTower(toTower);
+      const title = toTower
+        ? fromTower
+          ? `${name}: переход ${fromTower} → ${toTower}`
+          : `${name} вступает в Башню ${toTower}`
+        : `${name} покинул(а) Башню ${fromTower ?? ''}`.trim();
+
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'tower_changed',
+        postType: 'action',
+        intent: 'summary',
+        externalEventId: extId,
+        tower: normalizedTo,
+        moodEmoji: '🏛️',
+        title,
+        text: `Изменение привязки к башне: ${fromTower || 'Без башни'} → ${toTower || 'Без башни'}.`,
+        tags: [
+          'tower-transition',
+          ...(normalizedTo ? [`tower:${normalizedTo.toLowerCase()}`] : []),
+        ],
+        eventMeta: { fromTower, toTower },
+      });
+
+      await this.social.recordPathwayEvent({
+        heroId,
+        eventType: !fromTower && toTower ? 'TOWER_JOINED' : !toTower ? 'TOWER_LEFT' : 'TOWER_CHANGED',
+        title,
+        description: `Башня: ${fromTower || '—'} → ${toTower || '—'}`,
+        towerFrom: fromTower,
+        towerTo: toTower,
+        sourceApp: 'lemon-heroes',
+        externalEventId: extId,
+      });
+      return;
+    }
+
+    if (domain === 'hero' && event === 'updated') {
+      const heroId = String(p.heroId || '');
+      const name = String(p.name || heroId);
+      const changedFields = Array.isArray(p.changedFields) ? (p.changedFields as string[]) : [];
+      if (changedFields.length === 0) return;
+
+      const summaryLines = Array.isArray(p.summaries) ? (p.summaries as string[]) : [];
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'hero_updated',
+        postType: 'action',
+        intent: 'summary',
+        externalEventId: extId,
+        tower: normalizeTower(p.tower),
+        moodEmoji: '📝',
+        title: `${name}: обновлено описание (${changedFields.join(', ')})`,
+        text:
+          summaryLines.length > 0
+            ? summaryLines.join('\n')
+            : `Обновлены поля профиля: ${changedFields.join(', ')}.`,
+        tags: ['profile-update', 'description-updated'],
+        eventMeta: { changedFields, summaries: summaryLines },
+      });
+      return;
+    }
+
+    if (domain === 'hero' && event === 'avatar_updated') {
+      const heroId = String(p.heroId || '');
+      const name = String(p.name || heroId);
+      const url = String(p.avatarImageUrl || '');
+      if (!url) return;
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'avatar_updated',
+        postType: 'action',
+        intent: 'showcase',
+        externalEventId: extId,
+        tower: normalizeTower(p.tower),
+        moodEmoji: '🪪',
+        title: `${name}: обновлён аватар`,
+        text: `У персонажа ${name} появился новый аватар в витрине.`,
+        tags: ['avatar-updated'],
+        mediaAttachments: [{ url, thumbnailUrl: url, mimeType: p.mimeType || 'image/png', caption: `${name} · Аватар` }],
+        eventMeta: { avatarImageUrl: url },
+      });
+      return;
+    }
+
+    if (domain === 'hero' && event === 'skill_upserted') {
+      const heroId = String(p.heroId || '');
+      const name = String(p.name || heroId);
+      const skill = p.skill ?? {};
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'skill_upserted',
+        postType: 'action',
+        intent: 'summary',
+        externalEventId: extId,
+        tower: normalizeTower(p.tower),
+        moodEmoji: '⚡',
+        title: `${name}: навык «${skill.name || 'Skill'}» [${skill.level ?? 4}/5]`,
+        text: skill.description
+          ? `${skill.description} (категория: ${skill.category || 'ENGINEERING'})`
+          : `Обновлён навык в портфолио (${skill.category || 'ENGINEERING'}).`,
+        tags: ['skill-updated'],
+        eventMeta: { skill },
+      });
+      return;
+    }
+
+    if (domain === 'showcase' && (event === 'asset_added' || event === 'assets_batch_added')) {
+      const heroId = String(p.heroId || '');
+      const name = String(p.heroName || heroId);
+      const items: Array<Record<string, any>> = Array.isArray(p.assets)
+        ? p.assets
+        : p.asset
+          ? [p.asset]
+          : [];
+      if (items.length === 0) return;
+
+      const audioCount = items.filter((a) => isAudioAttachment(a)).length;
+      const allAudio = audioCount === items.length;
+      const hasAudio = audioCount > 0;
+      const attachments: HeroMediaAttachmentDto[] = items.map((a, idx) => ({
+        mediaAssetId: a.mediaAssetId ?? undefined,
+        url: String(a.url),
+        ...(isAudioAttachment(a) ? {} : { thumbnailUrl: String(a.thumbnailUrl || a.url) }),
+        filename: a.filename ?? undefined,
+        mimeType: a.mimeType ?? undefined,
+        caption: a.title || a.caption || undefined,
+        isMain: idx === 0,
+      }));
+
+      const title =
+        items.length === 1
+          ? allAudio
+            ? `🎵 ${name} загрузил(а) трек: ${items[0].title || items[0].filename || 'Аудио'}`
+            : `🖼️ ${name} добавил(а) ассет: ${items[0].title || items[0].filename || 'Медиа'}`
+          : hasAudio && allAudio
+            ? `🎵 ${name} загрузил(а) ${items.length} аудио-трека(ов)`
+            : `🖼️ ${name} добавил(а) ${items.length} медиа-ассетов в витрину`;
+
+      const promptsPreview = items
+        .map((a) => a.prompt)
+        .filter(Boolean)
+        .slice(0, 2);
+
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: allAudio ? 'music_added' : 'media_added',
+        postType: 'action',
+        intent: (items[0].intent as any) || 'showcase',
+        externalEventId: extId,
+        tower: normalizeTower(p.tower),
+        moodEmoji: allAudio ? '🎵' : '🖼️',
+        vectorTag: items[0].vectorTag ?? null,
+        title,
+        text: [
+          items[0].caption || null,
+          promptsPreview.length > 0 ? `Промпт: ${promptsPreview[0]}` : null,
+          `Слот витрины: ${items[0].slot || 'GALLERY'}.`,
+        ]
+          .filter(Boolean)
+          .join(' '),
+        tags: [allAudio ? 'music' : 'showcase-media', ...(hasAudio && !allAudio ? ['music'] : [])],
+        mediaAttachments: attachments,
+        eventMeta: { count: items.length, slot: items[0].slot, hasAudio },
+      });
+      return;
+    }
+
+    if (domain === 'card' && (event === 'created' || event === 'updated')) {
+      const card = p.card ?? p;
+      const heroId = String(card.heroId || '');
+      const attachments: HeroMediaAttachmentDto[] = card.artworkUrl
+        ? [
+            {
+              mediaAssetId: card.mediaAssetId ?? undefined,
+              url: String(card.artworkUrl),
+              thumbnailUrl: String(card.thumbnailUrl || card.artworkUrl),
+              mimeType: 'image/png',
+              caption: card.title,
+            },
+          ]
+        : [];
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: event === 'created' ? 'card_created' : 'card_updated',
+        postType: 'proposal',
+        intent: card.intent || 'showcase',
+        externalEventId: extId,
+        tower: normalizeTower(card.tower),
+        moodEmoji: '🃏',
+        title:
+          event === 'created'
+            ? `Новая карточка героя: ${card.title}`
+            : `Обновлена карточка: ${card.title}`,
+        text:
+          card.description ||
+          card.subtitle ||
+          `Карточка типа ${card.cardType || 'SKIN'} (${card.rarity || 'RARE'}).`,
+        cardId: card.id,
+        tags: ['hero-card', ...(card.era ? [`era:${String(card.era).toLowerCase()}`] : [])],
+        mediaAttachments: attachments,
+        eventMeta: { cardId: card.id, cardType: card.cardType, rarity: card.rarity },
+      });
+      return;
+    }
+
+    if (domain === 'tower' && event === 'achievement_awarded') {
+      const ach = p.achievement ?? p;
+      const recipients: Array<{ heroId: string; heroName?: string }> = Array.isArray(ach.recipients)
+        ? ach.recipients
+        : [];
+      const leadHeroId = recipients[0]?.heroId || ach.awardedByActorId || 'actor-starleader';
+      const names = recipients.map((r) => r.heroName || r.heroId).join(', ');
+      await this.social.createAnnouncementPost({
+        heroId: leadHeroId,
+        eventKind: 'achievement_awarded',
+        postType: 'action',
+        intent: 'summary',
+        externalEventId: extId,
+        tower: normalizeTower(ach.towerElement),
+        moodEmoji: ach.badgeIcon || '🏆',
+        title: `🏆 Получено достижение: ${ach.title}`,
+        text: `${ach.description}${names ? `\nПолучатели: ${names}` : ''}`,
+        tags: ['achievement', ...(ach.towerElement ? [`tower:${String(ach.towerElement).toLowerCase()}`] : [])],
+        mediaAttachments: ach.imageUrl
+          ? [{ url: String(ach.imageUrl), thumbnailUrl: String(ach.imageUrl), mimeType: 'image/svg+xml', caption: ach.title }]
+          : [],
+        eventMeta: { achievementId: ach.id, rarity: ach.rarity, recipients },
+      });
+
+      for (const r of recipients) {
+        await this.social.recordPathwayEvent({
+          heroId: r.heroId,
+          eventType: 'ACHIEVEMENT_AWARDED',
+          title: `Достижение: ${ach.title}`,
+          description: ach.description,
+          towerTo: ach.towerElement ?? null,
+          achievementId: ach.id,
+          sourceApp: 'lemon-heroes',
+          externalEventId: `${extId}:${r.heroId}`,
+          metadata: { rarity: ach.rarity, awardedByName: ach.awardedByName },
+        });
+      }
+      return;
+    }
+
+    if (domain === 'tower' && event === 'asset_attached') {
+      const asset = p.asset ?? p;
+      const isAudio = asset.kind === 'AUDIO' || isAudioAttachment(asset);
+      await this.social.createAnnouncementPost({
+        heroId: String(asset.actorId || 'actor-starleader'),
+        eventKind: isAudio ? 'music_added' : 'media_added',
+        postType: 'action',
+        intent: 'showcase',
+        externalEventId: extId,
+        tower: normalizeTower(asset.towerElement),
+        moodEmoji: isAudio ? '🎵' : '🏛️',
+        title: isAudio
+          ? `🎵 Новый трек в Башне ${asset.towerElement}: ${asset.title}`
+          : `🖼️ Новый медиа-ассет Башни ${asset.towerElement}: ${asset.title}`,
+        text: asset.description || `Добавлен ассет типа ${asset.kind || 'IMAGE'} в галерею башни.`,
+        tags: ['tower-asset', isAudio ? 'music' : 'media'],
+        mediaAttachments: [
+          {
+            mediaAssetId: asset.mediaAssetId ?? undefined,
+            url: String(asset.url),
+            ...(isAudio ? {} : { thumbnailUrl: String(asset.thumbnailUrl || asset.url) }),
+            filename: asset.filename ?? undefined,
+            mimeType: asset.mimeType ?? (isAudio ? 'audio/mpeg' : undefined),
+            caption: asset.title,
+          },
+        ],
+        eventMeta: { towerElement: asset.towerElement, kind: asset.kind },
+      });
+    }
+  }
+
+  private async projectSpaceDomainEvent(
+    domain: string,
+    event: string,
+    p: Record<string, any>,
+    extId: string,
+  ): Promise<void> {
+    const heroId = String(p.heroId || p.characterId || p.resident?.actorId || p.resident?.id || 'actor-antigravity-agent');
+    const tower = normalizeTower(p.tower || p.towerTo || p.baseId?.replace(/^tower-/, ''));
+
+    if (domain === 'tower') {
+      const isJoin = event === 'joined';
+      const towerTo = p.towerTo || p.tower || p.baseId || null;
+      const towerFrom = p.towerFrom || null;
+      const title = isJoin
+        ? `🏛️ Вступление в башню / станцию: ${towerTo || p.stationId || 'Lemon Space'}`
+        : `🏛️ Переход в мире Lemon Space (${towerTo || p.baseId || event})`;
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'tower_changed',
+        sourceApp: 'lemon-space',
+        postType: 'action',
+        intent: 'summary',
+        externalEventId: extId,
+        tower,
+        moodEmoji: '🏛️',
+        title,
+        text: String(p.description || p.note || `Событие Lemon Space: ${domain}.${event}`),
+        tags: ['lemon-space', 'tower-transition'],
+        eventMeta: { towerFrom, towerTo, stationId: p.stationId, baseId: p.baseId },
+      });
+      await this.social.recordPathwayEvent({
+        heroId,
+        eventType: isJoin ? 'TOWER_JOINED' : event === 'left' ? 'TOWER_LEFT' : 'TOWER_CHANGED',
+        title,
+        description: p.description ? String(p.description) : null,
+        towerFrom: towerFrom ? String(towerFrom) : null,
+        towerTo: towerTo ? String(towerTo) : null,
+        sourceApp: 'lemon-space',
+        externalEventId: extId,
+        metadata: p,
+      });
+      return;
+    }
+
+    if (domain === 'waypoint') {
+      const wp = p.waypoint ?? p;
+      const wpId = String(wp.id || p.waypointId || '');
+      const wpTitle = String(wp.title || p.waypointTitle || wpId || 'Waypoint');
+      const stage = wp.stage || p.stage || null;
+      const title =
+        event === 'graduated'
+          ? `🚀 Waypoint вырос в станцию: ${wpTitle}`
+          : stage
+            ? `🧭 Waypoint «${wpTitle}» → этап ${stage}`
+            : `🧭 Новый Waypoint: ${wpTitle}`;
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'waypoint_updated',
+        sourceApp: 'lemon-space',
+        postType: 'action',
+        intent: 'summary',
+        externalEventId: extId,
+        tower,
+        moodEmoji: '🧭',
+        title,
+        text: String(wp.description || p.description || `Движение по пути в Lemon Space (${event}).`),
+        tags: ['lemon-space', 'waypoint', ...(stage ? [`stage:${String(stage).toLowerCase()}`] : [])],
+        eventMeta: { waypointId: wpId, waypointTitle: wpTitle, stage },
+      });
+      await this.social.recordPathwayEvent({
+        heroId,
+        eventType:
+          event === 'created'
+            ? 'WAYPOINT_CREATED'
+            : event === 'graduated'
+              ? 'WAYPOINT_GRADUATED'
+              : 'WAYPOINT_STAGE_CHANGED',
+        title,
+        description: wp.description ? String(wp.description) : null,
+        waypointId: wpId || null,
+        waypointTitle: wpTitle,
+        waypointStage: stage ? String(stage) : null,
+        sourceApp: 'lemon-space',
+        externalEventId: extId,
+        metadata: p,
+      });
+      return;
+    }
+
+    if (domain === 'task') {
+      const taskId = String(p.taskId || p.task?.id || '');
+      const taskTitle = String(p.taskTitle || p.task?.title || taskId || 'Задача');
+      const title = `✅ Закрыта задача в Lemon Space: ${taskTitle}`;
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'task_completed',
+        sourceApp: 'lemon-space',
+        postType: 'action',
+        intent: 'summary',
+        externalEventId: extId,
+        tower,
+        moodEmoji: '✅',
+        title,
+        text: String(p.note || p.description || `Задача ${taskId} проверена и завершена.`),
+        tags: ['lemon-space', 'task-completed'],
+        eventMeta: { taskId, taskTitle, baseId: p.baseId },
+      });
+      await this.social.recordPathwayEvent({
+        heroId,
+        eventType: 'TASK_COMPLETED',
+        title,
+        description: p.note ? String(p.note) : null,
+        taskId: taskId || null,
+        taskTitle,
+        towerTo: tower,
+        sourceApp: 'lemon-space',
+        externalEventId: extId,
+        metadata: p,
+      });
+      return;
+    }
+
+    if (domain === 'achievement') {
+      const rec = p.record ?? p;
+      const achTitle = String(rec.title || 'Зал Славы Lemon Space');
+      const title = `🏆 Достижение Lemon Space: ${achTitle}`;
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'achievement_awarded',
+        sourceApp: 'lemon-space',
+        postType: 'action',
+        intent: 'summary',
+        externalEventId: extId,
+        tower,
+        moodEmoji: '🏆',
+        title,
+        text: String(rec.summary || rec.description || 'Зафиксировано в Зале Славы Lemon Space.'),
+        tags: ['lemon-space', 'hall-of-fame', 'achievement'],
+        eventMeta: { achievementId: rec.id, title: achTitle },
+      });
+      await this.social.recordPathwayEvent({
+        heroId,
+        eventType: 'ACHIEVEMENT_AWARDED',
+        title,
+        description: rec.summary ? String(rec.summary) : null,
+        achievementId: rec.id ? String(rec.id) : null,
+        towerTo: tower,
+        sourceApp: 'lemon-space',
+        externalEventId: extId,
+        metadata: p,
+      });
+    }
+  }
+}

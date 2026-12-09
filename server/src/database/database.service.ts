@@ -207,6 +207,10 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         parent_post_id TEXT REFERENCES hero_posts(id) ON DELETE CASCADE,
         post_type TEXT NOT NULL DEFAULT 'thought',
         intent TEXT NOT NULL DEFAULT 'showcase',
+        event_kind TEXT NOT NULL DEFAULT 'manual',
+        source_app TEXT DEFAULT 'lemon-heroes',
+        event_meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+        external_event_id TEXT,
         tower TEXT,
         title TEXT,
         text TEXT NOT NULL,
@@ -222,9 +226,16 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE hero_posts ADD COLUMN IF NOT EXISTS event_kind TEXT NOT NULL DEFAULT 'manual';
+      ALTER TABLE hero_posts ADD COLUMN IF NOT EXISTS source_app TEXT DEFAULT 'lemon-heroes';
+      ALTER TABLE hero_posts ADD COLUMN IF NOT EXISTS event_meta JSONB NOT NULL DEFAULT '{}'::jsonb;
+      ALTER TABLE hero_posts ADD COLUMN IF NOT EXISTS external_event_id TEXT;
       CREATE INDEX IF NOT EXISTS idx_hero_posts_hero_created ON hero_posts(hero_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_hero_posts_parent ON hero_posts(parent_post_id);
       CREATE INDEX IF NOT EXISTS idx_hero_posts_tower ON hero_posts(tower);
+      CREATE INDEX IF NOT EXISTS idx_hero_posts_event_kind ON hero_posts(event_kind);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_hero_posts_external_event
+        ON hero_posts(external_event_id) WHERE external_event_id IS NOT NULL;
 
       CREATE TABLE IF NOT EXISTS hero_post_reactions (
         id TEXT PRIMARY KEY,
@@ -304,6 +315,48 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       );
       CREATE INDEX IF NOT EXISTS idx_tower_assets_tower
         ON tower_assets(tower_element, sort_order, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS hero_bus_events (
+        id TEXT PRIMARY KEY,
+        seq BIGSERIAL,
+        topic TEXT NOT NULL,
+        project_slug TEXT NOT NULL,
+        domain TEXT NOT NULL,
+        event TEXT NOT NULL,
+        source_app TEXT NOT NULL,
+        correlation_id TEXT,
+        dedup_key TEXT,
+        tags TEXT[] NOT NULL DEFAULT '{}'::text[],
+        payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_hero_bus_events_topic ON hero_bus_events(topic, created_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_hero_bus_events_dedup
+        ON hero_bus_events(dedup_key) WHERE dedup_key IS NOT NULL;
+
+      CREATE TABLE IF NOT EXISTS hero_pathway_events (
+        id TEXT PRIMARY KEY,
+        hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        event_type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT,
+        tower_from TEXT,
+        tower_to TEXT,
+        waypoint_id TEXT,
+        waypoint_title TEXT,
+        waypoint_stage TEXT,
+        task_id TEXT,
+        task_title TEXT,
+        achievement_id TEXT,
+        source_app TEXT NOT NULL DEFAULT 'lemon-heroes',
+        external_event_id TEXT,
+        metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_hero_pathway_hero_created
+        ON hero_pathway_events(hero_id, created_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_hero_pathway_external_event
+        ON hero_pathway_events(hero_id, external_event_id) WHERE external_event_id IS NOT NULL;
     `);
 
     this.schemaReady = true;

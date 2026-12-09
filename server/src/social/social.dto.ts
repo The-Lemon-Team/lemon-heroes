@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type {
+  HeroFeedEventKind,
+  HeroMediaAttachmentDto,
   HeroRelationType,
   ShowcaseAssetIntent,
 } from '@lemon/heroes-sdk';
@@ -47,6 +49,12 @@ export class CreateHeroPostDto {
 
   @ApiPropertyOptional({ description: 'Media Hub asset IDs to attach', type: [String] })
   mediaAssetIds?: string[];
+
+  @ApiPropertyOptional({ description: 'Pre-resolved media attachments (images/audio/video)', type: [Object] })
+  mediaAttachments?: HeroMediaAttachmentDto[];
+
+  @ApiPropertyOptional({ description: 'Optional feed event kind override' })
+  eventKind?: HeroFeedEventKind;
 
   @ApiPropertyOptional({ description: 'Optional HeroCard ID to embed in post' })
   cardId?: string;

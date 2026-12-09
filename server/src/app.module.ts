@@ -3,6 +3,7 @@ import { AuthContextMiddleware } from './auth/auth-context.middleware';
 import { AuthModule } from './auth/auth.module';
 import { CardsModule } from './cards/cards.module';
 import { DatabaseModule } from './database/database.module';
+import { EventsModule } from './events/events.module';
 import { HealthController } from './health/health.controller';
 import { HeroesModule } from './heroes/heroes.module';
 import { McpModule } from './mcp/mcp.module';
@@ -15,6 +16,7 @@ import { TowersModule } from './towers/towers.module';
 @Module({
   imports: [
     DatabaseModule,
+    EventsModule,
     AuthModule,
     ProfilesModule,
     MediaModule,

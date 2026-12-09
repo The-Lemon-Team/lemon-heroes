@@ -51,6 +51,12 @@ function createMockMediaSeasons() {
   } as any;
 }
 
+function createMockBus() {
+  return {
+    publish: async () => undefined,
+  } as any;
+}
+
 test('HeroesService supports listing, filtering, creating, updating, skills, and task matching', async () => {
   const db = createOfflineDb();
   const heroesService = new HeroesService(db);
@@ -108,7 +114,7 @@ test('SocialService creates posts, threaded replies, reactions, and hero relatio
   const db = createOfflineDb();
   const heroesService = new HeroesService(db);
   const mediaSeasons = createMockMediaSeasons();
-  const socialService = new SocialService(db, heroesService, mediaSeasons);
+  const socialService = new SocialService(db, heroesService, mediaSeasons, createMockBus());
 
   const feed = await socialService.listFeed({ tower: 'EARTH' });
   assert.ok(feed.some((p) => p.heroId === 'actor-alisa'));
@@ -152,7 +158,7 @@ test('ShowcaseService stores assets, updates slots, and sets avatars', async () 
   const heroesService = new HeroesService(db);
   const mediaSeasons = createMockMediaSeasons();
   const cardsService = new CardsService(db, heroesService, mediaSeasons);
-  const socialService = new SocialService(db, heroesService, mediaSeasons);
+  const socialService = new SocialService(db, heroesService, mediaSeasons, createMockBus());
   const showcaseService = new ShowcaseService(
     db,
     heroesService,

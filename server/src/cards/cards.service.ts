@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import type {
   ArenaTower,
@@ -14,6 +15,7 @@ import type {
   ShowcaseAssetIntent,
 } from '@lemon/heroes-sdk';
 import { DatabaseService } from '../database/database.service';
+import { HeroesBusService } from '../events/heroes-bus.service';
 import { HeroCallerContext, HeroesService } from '../heroes/heroes.service';
 import { MediaSeasonsService } from '../media/media-seasons.service';
 import {
@@ -49,9 +51,9 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     era: 'cyber-nature',
     intent: 'showcase',
     tower: 'EARTH',
-    artworkUrl: '/avatars/alisa.png',
-    thumbnailUrl: '/avatars/alisa.png',
-    mediaAssetId: null,
+    artworkUrl: '/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/full',
+    thumbnailUrl: '/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/thumb',
+    mediaAssetId: '64db271c-a6ed-4194-bc63-e9608bc330c2',
     prompt: 'prompts/image-generation/alisa-cartoon-nano-banana.md',
     style: 'stylized-cartoon',
     tags: ['alisa', 'earth', 'wet-clouds-ui', 'cyber-glasses'],
@@ -165,6 +167,7 @@ export class CardsService implements OnModuleInit {
     private readonly db: DatabaseService,
     private readonly heroesService: HeroesService,
     private readonly mediaSeasons: MediaSeasonsService,
+    @Optional() private readonly bus?: HeroesBusService,
   ) {
     const now = new Date().toISOString();
     for (const seed of STARTER_CARDS_SEED) {
@@ -200,7 +203,18 @@ export class CardsService implements OnModuleInit {
             $12, $13, $14, $15, $16,
             $17, $18::jsonb, $19, $20
           )
-          ON CONFLICT (id) DO NOTHING
+          ON CONFLICT (id) DO UPDATE SET
+            artwork_url = CASE
+              WHEN hero_cards.artwork_url IS NULL OR hero_cards.artwork_url = '/avatars/alisa.png'
+              THEN EXCLUDED.artwork_url
+              ELSE hero_cards.artwork_url
+            END,
+            thumbnail_url = CASE
+              WHEN hero_cards.thumbnail_url IS NULL OR hero_cards.thumbnail_url = '/avatars/alisa.png'
+              THEN EXCLUDED.thumbnail_url
+              ELSE hero_cards.thumbnail_url
+            END,
+            media_asset_id = COALESCE(hero_cards.media_asset_id, EXCLUDED.media_asset_id)
         `,
         [
           c.id,
@@ -468,6 +482,14 @@ export class CardsService implements OnModuleInit {
       // Memory fallback updated
     }
 
+    void this.bus?.publish({
+      domain: 'card',
+      event: 'created',
+      dedupKey: `card:created:${record.id}`,
+      tags: ['card', `hero:${record.heroId}`, ...(record.tower ? [`tower:${record.tower.toLowerCase()}`] : [])],
+      payload: { card: record },
+    });
+
     return record;
   }
 
@@ -544,6 +566,14 @@ export class CardsService implements OnModuleInit {
     } catch {
       // Memory fallback updated
     }
+
+    void this.bus?.publish({
+      domain: 'card',
+      event: 'updated',
+      dedupKey: `card:updated:${next.id}:${Date.now()}`,
+      tags: ['card', `hero:${next.heroId}`, ...(next.tower ? [`tower:${next.tower.toLowerCase()}`] : [])],
+      payload: { card: next },
+    });
 
     return next;
   }

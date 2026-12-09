@@ -1,8 +1,11 @@
 import crypto from 'node:crypto';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type {
   ArenaActorCardDto,
@@ -14,9 +17,11 @@ import type {
   HeroRelationDto,
   ShowcaseAssetIntent,
   ShowcaseAssetSlot,
+  StudioPromptEntryDto,
 } from '@lemon/heroes-sdk';
 import { CardsService } from '../cards/cards.service';
 import { DatabaseService } from '../database/database.service';
+import { HeroesBusService } from '../events/heroes-bus.service';
 import { HeroCallerContext, HeroesService } from '../heroes/heroes.service';
 import { MediaSeasonsService } from '../media/media-seasons.service';
 import { SocialService } from '../social/social.service';
@@ -64,6 +69,7 @@ export class ShowcaseService {
     private readonly mediaSeasons: MediaSeasonsService,
     private readonly cardsService: CardsService,
     private readonly socialService: SocialService,
+    @Optional() private readonly bus?: HeroesBusService,
   ) {}
 
   private normalizeSlot(raw?: string): ShowcaseAssetSlot {
@@ -372,6 +378,28 @@ export class ShowcaseService {
   ): Promise<CharacterShowcaseAssetDto> {
     const hero = await this.heroesService.findOne(idOrHandle);
     this.heroesService.assertCanMutateHero(hero, caller);
+    const record = await this.createAssetRecord(hero, dto);
+
+    void this.bus?.publish({
+      domain: 'showcase',
+      event: 'asset_added',
+      dedupKey: `showcase:asset:${record.id}`,
+      tags: ['showcase', `hero:${hero.id}`, ...(hero.tower ? [`tower:${hero.tower.toLowerCase()}`] : [])],
+      payload: {
+        heroId: hero.id,
+        heroName: hero.name,
+        tower: hero.tower ?? null,
+        asset: record,
+      },
+    });
+
+    return record;
+  }
+
+  private async createAssetRecord(
+    hero: ArenaActorCardDto,
+    dto: CreateShowcaseAssetDto,
+  ): Promise<CharacterShowcaseAssetDto> {
 
     const slot = this.normalizeSlot(dto.slot);
     const intent = this.normalizeIntent(dto.intent);
@@ -429,6 +457,10 @@ export class ShowcaseService {
       throw new BadRequestException('Необходимо передать dataBase64, url или существующий mediaAssetId.');
     }
 
+    const isNonImage = Boolean(
+      mimeType && (mimeType.toLowerCase().startsWith('audio/') || mimeType.toLowerCase().startsWith('video/')),
+    );
+
     const record: CharacterShowcaseAssetDto = {
       id: `showcase-${crypto.randomUUID().slice(0, 12)}`,
       actorId: hero.id,
@@ -439,7 +471,7 @@ export class ShowcaseService {
       title: dto.title?.trim() || filename || `${hero.name} · ${slot}`,
       caption: dto.caption?.trim() || null,
       url,
-      thumbnailUrl: thumbnailUrl || url,
+      thumbnailUrl: isNonImage ? (thumbnailUrl !== url ? thumbnailUrl : null) : thumbnailUrl || url,
       filename,
       mimeType,
       sourceAssetId: dto.sourceAssetId?.trim() || null,
@@ -524,7 +556,22 @@ export class ShowcaseService {
         isFeatured: item.isFeatured ?? dto.defaultIsFeatured,
         sortOrder: item.sortOrder ?? i,
       };
-      assets.push(await this.addAsset(hero.id, merged, caller));
+      assets.push(await this.createAssetRecord(hero, merged));
+    }
+
+    if (assets.length > 0) {
+      void this.bus?.publish({
+        domain: 'showcase',
+        event: 'assets_batch_added',
+        dedupKey: `showcase:batch:${hero.id}:${assets[0].id}`,
+        tags: ['showcase', `hero:${hero.id}`, ...(hero.tower ? [`tower:${hero.tower.toLowerCase()}`] : [])],
+        payload: {
+          heroId: hero.id,
+          heroName: hero.name,
+          tower: hero.tower ?? null,
+          assets,
+        },
+      });
     }
 
     return { uploadedCount: assets.length, assets };
@@ -768,6 +815,20 @@ export class ShowcaseService {
 
     await this.heroesService.setAvatarImageUrl(hero.id, avatarImageUrl);
 
+    void this.bus?.publish({
+      domain: 'hero',
+      event: 'avatar_updated',
+      dedupKey: `hero:avatar:${hero.id}:${Date.now()}`,
+      tags: ['hero', 'avatar', ...(hero.tower ? [`tower:${hero.tower.toLowerCase()}`] : [])],
+      payload: {
+        heroId: hero.id,
+        name: hero.name,
+        tower: hero.tower ?? null,
+        avatarImageUrl,
+        mimeType: mimeType ?? 'image/png',
+      },
+    });
+
     return {
       actorId: hero.id,
       avatarImageUrl,
@@ -784,5 +845,204 @@ export class ShowcaseService {
     this.heroesService.assertCanMutateHero(hero, caller);
     await this.heroesService.setAvatarImageUrl(hero.id, null);
     return { actorId: hero.id, avatarImageUrl: null, deleted: true };
+  }
+
+  async listStudioPrompts(query?: {
+    heroId?: string;
+    featuredOnly?: boolean;
+    search?: string;
+  }): Promise<StudioPromptEntryDto[]> {
+    const [heroes, cards] = await Promise.all([
+      this.heroesService.findAll(),
+      this.cardsService.listCards(),
+    ]);
+    const heroMap = new Map(heroes.map((h) => [h.id, h]));
+
+    const dbAssets: CharacterShowcaseAssetDto[] = [];
+    try {
+      const { rows } = await this.db.query(
+        `
+          SELECT
+            id, hero_id AS "heroId", media_asset_id AS "mediaAssetId",
+            slot, intent, vector_tag AS "vectorTag", title, caption, url,
+            thumbnail_url AS "thumbnailUrl", filename, mime_type AS "mimeType",
+            source_asset_id AS "sourceAssetId", style, prompt,
+            COALESCE(tags, '{}'::text[]) AS tags, visibility,
+            is_featured AS "isFeatured", sort_order AS "sortOrder",
+            usage_count AS "usageCount", created_at AS "createdAt"
+          FROM hero_showcase_assets
+          WHERE prompt IS NOT NULL AND BTRIM(prompt) <> ''
+          ORDER BY is_featured DESC, usage_count DESC, created_at DESC
+        `,
+      );
+      for (const row of rows) {
+        dbAssets.push(this.mapAssetRow(row));
+      }
+    } catch {
+      for (const list of this.memoryAssets.values()) {
+        for (const a of list) {
+          if (a.prompt?.trim()) dbAssets.push(a);
+        }
+      }
+    }
+
+    const entries: StudioPromptEntryDto[] = [];
+
+    for (const asset of dbAssets) {
+      if (!asset.prompt?.trim()) continue;
+      const hero = heroMap.get(asset.actorId);
+      entries.push({
+        id: `prompt-asset-${asset.id}`,
+        heroId: asset.actorId,
+        heroName: hero?.name || asset.actorId,
+        heroHandle: hero?.handle || asset.actorId,
+        heroAvatarIcon: hero?.avatarIcon || 'person',
+        heroAvatarImageUrl: hero?.avatarImageUrl ?? null,
+        tower: hero?.tower ?? null,
+        title: asset.title || `${hero?.name || asset.actorId} · ${asset.slot}`,
+        prompt: asset.prompt.trim(),
+        style: asset.style,
+        slot: asset.slot,
+        resultUrl: asset.url,
+        resultThumbnailUrl: asset.thumbnailUrl || asset.url,
+        resultMimeType: asset.mimeType,
+        isFeatured: asset.isFeatured,
+        usageCount: asset.usageCount,
+        source: 'SHOWCASE_ASSET',
+        createdAt: asset.createdAt,
+      });
+    }
+
+    for (const card of cards) {
+      if (!card.prompt?.trim()) continue;
+      const hero = heroMap.get(card.heroId);
+      entries.push({
+        id: `prompt-card-${card.id}`,
+        heroId: card.heroId,
+        heroName: hero?.name || card.heroName || card.heroId,
+        heroHandle: hero?.handle || card.heroId,
+        heroAvatarIcon: hero?.avatarIcon || card.heroAvatarIcon || 'person',
+        heroAvatarImageUrl: hero?.avatarImageUrl ?? card.heroAvatarImageUrl ?? null,
+        tower: card.tower ?? hero?.tower ?? null,
+        title: card.title,
+        prompt: card.prompt.trim(),
+        style: card.style,
+        slot: 'CARD',
+        resultUrl: card.artworkUrl,
+        resultThumbnailUrl: card.thumbnailUrl || card.artworkUrl,
+        resultMimeType: card.artworkUrl ? 'image/png' : null,
+        isFeatured: card.isFeatured,
+        usageCount: card.isFeatured ? 5 : 1,
+        source: 'HERO_CARD',
+        createdAt: card.createdAt,
+      });
+    }
+
+    const library = await this.loadPromptLibraryJson();
+    for (const item of library.characters ?? []) {
+      const hero = heroMap.get(item.actorId);
+      const matchingCard = cards.find((c) => c.heroId === item.actorId && c.artworkUrl);
+      if (item.promptA_avatar_1x1) {
+        entries.push({
+          id: `lib-avatar-${item.actorId}`,
+          heroId: item.actorId,
+          heroName: hero?.name || item.name,
+          heroHandle: hero?.handle || item.handle,
+          heroAvatarIcon: hero?.avatarIcon || 'person',
+          heroAvatarImageUrl: hero?.avatarImageUrl ?? null,
+          tower: hero?.tower ?? null,
+          title: `${hero?.name || item.name} · Аватар (1:1)`,
+          prompt: item.promptA_avatar_1x1,
+          style: library.styleReference || 'Arcane / Spider-Verse',
+          slot: 'AVATAR_PROMPT',
+          resultUrl: hero?.avatarImageUrl ?? null,
+          resultThumbnailUrl: hero?.avatarImageUrl ?? null,
+          resultMimeType: hero?.avatarImageUrl ? 'image/png' : null,
+          isFeatured: Boolean(hero?.avatarImageUrl),
+          usageCount: hero?.avatarImageUrl ? 3 : 0,
+          source: 'PROMPT_LIBRARY',
+          createdAt: '2026-11-29T00:00:00.000Z',
+        });
+      }
+      if (item.promptB_card_3x4) {
+        entries.push({
+          id: `lib-card-${item.actorId}`,
+          heroId: item.actorId,
+          heroName: hero?.name || item.name,
+          heroHandle: hero?.handle || item.handle,
+          heroAvatarIcon: hero?.avatarIcon || 'person',
+          heroAvatarImageUrl: hero?.avatarImageUrl ?? null,
+          tower: hero?.tower ?? null,
+          title: `${hero?.name || item.name} · Коллекционная карточка (3:4)`,
+          prompt: item.promptB_card_3x4,
+          style: library.styleReference || 'Arcane / Spider-Verse',
+          slot: 'CARD_PROMPT',
+          resultUrl: matchingCard?.artworkUrl ?? null,
+          resultThumbnailUrl: matchingCard?.thumbnailUrl ?? matchingCard?.artworkUrl ?? null,
+          resultMimeType: matchingCard?.artworkUrl ? 'image/png' : null,
+          isFeatured: Boolean(matchingCard?.isFeatured),
+          usageCount: matchingCard ? 2 : 0,
+          source: 'PROMPT_LIBRARY',
+          createdAt: '2026-11-29T00:00:00.000Z',
+        });
+      }
+    }
+
+    const heroFilter = query?.heroId?.trim().toLowerCase();
+    const search = query?.search?.trim().toLowerCase();
+
+    return entries
+      .filter((entry) => {
+        if (
+          heroFilter &&
+          heroFilter !== 'all' &&
+          entry.heroId.toLowerCase() !== heroFilter &&
+          entry.heroHandle.toLowerCase() !== heroFilter
+        ) {
+          return false;
+        }
+        if (query?.featuredOnly && !entry.isFeatured) {
+          return false;
+        }
+        if (search) {
+          const hay = [entry.title, entry.prompt, entry.heroName, entry.style ?? '']
+            .join(' ')
+            .toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+        if (Boolean(a.resultUrl) !== Boolean(b.resultUrl)) return a.resultUrl ? -1 : 1;
+        return b.usageCount - a.usageCount;
+      });
+  }
+
+  private async loadPromptLibraryJson(): Promise<{
+    styleReference?: string;
+    characters?: Array<{
+      actorId: string;
+      handle: string;
+      name: string;
+      promptA_avatar_1x1?: string;
+      promptB_card_3x4?: string;
+    }>;
+  }> {
+    const candidates = [
+      path.resolve(process.cwd(), 'prompts/hero-cards/prompts.json'),
+      path.resolve(process.cwd(), '../prompts/hero-cards/prompts.json'),
+      path.resolve(__dirname, '../../../prompts/hero-cards/prompts.json'),
+      path.resolve(__dirname, '../../../../prompts/hero-cards/prompts.json'),
+    ];
+    for (const filePath of candidates) {
+      try {
+        const raw = await fs.readFile(filePath, 'utf-8');
+        return JSON.parse(raw);
+      } catch {
+        // try next candidate
+      }
+    }
+    return { characters: [] };
   }
 }

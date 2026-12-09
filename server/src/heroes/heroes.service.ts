@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import {
   ACTORS_SEED,
@@ -21,6 +22,7 @@ import {
   matchHeroesForTask,
 } from '@lemon/heroes-sdk';
 import { DatabaseService } from '../database/database.service';
+import { HeroesBusService } from '../events/heroes-bus.service';
 import {
   CreateHeroDto,
   MatchActorsForTaskDto,
@@ -57,7 +59,10 @@ export class HeroesService implements OnModuleInit {
     ]),
   );
 
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly bus?: HeroesBusService,
+  ) {}
 
   async onModuleInit(): Promise<void> {
     try {
@@ -93,7 +98,13 @@ export class HeroesService implements OnModuleInit {
             title = EXCLUDED.title,
             category_label = EXCLUDED.category_label,
             avatar_icon = EXCLUDED.avatar_icon,
-            avatar_image_url = COALESCE(heroes.avatar_image_url, EXCLUDED.avatar_image_url),
+            avatar_image_url = CASE
+              WHEN heroes.avatar_image_url IS NULL
+                OR heroes.avatar_image_url = ''
+                OR heroes.avatar_image_url = '/avatars/alisa.png'
+              THEN EXCLUDED.avatar_image_url
+              ELSE heroes.avatar_image_url
+            END,
             affinities = EXCLUDED.affinities,
             tower = COALESCE(heroes.tower, EXCLUDED.tower),
             engineering_role = COALESCE(heroes.engineering_role, EXCLUDED.engineering_role),
@@ -422,6 +433,22 @@ export class HeroesService implements OnModuleInit {
       // Memory fallback already updated
     }
 
+    void this.bus?.publish({
+      domain: 'hero',
+      event: 'created',
+      dedupKey: `hero:created:${record.id}`,
+      tags: ['hero', 'new-hero', ...(record.tower ? [`tower:${record.tower.toLowerCase()}`] : [])],
+      payload: {
+        heroId: record.id,
+        name: record.name,
+        handle: record.handle,
+        title: record.title,
+        quote: record.quote,
+        tower: record.tower ?? null,
+        avatarImageUrl: record.avatarImageUrl ?? null,
+      },
+    });
+
     return record;
   }
 
@@ -527,6 +554,60 @@ export class HeroesService implements OnModuleInit {
       // Memory fallback already updated
     }
 
+    const changedFields: string[] = [];
+    const summaries: string[] = [];
+    const checkField = (label: string, before: unknown, after: unknown) => {
+      const a = Array.isArray(before) ? before.join(', ') : String(before ?? '');
+      const b = Array.isArray(after) ? after.join(', ') : String(after ?? '');
+      if (a !== b) {
+        changedFields.push(label);
+        if (b) summaries.push(`${label}: ${b.slice(0, 180)}`);
+      }
+    };
+
+    checkField('имя', existing.name, next.name);
+    checkField('описание', existing.title, next.title);
+    checkField('ранг', existing.rankLabel, next.rankLabel);
+    checkField('цитата', existing.quote, next.quote);
+    checkField('философия', existing.paradoxPhilosophy, next.paradoxPhilosophy);
+    checkField('цель', existing.favoriteDesire, next.favoriteDesire);
+    checkField('инженерная роль', existing.engineeringRole, next.engineeringRole);
+    checkField('роль в мире', existing.everydayRole, next.everydayRole);
+    checkField('эпоха', existing.era, next.era);
+    checkField('теги', existing.affinities, next.affinities);
+    checkField('условия', existing.workConditions, next.workConditions);
+
+    if ((existing.tower ?? null) !== (next.tower ?? null)) {
+      void this.bus?.publish({
+        domain: 'hero',
+        event: 'tower_changed',
+        dedupKey: `hero:tower:${next.id}:${existing.tower ?? 'none'}:${next.tower ?? 'none'}:${Date.now()}`,
+        tags: ['hero', 'tower-transition', ...(next.tower ? [`tower:${next.tower.toLowerCase()}`] : [])],
+        payload: {
+          heroId: next.id,
+          name: next.name,
+          fromTower: existing.tower ?? null,
+          toTower: next.tower ?? null,
+        },
+      });
+    }
+
+    if (changedFields.length > 0) {
+      void this.bus?.publish({
+        domain: 'hero',
+        event: 'updated',
+        dedupKey: `hero:updated:${next.id}:${Date.now()}`,
+        tags: ['hero', 'description-updated', ...(next.tower ? [`tower:${next.tower.toLowerCase()}`] : [])],
+        payload: {
+          heroId: next.id,
+          name: next.name,
+          tower: next.tower ?? null,
+          changedFields,
+          summaries,
+        },
+      });
+    }
+
     return next;
   }
 
@@ -627,6 +708,20 @@ export class HeroesService implements OnModuleInit {
     }
 
     await this.saveHeroSkills(hero.id, currentSkills);
+
+    void this.bus?.publish({
+      domain: 'hero',
+      event: 'skill_upserted',
+      dedupKey: `hero:skill:${hero.id}:${nextSkill.id}:${nextSkill.level}:${Date.now()}`,
+      tags: ['hero', 'skill', ...(hero.tower ? [`tower:${hero.tower.toLowerCase()}`] : [])],
+      payload: {
+        heroId: hero.id,
+        name: hero.name,
+        tower: hero.tower ?? null,
+        skill: nextSkill,
+      },
+    });
+
     return { actorId: hero.id, skill: nextSkill, skills: currentSkills };
   }
 

@@ -8,7 +8,11 @@ import {
 } from '@nestjs/common';
 import type {
   ArenaTower,
+  HeroFeedEventCategory,
+  HeroFeedEventKind,
   HeroMediaAttachmentDto,
+  HeroPathwayEventDto,
+  HeroPathwayEventType,
   HeroPostDto,
   HeroPostReactionSummaryDto,
   HeroRelationDto,
@@ -16,6 +20,7 @@ import type {
   ShowcaseAssetIntent,
 } from '@lemon/heroes-sdk';
 import { DatabaseService } from '../database/database.service';
+import { HeroesBusService } from '../events/heroes-bus.service';
 import { HeroCallerContext, HeroesService } from '../heroes/heroes.service';
 import { MediaSeasonsService } from '../media/media-seasons.service';
 import {
@@ -33,11 +38,51 @@ export interface ListFeedQuery {
   tower?: string;
   heroId?: string;
   intent?: string;
+  eventKind?: string;
+  category?: string;
   vectorTag?: string;
   search?: string;
   limit?: number;
   offset?: number;
   includeReplies?: boolean;
+}
+
+export interface CreateAnnouncementPostInput {
+  heroId: string;
+  coHeroId?: string | null;
+  postType?: 'thought' | 'action' | 'proposal' | 'dialogue';
+  intent?: ShowcaseAssetIntent;
+  eventKind: HeroFeedEventKind;
+  sourceApp?: string;
+  eventMeta?: Record<string, unknown>;
+  externalEventId?: string;
+  tower?: ArenaTower | null;
+  title?: string | null;
+  text: string;
+  moodEmoji?: string | null;
+  vectorTag?: string | null;
+  tags?: string[];
+  mediaAttachments?: HeroMediaAttachmentDto[];
+  cardId?: string | null;
+  syncToSeasons?: boolean;
+}
+
+export interface RecordPathwayEventInput {
+  heroId: string;
+  eventType: HeroPathwayEventType;
+  title: string;
+  description?: string | null;
+  towerFrom?: string | null;
+  towerTo?: string | null;
+  waypointId?: string | null;
+  waypointTitle?: string | null;
+  waypointStage?: string | null;
+  taskId?: string | null;
+  taskTitle?: string | null;
+  achievementId?: string | null;
+  sourceApp?: string;
+  externalEventId?: string | null;
+  metadata?: Record<string, unknown>;
 }
 
 interface RawPostRecord {
@@ -48,6 +93,10 @@ interface RawPostRecord {
   parentPostId: string | null;
   postType: 'thought' | 'action' | 'proposal' | 'dialogue';
   intent: ShowcaseAssetIntent;
+  eventKind: HeroFeedEventKind;
+  sourceApp: string | null;
+  eventMeta: Record<string, unknown>;
+  externalEventId: string | null;
   tower: ArenaTower | null;
   title: string | null;
   text: string;
@@ -82,6 +131,10 @@ const STARTER_POSTS: RawPostRecord[] = [
     parentPostId: null,
     postType: 'proposal',
     intent: 'showcase',
+    eventKind: 'manual',
+    sourceApp: 'lemon-heroes',
+    eventMeta: {},
+    externalEventId: null,
     tower: 'EARTH',
     title: 'Главный элемент интерфейса: влажные облачка, горы и уют вечера',
     text: 'Любая техническая витрина и решение агента оживают только тогда, когда в них есть дыхание природы, мягкий свет и ясность приёмки. #vector:wet-clouds-ui #vector:earth-acceptance #character-views',
@@ -105,6 +158,10 @@ const STARTER_POSTS: RawPostRecord[] = [
     parentPostId: null,
     postType: 'proposal',
     intent: 'showcase',
+    eventKind: 'manual',
+    sourceApp: 'lemon-heroes',
+    eventMeta: {},
+    externalEventId: null,
     tower: 'FIRE',
     title: 'Карточка Анси: Светлый и Тёмный образы · Житель Cyber City (Эпоха Киберпанка)',
     text: 'Сигнал присутствия активен! В светлом образе — пиджак и листовка; в тёмном — кепка и джоггеры. Ищу соавторов для новых карточек эпохи киберпанка. #era:cyberpunk #vector:cyber-city-resident #vector:signal-presence',
@@ -128,6 +185,10 @@ const STARTER_POSTS: RawPostRecord[] = [
     parentPostId: 'seed-post-ansy-cyber-city',
     postType: 'dialogue',
     intent: 'support',
+    eventKind: 'manual',
+    sourceApp: 'lemon-heroes',
+    eventMeta: {},
+    externalEventId: null,
     tower: 'FIRE',
     title: null,
     text: 'Башня Огня подтверждает: сигналы присутствия и строгие метаданные эпохи отлично ложатся в единый реестр карточек!',
@@ -151,6 +212,10 @@ const STARTER_POSTS: RawPostRecord[] = [
     parentPostId: null,
     postType: 'thought',
     intent: 'paradox',
+    eventKind: 'manual',
+    sourceApp: 'lemon-heroes',
+    eventMeta: {},
+    externalEventId: null,
     tower: 'AIR',
     title: 'Соцсеть героев как живая мастерская вайбов',
     text: 'Теперь у каждого персонажа есть собственная лента, союзники, карточки эпох и хранилище визуальных находок. Запускайте свои посты и теги! #vector:vibe-roomer #air',
@@ -213,11 +278,13 @@ export class SocialService implements OnModuleInit {
   );
   private readonly memoryReactions = new Map<string, RawReactionRecord>();
   private readonly memoryRelations = new Map<string, HeroRelationDto>();
+  private readonly memoryPathwayEvents: HeroPathwayEventDto[] = [];
 
   constructor(
     private readonly db: DatabaseService,
     private readonly heroesService: HeroesService,
     private readonly mediaSeasons: MediaSeasonsService,
+    private readonly bus: HeroesBusService,
   ) {
     const now = new Date().toISOString();
     for (const r of STARTER_RELATIONS) {
@@ -269,14 +336,16 @@ export class SocialService implements OnModuleInit {
       `
         INSERT INTO hero_posts (
           id, hero_id, co_hero_id, author_profile_id, parent_post_id,
-          post_type, intent, tower, title, text, mood_emoji, vector_tag,
+          post_type, intent, event_kind, source_app, event_meta, external_event_id,
+          tower, title, text, mood_emoji, vector_tag,
           tags, media_attachments, card_id, is_pinned,
           seasons_note_id, seasons_feed_slug, created_at, updated_at
         ) VALUES (
           $1, $2, $3, $4::uuid, $5,
-          $6, $7, $8, $9, $10, $11, $12,
-          $13, $14::jsonb, $15, $16,
-          $17, $18, $19::timestamptz, $20::timestamptz
+          $6, $7, $8, $9, $10::jsonb, $11,
+          $12, $13, $14, $15, $16,
+          $17, $18::jsonb, $19, $20,
+          $21, $22, $23::timestamptz, $24::timestamptz
         )
         ON CONFLICT (id) DO NOTHING
       `,
@@ -288,6 +357,10 @@ export class SocialService implements OnModuleInit {
         p.parentPostId,
         p.postType,
         p.intent,
+        p.eventKind || 'manual',
+        p.sourceApp || 'lemon-heroes',
+        JSON.stringify(p.eventMeta ?? {}),
+        p.externalEventId ?? null,
         p.tower,
         p.title,
         p.text,
@@ -330,6 +403,10 @@ export class SocialService implements OnModuleInit {
             parent_post_id AS "parentPostId",
             post_type AS "postType",
             intent,
+            COALESCE(event_kind, 'manual') AS "eventKind",
+            source_app AS "sourceApp",
+            COALESCE(event_meta, '{}'::jsonb) AS "eventMeta",
+            external_event_id AS "externalEventId",
             tower,
             title,
             text,
@@ -431,6 +508,9 @@ export class SocialService implements OnModuleInit {
         parentPostId: raw.parentPostId,
         postType: raw.postType,
         intent: raw.intent,
+        eventKind: raw.eventKind || 'manual',
+        sourceApp: raw.sourceApp ?? 'lemon-heroes',
+        eventMeta: raw.eventMeta ?? {},
         tower: raw.tower ?? hero?.tower ?? null,
         title: raw.title,
         text: raw.text,
@@ -465,6 +545,8 @@ export class SocialService implements OnModuleInit {
     const towerFilter = query.tower?.trim().toUpperCase();
     const heroFilter = query.heroId?.trim().toLowerCase();
     const intentFilter = query.intent?.trim().toLowerCase();
+    const eventKindFilter = query.eventKind?.trim().toLowerCase();
+    const categoryFilter = (query.category?.trim().toLowerCase() || 'all') as HeroFeedEventCategory;
     const vectorFilter = query.vectorTag?.trim().toLowerCase().replace(/^vector:/, '');
     const search = query.search?.trim().toLowerCase();
 
@@ -485,6 +567,49 @@ export class SocialService implements OnModuleInit {
         }
         if (intentFilter && intentFilter !== 'all' && post.intent !== intentFilter) {
           return false;
+        }
+        const postKind = (post.eventKind || 'manual').toLowerCase();
+        if (eventKindFilter && eventKindFilter !== 'all' && postKind !== eventKindFilter) {
+          return false;
+        }
+        if (categoryFilter && categoryFilter !== 'all') {
+          if (categoryFilter === 'posts' && postKind !== 'manual') return false;
+          if (
+            categoryFilter === 'heroes' &&
+            postKind !== 'hero_created' &&
+            postKind !== 'avatar_updated' &&
+            postKind !== 'skill_upserted'
+          ) {
+            return false;
+          }
+          if (
+            categoryFilter === 'media' &&
+            postKind !== 'media_added' &&
+            postKind !== 'card_created' &&
+            postKind !== 'card_updated' &&
+            postKind !== 'avatar_updated'
+          ) {
+            return false;
+          }
+          if (categoryFilter === 'music' && postKind !== 'music_added') {
+            return false;
+          }
+          if (
+            categoryFilter === 'descriptions' &&
+            postKind !== 'hero_updated' &&
+            postKind !== 'skill_upserted'
+          ) {
+            return false;
+          }
+          if (
+            categoryFilter === 'space' &&
+            postKind !== 'tower_changed' &&
+            postKind !== 'waypoint_updated' &&
+            postKind !== 'task_completed' &&
+            postKind !== 'achievement_awarded'
+          ) {
+            return false;
+          }
         }
         if (
           vectorFilter &&
@@ -550,10 +675,21 @@ export class SocialService implements OnModuleInit {
       : 'showcase';
     const postType = dto.postType || (dto.parentPostId ? 'dialogue' : 'thought');
 
-    const mediaAttachments: HeroMediaAttachmentDto[] =
+    const resolvedFromHub: HeroMediaAttachmentDto[] =
       Array.isArray(dto.mediaAssetIds) && dto.mediaAssetIds.length > 0
         ? await this.mediaSeasons.resolveMediaHubAttachments(dto.mediaAssetIds, { trackUsage: false })
         : [];
+    const directAttachments: HeroMediaAttachmentDto[] = Array.isArray(dto.mediaAttachments)
+      ? dto.mediaAttachments.filter((m) => m && typeof m.url === 'string' && m.url.trim().length > 0)
+      : [];
+    const seenUrls = new Set<string>();
+    const mediaAttachments: HeroMediaAttachmentDto[] = [];
+    for (const item of [...resolvedFromHub, ...directAttachments]) {
+      const key = item.mediaAssetId || item.url;
+      if (seenUrls.has(key)) continue;
+      seenUrls.add(key);
+      mediaAttachments.push(item);
+    }
 
     const tags = Array.from(
       new Set([
@@ -574,6 +710,10 @@ export class SocialService implements OnModuleInit {
       parentPostId: dto.parentPostId?.trim() || null,
       postType,
       intent,
+      eventKind: dto.eventKind || 'manual',
+      sourceApp: 'lemon-heroes',
+      eventMeta: {},
+      externalEventId: null,
       tower: hero.tower ?? null,
       title: dto.title?.trim() || null,
       text,
@@ -596,6 +736,20 @@ export class SocialService implements OnModuleInit {
     } catch {
       // Memory fallback updated
     }
+
+    void this.bus.publish({
+      domain: 'post',
+      event: record.parentPostId ? 'replied' : 'created',
+      dedupKey: `post:${record.id}`,
+      tags: ['social', `hero:${hero.id}`, ...(hero.tower ? [`tower:${hero.tower.toLowerCase()}`] : [])],
+      payload: {
+        postId: record.id,
+        heroId: hero.id,
+        parentPostId: record.parentPostId,
+        eventKind: record.eventKind,
+        title: record.title,
+      },
+    });
 
     const seasonsSync = await this.mediaSeasons.syncHeroPostToSeasons({
       post: {
@@ -637,6 +791,230 @@ export class SocialService implements OnModuleInit {
 
     const hydrated = await this.getPost(record.id);
     return { post: hydrated, seasonsSync };
+  }
+
+  async createAnnouncementPost(input: CreateAnnouncementPostInput): Promise<HeroPostDto | null> {
+    if (input.externalEventId) {
+      for (const existing of this.memoryPosts.values()) {
+        if (existing.externalEventId === input.externalEventId) {
+          return null;
+        }
+      }
+    }
+
+    let resolvedHeroId = input.heroId;
+    let heroTower = input.tower ?? null;
+    try {
+      const hero = await this.heroesService.findOne(input.heroId);
+      resolvedHeroId = hero.id;
+      heroTower = input.tower ?? hero.tower ?? null;
+    } catch {
+      resolvedHeroId = 'actor-antigravity-agent';
+    }
+
+    const now = new Date().toISOString();
+    const record: RawPostRecord = {
+      id: `hpost-ev-${crypto.randomUUID().slice(0, 12)}`,
+      heroId: resolvedHeroId,
+      coHeroId: input.coHeroId ?? null,
+      authorProfileId: null,
+      parentPostId: null,
+      postType: input.postType || 'action',
+      intent: input.intent || 'summary',
+      eventKind: input.eventKind,
+      sourceApp: input.sourceApp || 'lemon-heroes',
+      eventMeta: input.eventMeta ?? {},
+      externalEventId: input.externalEventId ?? null,
+      tower: heroTower,
+      title: input.title ?? null,
+      text: input.text,
+      moodEmoji: input.moodEmoji ?? '🔔',
+      vectorTag: input.vectorTag ?? null,
+      tags: Array.from(new Set([...(input.tags ?? []), `event:${input.eventKind}`])),
+      mediaAttachments: input.mediaAttachments ?? [],
+      cardId: input.cardId ?? null,
+      isPinned: false,
+      seasonsNoteId: null,
+      seasonsFeedSlug: `character-${resolvedHeroId}`,
+      seasonsSyncedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.memoryPosts.set(record.id, structuredClone(record));
+    try {
+      await this.db.query(
+        `
+          INSERT INTO hero_posts (
+            id, hero_id, co_hero_id, author_profile_id, parent_post_id,
+            post_type, intent, event_kind, source_app, event_meta, external_event_id,
+            tower, title, text, mood_emoji, vector_tag,
+            tags, media_attachments, card_id, is_pinned,
+            seasons_note_id, seasons_feed_slug, created_at, updated_at
+          ) VALUES (
+            $1, $2, $3, $4::uuid, $5,
+            $6, $7, $8, $9, $10::jsonb, $11,
+            $12, $13, $14, $15, $16,
+            $17, $18::jsonb, $19, $20,
+            $21, $22, $23::timestamptz, $24::timestamptz
+          )
+          ON CONFLICT (external_event_id) WHERE external_event_id IS NOT NULL DO NOTHING
+        `,
+        [
+          record.id,
+          record.heroId,
+          record.coHeroId,
+          record.authorProfileId,
+          record.parentPostId,
+          record.postType,
+          record.intent,
+          record.eventKind,
+          record.sourceApp,
+          JSON.stringify(record.eventMeta),
+          record.externalEventId,
+          record.tower,
+          record.title,
+          record.text,
+          record.moodEmoji,
+          record.vectorTag,
+          record.tags,
+          JSON.stringify(record.mediaAttachments),
+          record.cardId,
+          record.isPinned,
+          record.seasonsNoteId,
+          record.seasonsFeedSlug,
+          record.createdAt,
+          record.updatedAt,
+        ],
+      );
+    } catch {
+      // Memory fallback updated
+    }
+
+    return this.getPost(record.id).catch(() => null);
+  }
+
+  async recordPathwayEvent(input: RecordPathwayEventInput): Promise<HeroPathwayEventDto | null> {
+    let resolvedHeroId = input.heroId;
+    try {
+      const hero = await this.heroesService.findOne(input.heroId);
+      resolvedHeroId = hero.id;
+    } catch {
+      return null;
+    }
+
+    if (
+      input.externalEventId &&
+      this.memoryPathwayEvents.some(
+        (e) => e.heroId === resolvedHeroId && e.externalEventId === input.externalEventId,
+      )
+    ) {
+      return null;
+    }
+
+    const record: HeroPathwayEventDto = {
+      id: `path-${crypto.randomUUID().slice(0, 12)}`,
+      heroId: resolvedHeroId,
+      eventType: input.eventType,
+      title: input.title,
+      description: input.description ?? null,
+      towerFrom: input.towerFrom ?? null,
+      towerTo: input.towerTo ?? null,
+      waypointId: input.waypointId ?? null,
+      waypointTitle: input.waypointTitle ?? null,
+      waypointStage: input.waypointStage ?? null,
+      taskId: input.taskId ?? null,
+      taskTitle: input.taskTitle ?? null,
+      achievementId: input.achievementId ?? null,
+      sourceApp: input.sourceApp || 'lemon-heroes',
+      externalEventId: input.externalEventId ?? null,
+      metadata: input.metadata ?? {},
+      createdAt: new Date().toISOString(),
+    };
+
+    this.memoryPathwayEvents.unshift(record);
+    try {
+      await this.db.query(
+        `
+          INSERT INTO hero_pathway_events (
+            id, hero_id, event_type, title, description,
+            tower_from, tower_to, waypoint_id, waypoint_title, waypoint_stage,
+            task_id, task_title, achievement_id, source_app, external_event_id,
+            metadata, created_at
+          ) VALUES (
+            $1, $2, $3, $4, $5,
+            $6, $7, $8, $9, $10,
+            $11, $12, $13, $14, $15,
+            $16::jsonb, $17::timestamptz
+          )
+          ON CONFLICT (hero_id, external_event_id) WHERE external_event_id IS NOT NULL DO NOTHING
+        `,
+        [
+          record.id,
+          record.heroId,
+          record.eventType,
+          record.title,
+          record.description,
+          record.towerFrom,
+          record.towerTo,
+          record.waypointId,
+          record.waypointTitle,
+          record.waypointStage,
+          record.taskId,
+          record.taskTitle,
+          record.achievementId,
+          record.sourceApp,
+          record.externalEventId,
+          JSON.stringify(record.metadata),
+          record.createdAt,
+        ],
+      );
+    } catch {
+      // Memory fallback updated
+    }
+    return record;
+  }
+
+  async getHeroPathway(idOrHandle: string): Promise<HeroPathwayEventDto[]> {
+    const hero = await this.heroesService.findOne(idOrHandle);
+    try {
+      const { rows } = await this.db.query<any>(
+        `
+          SELECT
+            id,
+            hero_id AS "heroId",
+            event_type AS "eventType",
+            title,
+            description,
+            tower_from AS "towerFrom",
+            tower_to AS "towerTo",
+            waypoint_id AS "waypointId",
+            waypoint_title AS "waypointTitle",
+            waypoint_stage AS "waypointStage",
+            task_id AS "taskId",
+            task_title AS "taskTitle",
+            achievement_id AS "achievementId",
+            source_app AS "sourceApp",
+            external_event_id AS "externalEventId",
+            COALESCE(metadata, '{}'::jsonb) AS metadata,
+            created_at AS "createdAt"
+          FROM hero_pathway_events
+          WHERE hero_id = $1
+          ORDER BY created_at DESC
+          LIMIT 100
+        `,
+        [hero.id],
+      );
+      if (rows.length > 0) {
+        return rows.map((r) => ({
+          ...r,
+          createdAt: new Date(r.createdAt).toISOString(),
+        }));
+      }
+    } catch {
+      // Fallback below
+    }
+    return this.memoryPathwayEvents.filter((e) => e.heroId === hero.id);
   }
 
   async toggleReaction(

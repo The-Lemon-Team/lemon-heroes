@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import {
   ArenaActorCardDto,
@@ -17,6 +18,7 @@ import {
   TowerElement,
 } from '@lemon/heroes-sdk';
 import { DatabaseService } from '../database/database.service';
+import { HeroesBusService } from '../events/heroes-bus.service';
 import { HeroesService } from '../heroes/heroes.service';
 import {
   AttachTowerAssetDto,
@@ -37,6 +39,7 @@ export class TowersService implements OnModuleInit {
   constructor(
     private readonly db: DatabaseService,
     private readonly heroes: HeroesService,
+    @Optional() private readonly bus?: HeroesBusService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -274,6 +277,18 @@ export class TowersService implements OnModuleInit {
       ? created
       : (await this.listAchievements()).find((item) => item.id === id);
     if (!achievement) throw new NotFoundException('Достижение не найдено после создания.');
+
+    void this.bus?.publish({
+      domain: 'tower',
+      event: 'achievement_awarded',
+      dedupKey: `tower:achievement:${achievement.id}`,
+      tags: [
+        'achievement',
+        ...(achievement.towerElement ? [`tower:${achievement.towerElement.toLowerCase()}`] : []),
+      ],
+      payload: { achievement },
+    });
+
     return achievement;
   }
 
@@ -321,7 +336,19 @@ export class TowersService implements OnModuleInit {
         dto.sortOrder ?? 0,
       ],
     );
-    return this.mapAssetRow(res.rows[0]);
+    const attached = this.mapAssetRow(res.rows[0]);
+    void this.bus?.publish({
+      domain: 'tower',
+      event: 'asset_attached',
+      dedupKey: `tower:asset:${attached.id}`,
+      tags: [
+        'tower-asset',
+        `tower:${attached.towerElement.toLowerCase()}`,
+        String(attached.kind).toLowerCase(),
+      ],
+      payload: { asset: attached },
+    });
+    return attached;
   }
 
   async deleteAsset(tower: string, assetId: string): Promise<{ deleted: boolean; id: string }> {

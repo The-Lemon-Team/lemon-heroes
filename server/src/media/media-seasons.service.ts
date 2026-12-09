@@ -218,6 +218,16 @@ export class MediaSeasonsService implements OnModuleDestroy {
     if (cleanMime.includes('png')) return '.png';
     if (cleanMime.includes('gif')) return '.gif';
     if (cleanMime.includes('svg')) return '.svg';
+    if (cleanMime.includes('mpeg') || cleanMime.includes('mp3')) return '.mp3';
+    if (cleanMime.includes('wav')) return '.wav';
+    if (cleanMime.includes('ogg')) return '.ogg';
+    if (cleanMime.includes('mp4') && cleanMime.startsWith('audio/')) return '.m4a';
+    if (cleanMime.includes('m4a')) return '.m4a';
+    if (cleanMime.includes('aac')) return '.aac';
+    if (cleanMime.includes('flac')) return '.flac';
+    if (cleanMime.includes('opus')) return '.opus';
+    if (cleanMime.includes('webm')) return '.webm';
+    if (cleanMime.includes('mp4')) return '.mp4';
     return path.extname(fallbackName) || '.bin';
   }
 
@@ -232,9 +242,10 @@ export class MediaSeasonsService implements OnModuleDestroy {
     const storedName = `${crypto.randomUUID()}${ext}`;
     await fs.writeFile(path.join(this.localMediaDir, storedName), buffer);
     const localUrl = `/api/media/local/${storedName}`;
+    const isImage = mimeType.toLowerCase().startsWith('image/');
     return {
       url: localUrl,
-      thumbnailUrl: localUrl,
+      ...(isImage ? { thumbnailUrl: localUrl } : {}),
       filename,
       mimeType,
       sizeBytes: buffer.byteLength,
@@ -245,8 +256,14 @@ export class MediaSeasonsService implements OnModuleDestroy {
 
   private normalizeAttachmentUrls(attachment: NoteMediaAttachmentInput): NoteMediaAttachmentInput {
     const url = this.normalizeMediaUrl(attachment.url);
-    const thumbnailUrl = attachment.thumbnailUrl ? this.normalizeMediaUrl(attachment.thumbnailUrl) : url;
-    return { ...attachment, url, thumbnailUrl };
+    const isNonImage = Boolean(
+      attachment.mimeType &&
+        (attachment.mimeType.toLowerCase().startsWith('audio/') ||
+          attachment.mimeType.toLowerCase().startsWith('video/')),
+    );
+    const rawThumb = attachment.thumbnailUrl ? this.normalizeMediaUrl(attachment.thumbnailUrl) : '';
+    const thumbnailUrl = isNonImage && rawThumb === url ? undefined : rawThumb || (isNonImage ? undefined : url);
+    return { ...attachment, url, ...(thumbnailUrl ? { thumbnailUrl } : {}) };
   }
 
   async uploadMediaBuffer(input: MediaBufferUploadInputDto): Promise<{
@@ -427,6 +444,10 @@ export class MediaSeasonsService implements OnModuleDestroy {
     const title =
       input.post.title?.trim() || `${input.hero.name}: ${Array.from(summaryText).slice(0, 64).join('')}`;
     const mediaList = Array.isArray(input.post.mediaAttachments) ? input.post.mediaAttachments : [];
+    const imageMediaList = mediaList.filter((m) => {
+      const mime = (m.mimeType || '').toLowerCase();
+      return !mime.startsWith('audio/') && !mime.startsWith('video/');
+    });
     const existingAssetIds = mediaList
       .map((m) => m.mediaAssetId)
       .filter((id): id is string => Boolean(id));
@@ -484,7 +505,7 @@ export class MediaSeasonsService implements OnModuleDestroy {
         tags,
         origin: 'CHARACTER_VIEW',
         ...(Array.isArray(input.todoList) && input.todoList.length > 0 ? { todoList: input.todoList } : {}),
-        ...(mediaList.length > 0 ? { images: mediaList } : {}),
+        ...(imageMediaList.length > 0 ? { images: imageMediaList } : {}),
         ...(existingAssetIds.length > 0 ? { mediaAssetIds: existingAssetIds } : {}),
         metadata: {
           lemonHeroesKind: 'HeroPost',
