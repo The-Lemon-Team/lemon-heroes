@@ -70,7 +70,7 @@
     ></textarea>
 
     <div class="flex items-center justify-between gap-2 flex-wrap">
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <input
           type="text"
           [(ngModel)]="draftVectorTag"
@@ -83,59 +83,112 @@
           placeholder="✨"
           class="px-2 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-center w-12"
         />
+        <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-primary/15 text-xs font-label-ui font-semibold text-on-surface transition-colors">
+          <span class="material-symbols-rounded text-base text-primary">attach_file</span>
+          <span>Картинка / Музыка</span>
+          <input
+            type="file"
+            multiple
+            accept="image/*,video/*,audio/*"
+            (change)="onMediaFilesPicked($event)"
+            class="hidden"
+          />
+        </label>
       </div>
       <button
         type="button"
-        [disabled]="submitting() || !draftText.trim()"
+        [disabled]="submitting() || (!draftText.trim() && queuedMedia().length === 0)"
         (click)="publishPost()"
         class="px-4 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer"
       >
         {{ submitting() ? 'Публикация...' : 'Опубликовать в ленту' }}
       </button>
     </div>
+
+    @if (queuedMedia().length > 0) {
+      <div class="flex items-center gap-2 flex-wrap pt-1">
+        @for (item of queuedMedia(); track item.id) {
+          <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs">
+            @if (item.isImage && item.previewUrl) {
+              <img [src]="item.previewUrl" [alt]="item.filename" class="w-7 h-7 rounded-lg object-cover" />
+            } @else {
+              <span class="material-symbols-rounded text-base text-primary">
+                {{ item.isAudio ? 'music_note' : 'movie' }}
+              </span>
+            }
+            <span class="font-label-ui text-[11px] font-semibold text-on-surface max-w-[180px] truncate">{{ item.filename }}</span>
+            <button
+              type="button"
+              (click)="removeQueuedMedia(item.id)"
+              aria-label="Убрать вложение"
+              class="text-on-surface-variant hover:text-rose-600 cursor-pointer"
+            >
+              <span class="material-symbols-rounded text-sm">close</span>
+            </button>
+          </div>
+        }
+      </div>
+    }
   </section>
 
   <!-- Filters -->
-  <section class="flex items-center justify-between gap-3 flex-wrap">
-    <div class="flex items-center gap-1.5 flex-wrap">
-      @for (t of towers; track t.id) {
+  <section class="flex flex-col gap-2">
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        @for (t of towers; track t.id) {
+          <button
+            type="button"
+            (click)="setTower(t.id)"
+            class="px-3 py-1.5 rounded-xl text-xs font-label-ui font-semibold border transition-colors cursor-pointer"
+            [class]="selectedTower() === t.id
+              ? 'bg-primary text-on-primary border-primary'
+              : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:text-on-surface'"
+          >
+            {{ t.label }}
+          </button>
+        }
+        @if (filterHeroId()) {
+          <button
+            type="button"
+            (click)="clearHeroFilter()"
+            class="px-3 py-1.5 rounded-xl text-xs font-label-ui font-bold bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/30 cursor-pointer"
+          >
+            Фильтр: {{ filterHeroId() }} ✕
+          </button>
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input
+          type="search"
+          [(ngModel)]="searchQuery"
+          (keyup.enter)="refreshFeed()"
+          placeholder="Поиск по текстам и тегам..."
+          class="px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface w-56"
+        />
         <button
           type="button"
-          (click)="setTower(t.id)"
-          class="px-3 py-1.5 rounded-xl text-xs font-label-ui font-semibold border transition-colors cursor-pointer"
-          [class]="selectedTower() === t.id
-            ? 'bg-primary text-on-primary border-primary'
-            : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:text-on-surface'"
+          (click)="refreshFeed()"
+          class="px-3 py-1.5 rounded-xl bg-surface-container-high text-xs font-label-ui font-semibold text-on-surface cursor-pointer"
         >
-          {{ t.label }}
+          Обновить
         </button>
-      }
-      @if (filterHeroId()) {
-        <button
-          type="button"
-          (click)="clearHeroFilter()"
-          class="px-3 py-1.5 rounded-xl text-xs font-label-ui font-bold bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/30 cursor-pointer"
-        >
-          Фильтр: {{ filterHeroId() }} ✕
-        </button>
-      }
+      </div>
     </div>
 
-    <div class="flex items-center gap-2">
-      <input
-        type="search"
-        [(ngModel)]="searchQuery"
-        (keyup.enter)="refreshFeed()"
-        placeholder="Поиск по текстам и тегам..."
-        class="px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface w-56"
-      />
-      <button
-        type="button"
-        (click)="refreshFeed()"
-        class="px-3 py-1.5 rounded-xl bg-surface-container-high text-xs font-label-ui font-semibold text-on-surface cursor-pointer"
-      >
-        Обновить
-      </button>
+    <div class="flex items-center gap-1.5 flex-wrap">
+      @for (cat of eventCategories; track cat.id) {
+        <button
+          type="button"
+          (click)="setCategory(cat.id)"
+          class="px-2.5 py-1 rounded-xl text-[11px] font-label-ui font-semibold border transition-colors cursor-pointer"
+          [class]="selectedCategory() === cat.id
+            ? 'bg-primary/15 text-primary border-primary/40'
+            : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/25 hover:text-on-surface'"
+        >
+          {{ cat.label }}
+        </button>
+      }
     </div>
   </section>
 
@@ -173,6 +226,17 @@
                   <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-bold uppercase" [class]="getAccentPillClasses(post.heroAccentColor)">
                     {{ post.intent }}
                   </span>
+                  @if (getFeedEventKindMeta(post.eventKind); as evMeta) {
+                    <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-semibold inline-flex items-center gap-1" [class]="evMeta.badgeClass">
+                      <span class="material-symbols-rounded text-[12px]">{{ evMeta.icon }}</span>
+                      <span>{{ evMeta.label }}</span>
+                    </span>
+                  }
+                  @if (post.sourceApp && post.sourceApp !== 'lemon-heroes') {
+                    <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+                      {{ post.sourceApp }}
+                    </span>
+                  }
                 </div>
                 <span class="font-body-sm text-[11px] text-on-surface-variant">
                   {{ post.moodEmoji || '✨' }} {{ post.createdAt.slice(0, 16).replace('T', ' ') }}
@@ -188,6 +252,49 @@
             <h2 class="font-headline-sm text-sm font-bold text-on-surface">{{ post.title }}</h2>
           }
           <p class="font-body-md text-sm text-on-surface whitespace-pre-line">{{ post.text }}</p>
+
+          @if (post.mediaAttachments && post.mediaAttachments.length > 0) {
+            <div class="flex flex-col gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                @for (media of post.mediaAttachments; track media.url) {
+                  @if (isAudioMedia(media)) {
+                    <div class="sm:col-span-2 rounded-xl p-3 bg-surface-container-low border border-outline-variant/30 flex flex-col gap-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="material-symbols-rounded text-lg text-rose-500 shrink-0">music_note</span>
+                          <span class="font-label-ui text-xs font-bold text-on-surface truncate">
+                            {{ media.caption || media.filename || 'Аудио-трек' }}
+                          </span>
+                        </div>
+                        <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold shrink-0">
+                          AUDIO
+                        </span>
+                      </div>
+                      <audio controls preload="metadata" [src]="media.url" class="w-full h-9"></audio>
+                    </div>
+                  } @else if (isVideoMedia(media)) {
+                    <div class="sm:col-span-2 rounded-xl overflow-hidden border border-outline-variant/30 bg-black/80">
+                      <video controls preload="metadata" [src]="media.url" class="w-full max-h-80"></video>
+                    </div>
+                  } @else {
+                    <a
+                      [href]="media.url"
+                      target="_blank"
+                      rel="noopener"
+                      class="block rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-low group"
+                    >
+                      <img
+                        [src]="media.thumbnailUrl || media.url"
+                        [alt]="media.caption || media.filename || post.heroName"
+                        class="w-full max-h-72 object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                        loading="lazy"
+                      />
+                    </a>
+                  }
+                }
+              </div>
+            </div>
+          }
 
           @if (post.cardId) {
             <a

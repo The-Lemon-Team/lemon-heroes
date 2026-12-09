@@ -65,6 +65,7 @@ export class CharacterShowcaseService {
   readonly submitting = signal<boolean>(false);
   readonly deletingAssetId = signal<string | null>(null);
   readonly updatingAssetId = signal<string | null>(null);
+  readonly settingAvatarUrl = signal<string | null>(null);
   readonly uploadProgress = signal<{ done: number; total: number } | null>(null);
   private activeRequestSeq = 0;
 
@@ -266,6 +267,7 @@ export class CharacterShowcaseService {
     payload: { url?: string; dataBase64?: string; filename?: string; mimeType?: string; file?: Blob | File; showcaseAssetId?: string },
   ): Promise<{ actorId: string; avatarImageUrl: string }> {
     this.submitting.set(true);
+    this.settingAvatarUrl.set(payload.url?.trim() || '__upload__');
     try {
       let body: any = payload;
       if (payload.file) {
@@ -281,10 +283,16 @@ export class CharacterShowcaseService {
           { headers: this.profile.authHeaders() },
         ),
       );
+      const currentActor = this.showcase()?.actor;
       registerRealHeroAvatar(res.actorId, res.avatarImageUrl);
-      await this.loadShowcase(heroIdOrHandle);
+      if (currentActor?.avatarIcon) {
+        registerRealHeroAvatar(currentActor.avatarIcon, res.avatarImageUrl);
+      }
+      this.api.updateHeroAvatar(res.actorId, res.avatarImageUrl);
+      await this.loadShowcase(heroIdOrHandle, { includeSeasons: true });
       return res;
     } finally {
+      this.settingAvatarUrl.set(null);
       this.submitting.set(false);
     }
   }

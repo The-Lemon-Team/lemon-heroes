@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { CharacterShowcaseAsset, ShowcaseAssetSlot } from '../../../core/models/showcase.models';
-import { getShowcaseSlotLabel, SHOWCASE_SLOT_TABS } from '../../../core/utils/hero-ui.utils';
+import {
+  getShowcaseSlotLabel,
+  isAudioMedia,
+  isImageMedia,
+  isVideoMedia,
+  SHOWCASE_SLOT_TABS,
+} from '../../../core/utils/hero-ui.utils';
 
 @Component({
   selector: 'app-character-showcase-gallery',
@@ -10,11 +16,16 @@ import { getShowcaseSlotLabel, SHOWCASE_SLOT_TABS } from '../../../core/utils/he
   templateUrl: './character-showcase-gallery.component.html',
 })
 export class CharacterShowcaseGalleryComponent {
+  protected readonly isAudioMedia = isAudioMedia;
+  protected readonly isVideoMedia = isVideoMedia;
+  protected readonly isImageMedia = isImageMedia;
   readonly actorName = input.required<string>();
   readonly folderPath = input.required<string>();
   readonly assets = input.required<CharacterShowcaseAsset[]>();
   readonly selectedVector = input<string | null>(null);
   readonly deletingAssetId = input<string | null>(null);
+  readonly currentAvatarUrl = input<string | null | undefined>(null);
+  readonly settingAvatarUrl = input<string | null>(null);
 
   readonly openUpload = output<void>();
   readonly previewAsset = output<CharacterShowcaseAsset>();
@@ -27,7 +38,7 @@ export class CharacterShowcaseGalleryComponent {
   readonly slotTabs = SHOWCASE_SLOT_TABS;
 
   readonly heroBanner = computed(() => {
-    const list = this.assets();
+    const list = this.assets().filter((a) => isImageMedia(a));
     return (
       list.find((a) => a.slot === 'HERO_BANNER' && a.isFeatured) ??
       list.find((a) => a.slot === 'HERO_BANNER') ??
@@ -50,6 +61,20 @@ export class CharacterShowcaseGalleryComponent {
 
   slotLabel(slot: ShowcaseAssetSlot): string {
     return getShowcaseSlotLabel(slot);
+  }
+
+  isImageAsset(asset: CharacterShowcaseAsset): boolean {
+    return isImageMedia(asset);
+  }
+
+  isCurrentAvatar(asset: CharacterShowcaseAsset): boolean {
+    const current = this.currentAvatarUrl()?.trim();
+    return Boolean(current && current === asset.url.trim());
+  }
+
+  isSettingAvatar(asset: CharacterShowcaseAsset): boolean {
+    const pending = this.settingAvatarUrl()?.trim();
+    return Boolean(pending && pending === asset.url.trim());
   }
 
   getSlotTabClasses(tabId: 'ALL' | ShowcaseAssetSlot): string {

@@ -10,7 +10,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TowerDetailDto } from '@lemon/heroes-sdk';
 import { environment } from '../../../environments/environment';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
-import { getAccentPillClasses } from '../../core/utils/hero-ui.utils';
+import { getAccentPillClasses, isAudioMedia, isVideoMedia } from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
 
 @Component({
@@ -25,6 +25,8 @@ export class TowerProfilePageComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly api = inject(HeroesApiService);
   protected readonly accentPill = getAccentPillClasses;
+  protected readonly isAudioMedia = isAudioMedia;
+  protected readonly isVideoMedia = isVideoMedia;
   protected readonly spaceWebUrl = environment.spaceWebUrl;
 
   readonly detail = signal<TowerDetailDto | null>(null);

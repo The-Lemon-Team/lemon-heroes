@@ -6,6 +6,7 @@ import {
   CharacterViewNote,
   CreateCharacterViewRequest,
 } from '../../../core/models/showcase.models';
+import { isAudioMedia, isVideoMedia } from '../../../core/utils/hero-ui.utils';
 
 @Component({
   selector: 'app-character-views-stream',
@@ -15,6 +16,8 @@ import {
   templateUrl: './character-views-stream.component.html',
 })
 export class CharacterViewsStreamComponent {
+  protected readonly isAudioMedia = isAudioMedia;
+  protected readonly isVideoMedia = isVideoMedia;
   readonly actorName = input.required<string>();
   readonly seasonsFeedSlug = input.required<string>();
   readonly seasonsConnected = input<boolean>(false);

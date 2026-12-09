@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import type { HeroPathwayEventDto, TowerAchievementDto } from '@lemon/heroes-sdk';
 import {
   CharacterShowcaseAsset,
   CreateCharacterViewRequest,
@@ -63,6 +64,8 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   readonly assetBeingEdited = signal<CharacterShowcaseAsset | null>(null);
   readonly assetBeingPreviewedId = signal<string | null>(null);
   readonly avatarPreviewOpen = signal<boolean>(false);
+  readonly pathwayEvents = signal<HeroPathwayEventDto[]>([]);
+  readonly heroAchievements = signal<TowerAchievementDto[]>([]);
 
   readonly assetBeingPreviewed = computed(() => {
     const id = this.assetBeingPreviewedId();
@@ -98,7 +101,17 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
         this.avatarPreviewOpen.set(false);
         this.closeCropModal();
         void this.showcaseService.loadShowcase(id, { includeSeasons: true });
+        void this.loadHeroProgress(id);
       });
+  }
+
+  private async loadHeroProgress(idOrHandle: string): Promise<void> {
+    const [pathway, achievements] = await Promise.all([
+      this.heroesApi.getHeroPathway(idOrHandle).catch(() => []),
+      this.heroesApi.listAchievements({ heroId: idOrHandle }).catch(() => []),
+    ]);
+    this.pathwayEvents.set(pathway);
+    this.heroAchievements.set(achievements);
   }
 
   ngOnDestroy(): void {

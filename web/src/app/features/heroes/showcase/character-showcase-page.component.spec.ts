@@ -8,6 +8,7 @@ import { CharacterAssetPreviewModalComponent } from './character-asset-preview-m
 import { CharacterAssetUploadModalComponent } from './character-asset-upload-modal.component';
 import { CharacterAvatarCropModalComponent } from './character-avatar-crop-modal.component';
 import { CharacterAvatarPreviewModalComponent } from './character-avatar-preview-modal.component';
+import { CharacterShowcaseGalleryComponent } from './character-showcase-gallery.component';
 import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
 import { CharacterShowcaseService } from '../../../core/services/character-showcase.service';
 import { HeroesApiService } from '../../../core/services/heroes-api.service';
@@ -134,6 +135,7 @@ describe('CharacterShowcasePageComponent', () => {
       submitting: () => false,
       deletingAssetId: () => null,
       updatingAssetId: () => null,
+      settingAvatarUrl: () => null,
       uploadProgress: () => null,
       clearShowcase: jasmine.createSpy('clearShowcase'),
       loadShowcase: jasmine.createSpy('loadShowcase').and.resolveTo(),
@@ -143,6 +145,10 @@ describe('CharacterShowcasePageComponent', () => {
       updateAsset: jasmine.createSpy('updateAsset').and.resolveTo(mockShowcaseData.assets[0]),
       deleteAsset: jasmine.createSpy('deleteAsset').and.resolveTo(),
       publishViewNote: jasmine.createSpy('publishViewNote').and.resolveTo({}),
+      setAvatar: jasmine.createSpy('setAvatar').and.resolveTo({
+        actorId: 'actor-alisa',
+        avatarImageUrl: 'https://example.test/clouds.png',
+      }),
       upsertSkill: jasmine.createSpy('upsertSkill').and.resolveTo([]),
       deleteSkill: jasmine.createSpy('deleteSkill').and.resolveTo([]),
     };
@@ -441,6 +447,78 @@ describe('CharacterShowcasePageComponent', () => {
     expect(savedEvents[0].payload.caption).toBe('Новое описание для ИИ и зрителей');
     expect(savedEvents[0].payload.slot).toBe('ATTENTION_HOOK');
     expect(savedEvents[0].payload.intent).toBe('support');
+  });
+
+  it('allows setting both SHOWCASE_DB and MEDIA_HUB images as main avatar in gallery and preview modal', async () => {
+    const mediaHubAsset = {
+      ...mockShowcaseData.assets[0],
+      id: 'hub-asset-99',
+      title: 'Алиса из Media Hub',
+      url: 'https://example.test/hub-alisa.png',
+      thumbnailUrl: 'https://example.test/hub-alisa.png',
+      source: 'MEDIA_HUB' as const,
+    };
+
+    const galleryFixture = TestBed.createComponent(CharacterShowcaseGalleryComponent);
+    galleryFixture.componentRef.setInput('actorName', 'Алиса');
+    galleryFixture.componentRef.setInput('folderPath', 'universe/characters/actor-alisa');
+    galleryFixture.componentRef.setInput('assets', [mockShowcaseData.assets[0], mediaHubAsset]);
+    galleryFixture.componentRef.setInput('currentAvatarUrl', mockShowcaseData.assets[0].url);
+    galleryFixture.detectChanges();
+
+    const avatarBtns = Array.from(
+      galleryFixture.nativeElement.querySelectorAll('[data-testid="asset-set-avatar-btn"]'),
+    ) as HTMLButtonElement[];
+    expect(avatarBtns.length).toBe(2);
+    expect(avatarBtns[0].disabled).toBeTrue();
+    expect(avatarBtns[0].textContent).toContain('Главный аватар');
+    expect(avatarBtns[1].disabled).toBeFalse();
+    expect(avatarBtns[1].textContent).toContain('Сделать аватаром');
+
+    const activeBadges = galleryFixture.nativeElement.querySelectorAll(
+      '[data-testid="asset-active-avatar-badge"]',
+    );
+    expect(activeBadges.length).toBe(1);
+
+    const emittedFromGallery: any[] = [];
+    galleryFixture.componentInstance.setAsAvatar.subscribe((a) => emittedFromGallery.push(a));
+    avatarBtns[1].click();
+    expect(emittedFromGallery.length).toBe(1);
+    expect(emittedFromGallery[0].id).toBe('hub-asset-99');
+
+    // Preview modal also exposes "Сделать аватаром" for MEDIA_HUB assets
+    const previewFixture = TestBed.createComponent(CharacterAssetPreviewModalComponent);
+    previewFixture.componentRef.setInput('asset', mediaHubAsset);
+    previewFixture.componentRef.setInput('actorName', 'Алиса');
+    previewFixture.componentRef.setInput('actorAvatarUrl', '/avatars/alisa.png');
+    previewFixture.detectChanges();
+
+    const previewAvatarBtn = previewFixture.nativeElement.querySelector(
+      '[data-testid="asset-preview-set-avatar-btn"]',
+    ) as HTMLButtonElement | null;
+    expect(previewAvatarBtn).toBeTruthy();
+    expect(previewAvatarBtn!.disabled).toBeFalse();
+    expect(previewAvatarBtn!.textContent).toContain('Сделать аватаром');
+
+    const emittedFromModal: any[] = [];
+    previewFixture.componentInstance.setAsAvatar.subscribe((a) => emittedFromModal.push(a));
+    previewAvatarBtn!.click();
+    expect(emittedFromModal.length).toBe(1);
+    expect(emittedFromModal[0].id).toBe('hub-asset-99');
+
+    // Page component delegates both SHOWCASE_DB and MEDIA_HUB assets cleanly
+    const service = TestBed.inject(CharacterShowcaseService) as any;
+    await fixture.componentInstance.handleSetAssetAsAvatar(mockShowcaseData.assets[0]);
+    expect(service.setAvatar).toHaveBeenCalledWith('actor-alisa', {
+      url: 'https://example.test/clouds.png',
+      showcaseAssetId: 'asset-1',
+    });
+
+    await fixture.componentInstance.handleSetAssetAsAvatar(mediaHubAsset);
+    expect(service.setAvatar).toHaveBeenCalledWith('actor-alisa', {
+      url: 'https://example.test/hub-alisa.png',
+      showcaseAssetId: undefined,
+    });
   });
 });
 

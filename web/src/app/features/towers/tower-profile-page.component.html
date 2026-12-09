@@ -170,11 +170,20 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-md">
           @for (asset of d.assets; track asset.id) {
             <article class="rounded-2xl overflow-hidden bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
-              <img
-                [src]="asset.thumbnailUrl || asset.url"
-                [alt]="asset.title"
-                class="w-full h-40 object-cover bg-surface-container-low"
-              />
+              @if (isAudioMedia(asset)) {
+                <div class="p-4 bg-surface-container-low flex flex-col gap-2">
+                  <span class="material-symbols-rounded text-3xl text-rose-500">music_note</span>
+                  <audio controls preload="metadata" [src]="asset.url" class="w-full h-9"></audio>
+                </div>
+              } @else if (isVideoMedia(asset)) {
+                <video controls preload="metadata" [src]="asset.url" class="w-full h-40 object-cover bg-black"></video>
+              } @else {
+                <img
+                  [src]="asset.thumbnailUrl || asset.url"
+                  [alt]="asset.title"
+                  class="w-full h-40 object-cover bg-surface-container-low"
+                />
+              }
               <div class="p-3 flex flex-col gap-1">
                 <div class="flex items-center justify-between gap-2">
                   <h3 class="font-headline-sm text-sm font-bold truncate">{{ asset.title }}</h3>

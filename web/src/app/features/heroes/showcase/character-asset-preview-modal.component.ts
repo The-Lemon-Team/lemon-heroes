@@ -8,7 +8,12 @@ import {
   UpdateShowcaseAssetRequest,
 } from '../../../core/models/showcase.models';
 import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
-import { getShowcaseSlotLabel } from '../../../core/utils/hero-ui.utils';
+import {
+  getShowcaseSlotLabel,
+  isAudioMedia,
+  isImageMedia,
+  isVideoMedia,
+} from '../../../core/utils/hero-ui.utils';
 
 /**
  * Expanded card-view modal for showcase assets styled after the timeline board
@@ -23,11 +28,15 @@ import { getShowcaseSlotLabel } from '../../../core/utils/hero-ui.utils';
   templateUrl: './character-asset-preview-modal.component.html',
 })
 export class CharacterAssetPreviewModalComponent {
+  protected readonly isAudioMedia = isAudioMedia;
+  protected readonly isVideoMedia = isVideoMedia;
+  protected readonly isImageMedia = isImageMedia;
   readonly asset = input<CharacterShowcaseAsset | null>(null);
   readonly actorName = input<string>('Персонаж');
   readonly actorAvatar = input<string>('alexey');
   readonly actorAvatarUrl = input<string | null | undefined>(null);
   readonly saving = input<boolean>(false);
+  readonly settingAvatar = input<boolean>(false);
 
   readonly close = output<void>();
   readonly saveEdit = output<{ assetId: string; payload: UpdateShowcaseAssetRequest }>();
@@ -86,6 +95,15 @@ export class CharacterAssetPreviewModalComponent {
 
   slotLabel(slot: ShowcaseAssetSlot): string {
     return getShowcaseSlotLabel(slot);
+  }
+
+  isImageAsset(asset: CharacterShowcaseAsset): boolean {
+    return isImageMedia(asset);
+  }
+
+  isCurrentAvatar(asset: CharacterShowcaseAsset): boolean {
+    const current = this.actorAvatarUrl()?.trim();
+    return Boolean(current && current === asset.url.trim());
   }
 
   startEdit(): void {

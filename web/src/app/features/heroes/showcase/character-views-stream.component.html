@@ -169,11 +169,22 @@
         @if (note.mediaAttachments.length > 0) {
           <div class="flex flex-wrap gap-2 pt-1">
             @for (media of note.mediaAttachments; track media.url) {
-              <img
-                [src]="media.thumbnailUrl || media.url"
-                [alt]="media.caption || note.actorName"
-                class="h-24 w-36 object-cover rounded-xl border border-outline-variant/30"
-              />
+              @if (isAudioMedia(media)) {
+                <div class="w-full rounded-xl p-2 bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-1">
+                  <span class="font-label-ui text-[11px] font-semibold text-on-surface">
+                    🎵 {{ media.caption || media.filename || 'Аудио' }}
+                  </span>
+                  <audio controls preload="metadata" [src]="media.url" class="w-full h-8"></audio>
+                </div>
+              } @else if (isVideoMedia(media)) {
+                <video controls preload="metadata" [src]="media.url" class="max-h-48 rounded-xl border border-outline-variant/30"></video>
+              } @else {
+                <img
+                  [src]="media.thumbnailUrl || media.url"
+                  [alt]="media.caption || note.actorName"
+                  class="h-24 w-36 object-cover rounded-xl border border-outline-variant/30"
+                />
+              }
             }
           </div>
         }

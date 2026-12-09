@@ -3,8 +3,117 @@ import type {
   ActorSkillLevel,
   ArenaAccentColor,
   ArenaTower,
+  HeroFeedEventKind,
   ShowcaseAssetSlot,
 } from '@lemon/heroes-sdk';
+
+const AUDIO_EXT_RE = /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus)(\?.*)?$/i;
+const VIDEO_EXT_RE = /\.(mp4|webm|mov|mkv|avi|m4v)(\?.*)?$/i;
+
+export interface MediaTypeCandidate {
+  mimeType?: string | null;
+  url?: string | null;
+  filename?: string | null;
+  kind?: string | null;
+}
+
+export function isAudioMedia(item?: MediaTypeCandidate | null): boolean {
+  if (!item) return false;
+  if (item.kind === 'AUDIO') return true;
+  const mime = (item.mimeType || '').toLowerCase();
+  if (mime.startsWith('audio/')) return true;
+  return AUDIO_EXT_RE.test(item.url || '') || AUDIO_EXT_RE.test(item.filename || '');
+}
+
+export function isVideoMedia(item?: MediaTypeCandidate | null): boolean {
+  if (!item) return false;
+  if (item.kind === 'VIDEO') return true;
+  const mime = (item.mimeType || '').toLowerCase();
+  if (mime.startsWith('video/')) return true;
+  return VIDEO_EXT_RE.test(item.url || '') || VIDEO_EXT_RE.test(item.filename || '');
+}
+
+export function isImageMedia(item?: MediaTypeCandidate | null): boolean {
+  if (!item) return false;
+  return !isAudioMedia(item) && !isVideoMedia(item);
+}
+
+export function getFeedEventKindMeta(
+  kind?: HeroFeedEventKind | null,
+): { label: string; icon: string; badgeClass: string } | null {
+  switch (kind) {
+    case 'hero_created':
+      return {
+        label: 'Новый герой',
+        icon: 'person_add',
+        badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30',
+      };
+    case 'hero_updated':
+      return {
+        label: 'Обновлено описание',
+        icon: 'edit_note',
+        badgeClass: 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border border-indigo-500/30',
+      };
+    case 'avatar_updated':
+      return {
+        label: 'Новый аватар',
+        icon: 'face',
+        badgeClass: 'bg-violet-500/15 text-violet-800 dark:text-violet-200 border border-violet-500/30',
+      };
+    case 'skill_upserted':
+      return {
+        label: 'Навык',
+        icon: 'bolt',
+        badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-500/30',
+      };
+    case 'media_added':
+      return {
+        label: 'Новые картинки',
+        icon: 'collections',
+        badgeClass: 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 border border-cyan-500/30',
+      };
+    case 'music_added':
+      return {
+        label: 'Новая музыка',
+        icon: 'music_note',
+        badgeClass: 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border border-rose-500/30',
+      };
+    case 'card_created':
+    case 'card_updated':
+      return {
+        label: kind === 'card_created' ? 'Новая карточка' : 'Обновление карточки',
+        icon: 'style',
+        badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-500/30',
+      };
+    case 'tower_changed':
+      return {
+        label: 'Башня',
+        icon: 'castle',
+        badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30',
+      };
+    case 'waypoint_updated':
+      return {
+        label: 'Waypoint',
+        icon: 'explore',
+        badgeClass: 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 border border-cyan-500/30',
+      };
+    case 'task_completed':
+      return {
+        label: 'Задача закрыта',
+        icon: 'task_alt',
+        badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30',
+      };
+    case 'achievement_awarded':
+      return {
+        label: 'Достижение',
+        icon: 'emoji_events',
+        badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-500/30',
+      };
+    case 'manual':
+    default:
+      return null;
+  }
+}
 
 export const SHOWCASE_SLOT_TABS: Array<{
   id: 'ALL' | ShowcaseAssetSlot;

@@ -60,8 +60,8 @@
     <div class="flex items-center justify-between gap-3 flex-wrap pt-1">
       <label class="cursor-pointer px-4 py-2 rounded-xl bg-surface-container-high hover:bg-primary/15 text-xs font-label-ui font-bold text-on-surface inline-flex items-center gap-2">
         <span class="material-symbols-rounded text-base">upload_file</span>
-        <span>Выбрать файлы ({{ selectedFiles.length }})</span>
-        <input type="file" multiple accept="image/*,video/*" (change)="onFilesPicked($event)" class="hidden" />
+        <span>Выбрать картинки / видео / аудио ({{ selectedFiles.length }})</span>
+        <input type="file" multiple accept="image/*,video/*,audio/*" (change)="onFilesPicked($event)" class="hidden" />
       </label>
 
       <button
@@ -73,25 +73,161 @@
         {{ uploading() ? 'Загрузка в Media Hub...' : 'Загрузить ассеты' }}
       </button>
     </div>
+
+    @if (selectedFiles.length > 0) {
+      <div class="flex flex-wrap gap-2 pt-1">
+        @for (file of selectedFiles; track file.name + '-' + $index) {
+          <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs">
+            <span class="material-symbols-rounded text-base text-primary">
+              {{ isAudioMedia({ mimeType: file.type, filename: file.name }) ? 'music_note' : 'perm_media' }}
+            </span>
+            <span class="font-label-ui text-[11px] font-semibold text-on-surface max-w-[200px] truncate">{{ file.name }}</span>
+            <button
+              type="button"
+              (click)="removePickedFile($index)"
+              aria-label="Убрать файл"
+              class="text-on-surface-variant hover:text-rose-600 cursor-pointer"
+            >
+              <span class="material-symbols-rounded text-sm">close</span>
+            </button>
+          </div>
+        }
+      </div>
+    }
   </section>
 
   <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
-    <h2 class="font-headline-sm text-base font-bold text-on-surface">Библиотека Промптов (prompts/image-generation)</h2>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
-      @for (item of promptLibrary; track item.file) {
-        <div class="rounded-xl p-3 bg-surface-container-low border border-outline-variant/20 flex items-center gap-3">
-          @if (item.preview) {
-            <img [src]="item.preview" [alt]="item.hero" class="w-14 h-14 rounded-xl object-cover shrink-0" />
-          } @else {
-            <app-actor-avatar avatar="ansy" containerClass="w-14 h-14 rounded-xl shrink-0" />
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 flex-wrap">
+      <div>
+        <h2 class="font-headline-sm text-base font-bold text-on-surface">
+          Библиотека Промптов · Промпт + Результат
+        </h2>
+        <p class="font-body-sm text-xs text-on-surface-variant">
+          Живые ассеты с промптами, лучшие промпты персонажей и каноническая коллекция (задел для будущей Мастерской).
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap text-xs">
+        <select
+          [(ngModel)]="promptFilterHeroId"
+          (ngModelChange)="loadPrompts()"
+          aria-label="Фильтр промптов по герою"
+          class="px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
+        >
+          <option value="all">Все герои</option>
+          @for (h of heroesApi.heroes(); track h.id) {
+            <option [value]="h.id">{{ h.name }}</option>
           }
-          <div class="min-w-0">
-            <div class="font-label-ui text-xs font-bold text-on-surface truncate">{{ item.hero }}</div>
-            <div class="font-body-sm text-[11px] text-on-surface-variant truncate">{{ item.style }}</div>
-            <div class="font-label-code-sm text-[10px] text-primary truncate">{{ item.file }}</div>
-          </div>
-        </div>
-      }
+        </select>
+
+        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 cursor-pointer font-semibold text-on-surface">
+          <input type="checkbox" [(ngModel)]="promptFeaturedOnly" (ngModelChange)="loadPrompts()" class="rounded" />
+          <span>★ Лучшие</span>
+        </label>
+
+        <input
+          type="search"
+          [(ngModel)]="promptSearch"
+          (keyup.enter)="loadPrompts()"
+          placeholder="Поиск по промптам..."
+          class="px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface w-48"
+        />
+      </div>
     </div>
+
+    @if (loadingPrompts()) {
+      <div class="p-6 text-center text-xs text-on-surface-variant">
+        Загрузка библиотеки промптов и результатов...
+      </div>
+    } @else if (prompts().length === 0) {
+      <div class="p-6 text-center text-xs text-on-surface-variant">
+        По выбранному фильтру промпты не найдены. Загрузите ассет с промптом сверху!
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
+        @for (item of prompts(); track item.id) {
+          <article class="rounded-2xl p-3 bg-surface-container-low border border-outline-variant/30 flex flex-col sm:flex-row gap-3">
+            <div class="sm:w-44 shrink-0">
+              @if (item.resultUrl && isAudioMedia({ mimeType: item.resultMimeType, url: item.resultUrl })) {
+                <div class="rounded-xl p-3 bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-2">
+                  <span class="material-symbols-rounded text-2xl text-rose-500">music_note</span>
+                  <audio controls preload="metadata" [src]="item.resultUrl" class="w-full h-8"></audio>
+                </div>
+              } @else if (item.resultUrl) {
+                <a [href]="item.resultUrl" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-high">
+                  <img
+                    [src]="item.resultThumbnailUrl || item.resultUrl"
+                    [alt]="item.title"
+                    class="w-full h-40 object-cover"
+                    loading="lazy"
+                  />
+                </a>
+              } @else {
+                <div class="w-full h-40 rounded-xl border border-dashed border-outline-variant/50 bg-surface-container-lowest flex flex-col items-center justify-center gap-1.5 p-2 text-center">
+                  <app-actor-avatar
+                    [avatar]="item.heroAvatarIcon"
+                    [imageUrl]="item.heroAvatarImageUrl"
+                    containerClass="w-12 h-12 rounded-xl"
+                  />
+                  <span class="font-label-code-sm text-[10px] text-on-surface-variant">
+                    Результат ещё не загружен
+                  </span>
+                </div>
+              }
+            </div>
+
+            <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <a [routerLink]="['/heroes', item.heroHandle]" class="inline-flex items-center gap-1.5 no-underline text-on-surface hover:text-primary">
+                    <span class="font-label-ui text-xs font-bold truncate">{{ item.heroName }}</span>
+                  </a>
+                  <div class="flex items-center gap-1 flex-wrap">
+                    @if (item.isFeatured) {
+                      <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200 font-bold">
+                        ★ Лучший
+                      </span>
+                    }
+                    <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+                      {{ item.source === 'SHOWCASE_ASSET' ? 'Витрина' : item.source === 'HERO_CARD' ? 'Карточка' : 'Библиотека' }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="font-headline-sm text-xs font-bold text-on-surface">{{ item.title }}</div>
+                @if (item.style) {
+                  <div class="font-label-code-sm text-[10px] text-primary">{{ item.style }}</div>
+                }
+                <p class="font-body-sm text-[11px] text-on-surface-variant bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-2 max-h-28 overflow-y-auto whitespace-pre-line">
+                  {{ item.prompt }}
+                </p>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+                <span class="font-label-code-sm text-[10px] text-on-surface-variant">
+                  Использований: {{ item.usageCount }}×
+                </span>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    (click)="copyPrompt(item)"
+                    class="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-[11px] font-bold text-on-surface cursor-pointer"
+                  >
+                    {{ copiedPromptId() === item.id ? '✓ Скопировано' : 'Копировать' }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="usePromptInUploader(item)"
+                    class="px-2.5 py-1 rounded-lg bg-primary/15 hover:bg-primary/25 text-[11px] font-bold text-primary cursor-pointer"
+                  >
+                    В загрузчик
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
   </section>
 </div>

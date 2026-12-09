@@ -6,11 +6,16 @@ import {
   ArenaActorCardDto,
   CollectibleHeroCardDto,
   HeroCardProfileDto,
+  HeroFeedEventCategory,
+  HeroFeedEventKind,
   HeroMediaAttachmentDto,
+  HeroPathwayEventDto,
   HeroPostDto,
   HeroRelationDto,
   HeroRelationType,
+  registerRealHeroAvatars,
   ShowcaseAssetIntent,
+  StudioPromptEntryDto,
   TowerAchievementDto,
   TowerAssetDto,
   TowerDetailDto,
@@ -53,6 +58,22 @@ export class HeroesApiService {
     } finally {
       this.loadingHeroes.set(false);
     }
+  }
+
+  updateHeroAvatar(heroId: string, avatarImageUrl: string | null): void {
+    const cleanId = heroId.trim();
+    if (!cleanId) return;
+    let matchedIcon: string | undefined;
+    this.heroes.update((list) =>
+      list.map((hero) => {
+        if (hero.id !== cleanId && hero.handle !== cleanId) return hero;
+        matchedIcon = hero.avatarIcon;
+        return { ...hero, avatarImageUrl };
+      }),
+    );
+    registerRealHeroAvatars([
+      { id: cleanId, avatarIcon: matchedIcon, avatarImageUrl },
+    ]);
   }
 
   async createHero(payload: Partial<ArenaActorCardDto> & { name: string; era?: string; visibility?: 'PUBLIC' | 'PRIVATE' }): Promise<HeroCardProfileDto> {
@@ -128,11 +149,21 @@ export class HeroesApiService {
     );
   }
 
-  async listFeed(query?: { tower?: string; heroId?: string; intent?: string; search?: string; limit?: number }): Promise<HeroPostDto[]> {
+  async listFeed(query?: {
+    tower?: string;
+    heroId?: string;
+    intent?: string;
+    eventKind?: HeroFeedEventKind;
+    category?: HeroFeedEventCategory;
+    search?: string;
+    limit?: number;
+  }): Promise<HeroPostDto[]> {
     let params = new HttpParams();
     if (query?.tower) params = params.set('tower', query.tower);
     if (query?.heroId) params = params.set('heroId', query.heroId);
     if (query?.intent) params = params.set('intent', query.intent);
+    if (query?.eventKind) params = params.set('eventKind', query.eventKind);
+    if (query?.category && query.category !== 'all') params = params.set('category', query.category);
     if (query?.search) params = params.set('search', query.search);
     if (query?.limit) params = params.set('limit', String(query.limit));
     return firstValueFrom(this.http.get<HeroPostDto[]>(`${this.base}/social/feed`, { params }));
@@ -150,6 +181,7 @@ export class HeroesApiService {
     vectorTag?: string;
     tags?: string[];
     mediaAssetIds?: string[];
+    mediaAttachments?: HeroMediaAttachmentDto[];
     cardId?: string;
     isPinned?: boolean;
   }): Promise<{ post: HeroPostDto }> {
@@ -157,6 +189,28 @@ export class HeroesApiService {
       this.http.post<{ post: HeroPostDto }>(`${this.base}/social/posts`, payload, {
         headers: this.profile.authHeaders(),
       }),
+    );
+  }
+
+  getHeroPathway(idOrHandle: string): Promise<HeroPathwayEventDto[]> {
+    return firstValueFrom(
+      this.http.get<HeroPathwayEventDto[]>(
+        `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/pathway`,
+      ),
+    );
+  }
+
+  listStudioPrompts(query?: {
+    heroId?: string;
+    featuredOnly?: boolean;
+    search?: string;
+  }): Promise<StudioPromptEntryDto[]> {
+    let params = new HttpParams();
+    if (query?.heroId && query.heroId !== 'all') params = params.set('heroId', query.heroId);
+    if (query?.featuredOnly) params = params.set('featuredOnly', 'true');
+    if (query?.search?.trim()) params = params.set('search', query.search.trim());
+    return firstValueFrom(
+      this.http.get<StudioPromptEntryDto[]>(`${this.base}/studio/prompts`, { params }),
     );
   }
 

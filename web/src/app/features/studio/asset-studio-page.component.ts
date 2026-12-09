@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import type { ShowcaseAssetIntent, ShowcaseAssetSlot } from '@lemon/heroes-sdk';
+import type { ShowcaseAssetIntent, ShowcaseAssetSlot, StudioPromptEntryDto } from '@lemon/heroes-sdk';
 import { CharacterShowcaseService } from '../../core/services/character-showcase.service';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
+import { isAudioMedia } from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
 
 @Component({
@@ -16,9 +17,13 @@ import { ActorAvatarComponent } from '../../shared/components/actor-avatar.compo
 export class AssetStudioPageComponent implements OnInit {
   protected readonly heroesApi = inject(HeroesApiService);
   private readonly showcaseService = inject(CharacterShowcaseService);
+  protected readonly isAudioMedia = isAudioMedia;
 
   readonly uploading = signal<boolean>(false);
+  readonly loadingPrompts = signal<boolean>(false);
   readonly statusMsg = signal<string | null>(null);
+  readonly prompts = signal<StudioPromptEntryDto[]>([]);
+  readonly copiedPromptId = signal<string | null>(null);
 
   selectedHeroId = 'actor-alisa';
   selectedSlot: ShowcaseAssetSlot = 'GALLERY';
@@ -28,35 +33,42 @@ export class AssetStudioPageComponent implements OnInit {
   prompt = '';
   selectedFiles: File[] = [];
 
-  readonly promptLibrary = [
-    {
-      hero: 'Алиса (actor-alisa)',
-      file: 'prompts/image-generation/alisa-cartoon-nano-banana.md',
-      style: 'Stylized Cartoon + Cyber Glasses',
-      preview: '/avatars/alisa.png',
-    },
-    {
-      hero: 'Алиса (actor-alisa)',
-      file: 'prompts/image-generation/alisa-realistic-v3.md',
-      style: 'Realistic Cinematic Portrait v3',
-      preview: '/avatars/alisa-human.jpg',
-    },
-    {
-      hero: 'Анси (actor-ansy)',
-      file: 'prompts/image-generation/ansy-cartoon-nano-banana.md',
-      style: 'Cyber City Cartoon (Light & Dark)',
-      preview: null,
-    },
-  ];
+  promptFilterHeroId = 'all';
+  promptFeaturedOnly = false;
+  promptSearch = '';
 
   ngOnInit(): void {
     void this.heroesApi.loadHeroes();
+    void this.loadPrompts();
+  }
+
+  async loadPrompts(): Promise<void> {
+    this.loadingPrompts.set(true);
+    try {
+      const list = await this.heroesApi.listStudioPrompts({
+        heroId: this.promptFilterHeroId,
+        featuredOnly: this.promptFeaturedOnly,
+        search: this.promptSearch,
+      });
+      this.prompts.set(list);
+    } catch {
+      this.prompts.set([]);
+    } finally {
+      this.loadingPrompts.set(false);
+    }
   }
 
   onFilesPicked(event: Event): void {
     const inputEl = event.target as HTMLInputElement;
-    this.selectedFiles = Array.from(inputEl.files ?? []);
+    const picked = Array.from(inputEl.files ?? []);
+    if (picked.length > 0) {
+      this.selectedFiles = [...this.selectedFiles, ...picked];
+    }
     inputEl.value = '';
+  }
+
+  removePickedFile(index: number): void {
+    this.selectedFiles = this.selectedFiles.filter((_, idx) => idx !== index);
   }
 
   async uploadBatch(): Promise<void> {
@@ -67,20 +79,43 @@ export class AssetStudioPageComponent implements OnInit {
       const payloads = this.selectedFiles.map((file) => ({
         file,
         filename: file.name,
-        mimeType: file.type || 'image/png',
+        mimeType: file.type || undefined,
         slot: this.selectedSlot,
         intent: this.selectedIntent,
         vectorTag: this.vectorTag.trim() || undefined,
-        title: this.title.trim() || file.name,
+        title: this.title.trim() || file.name.replace(/\.[^.]+$/, ''),
         prompt: this.prompt.trim() || undefined,
       }));
       const uploaded = await this.showcaseService.addAssetsBatch(this.selectedHeroId, payloads);
-      this.statusMsg.set(`Загружено ассетов: ${uploaded.length} в витрину ${this.selectedHeroId}.`);
+      this.statusMsg.set(
+        `Загружено ассетов: ${uploaded.length} в витрину ${this.selectedHeroId} (и анонсировано в ленту).`,
+      );
       this.selectedFiles = [];
       this.title = '';
       this.prompt = '';
+      await this.loadPrompts();
     } finally {
       this.uploading.set(false);
     }
+  }
+
+  async copyPrompt(entry: StudioPromptEntryDto): Promise<void> {
+    try {
+      await navigator.clipboard?.writeText(entry.prompt);
+      this.copiedPromptId.set(entry.id);
+      setTimeout(() => {
+        if (this.copiedPromptId() === entry.id) {
+          this.copiedPromptId.set(null);
+        }
+      }, 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  usePromptInUploader(entry: StudioPromptEntryDto): void {
+    this.selectedHeroId = entry.heroId;
+    this.prompt = entry.prompt;
+    this.title = entry.title;
   }
 }

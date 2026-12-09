@@ -3,6 +3,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
   buildHeroAvatarSvgMarkup,
   getRealHeroAvatarVersion,
+  HeroAvatarMediaVariant,
   registerRealHeroAvatar,
   resolveHeroAvatarImageUrl,
   subscribeRealHeroAvatars,
@@ -38,6 +39,7 @@ const SANITIZED_AVATAR_CACHE = new Map<string, SafeHtml>();
           [alt]="avatar || 'avatar'"
           class="w-full h-full object-cover block pointer-events-none"
           loading="lazy"
+          decoding="async"
           (error)="onImageError(imgUrl)"
         />
       } @else {
@@ -56,6 +58,7 @@ export class ActorAvatarComponent {
   @Input() avatar = 'alexey';
   @Input() imageUrl?: string | null;
   @Input() containerClass = 'w-12 h-12 rounded-2xl shadow-xs';
+  @Input() variant: HeroAvatarMediaVariant = 'thumb';
 
   constructor() {
     const unsubscribe = subscribeRealHeroAvatars(() => {
@@ -70,6 +73,7 @@ export class ActorAvatarComponent {
     const candidate = resolveHeroAvatarImageUrl({
       imageUrl: this.imageUrl,
       avatar: this.avatar,
+      variant: this.variant,
     });
     if (!candidate || candidate === this.failedSrc()) {
       return null;

@@ -6,6 +6,7 @@ import {
   ShowcaseAssetIntent,
   ShowcaseAssetSlot,
 } from '../../../core/models/showcase.models';
+import { isAudioMedia, isImageMedia } from '../../../core/utils/hero-ui.utils';
 
 export interface QueuedUploadItem {
   id: string;
@@ -17,6 +18,7 @@ export interface QueuedUploadItem {
   file?: File;
   url?: string;
   isImage: boolean;
+  isAudio: boolean;
 }
 
 @Component({
@@ -115,15 +117,18 @@ export class CharacterAssetUploadModalComponent {
     const cleanUrl = this.urlDraft.trim();
     if (!cleanUrl) return;
     const guessedName = cleanUrl.split('/').pop()?.split('?')[0] || 'linked-media';
+    const isAudio = isAudioMedia({ url: cleanUrl, filename: guessedName });
+    const isImage = !isAudio && isImageMedia({ url: cleanUrl, filename: guessedName });
     const item: QueuedUploadItem = {
       id: `url-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       filename: guessedName,
-      mimeType: 'image/png',
+      mimeType: isAudio ? 'audio/mpeg' : 'image/png',
       sizeLabel: 'URL',
       title: guessedName.replace(/\.[^.]+$/, ''),
       previewUrl: cleanUrl,
       url: cleanUrl,
-      isImage: true,
+      isImage,
+      isAudio,
     };
     this.queuedItems.update((list) => [...list, item]);
     this.urlDraft = '';
@@ -157,15 +162,18 @@ export class CharacterAssetUploadModalComponent {
     if (this.urlDraft.trim()) {
       const cleanUrl = this.urlDraft.trim();
       const guessedName = cleanUrl.split('/').pop()?.split('?')[0] || 'linked-media';
+      const isAudio = isAudioMedia({ url: cleanUrl, filename: guessedName });
+      const isImage = !isAudio && isImageMedia({ url: cleanUrl, filename: guessedName });
       items.push({
         id: `url-inline-${Date.now()}`,
         filename: guessedName,
-        mimeType: 'image/png',
+        mimeType: isAudio ? 'audio/mpeg' : 'image/png',
         sizeLabel: 'URL',
         title: guessedName.replace(/\.[^.]+$/, ''),
         previewUrl: cleanUrl,
         url: cleanUrl,
-        isImage: true,
+        isImage,
+        isAudio,
       });
     }
 
@@ -197,17 +205,19 @@ export class CharacterAssetUploadModalComponent {
   }
 
   private createQueueItemFromFile(file: File): QueuedUploadItem {
-    const isImage = (file.type || 'image/').startsWith('image/');
-    const previewUrl = isImage ? URL.createObjectURL(file) : '';
+    const isAudio = isAudioMedia({ mimeType: file.type, filename: file.name });
+    const isImage = !isAudio && isImageMedia({ mimeType: file.type, filename: file.name });
+    const previewUrl = isImage || isAudio ? URL.createObjectURL(file) : '';
     return {
       id: `file-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       filename: file.name,
-      mimeType: file.type || 'image/png',
+      mimeType: file.type || (isAudio ? 'audio/mpeg' : 'image/png'),
       sizeLabel: this.formatBytes(file.size),
       title: file.name.replace(/\.[^.]+$/, ''),
       previewUrl,
       file,
       isImage,
+      isAudio,
     };
   }
 

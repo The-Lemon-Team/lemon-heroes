@@ -62,8 +62,8 @@
         <article class="rounded-2xl overflow-hidden bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col justify-between">
           <div>
             <div class="h-44 bg-surface-container-low relative flex items-center justify-center overflow-hidden">
-              @if (card.artworkUrl) {
-                <img [src]="card.artworkUrl" [alt]="card.title" class="w-full h-full object-cover" loading="lazy" />
+              @if (card.thumbnailUrl || card.artworkUrl) {
+                <img [src]="card.thumbnailUrl || card.artworkUrl" [alt]="card.title" class="w-full h-full object-cover" loading="lazy" decoding="async" />
               } @else {
                 <app-actor-avatar
                   [avatar]="card.heroAvatarIcon || 'alisa'"
