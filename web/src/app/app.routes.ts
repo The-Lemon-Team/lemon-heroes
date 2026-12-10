@@ -16,6 +16,14 @@ export const routes: Routes = [
     title: 'Каталог Героев | Lemon Heroes',
   },
   {
+    path: 'heroes/:actorId/edit',
+    loadComponent: () =>
+      import('./features/heroes/edit/hero-edit-page.component').then(
+        (m) => m.HeroEditPageComponent,
+      ),
+    title: 'Редактирование Персонажа | Lemon Heroes',
+  },
+  {
     path: 'heroes/:actorId',
     loadComponent: () =>
       import('./features/heroes/showcase/character-showcase-page.component').then(

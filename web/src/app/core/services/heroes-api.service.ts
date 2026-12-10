@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   ACTORS_SEED,
   ArenaActorCardDto,
+  ArenaTower,
   CollectibleHeroCardDto,
   HeroCardProfileDto,
   HeroFeedEventCategory,
@@ -86,14 +87,42 @@ export class HeroesApiService {
     return created;
   }
 
+  getHero(idOrHandle: string): Promise<HeroCardProfileDto> {
+    return firstValueFrom(
+      this.http.get<HeroCardProfileDto>(`${this.base}/heroes/${encodeURIComponent(idOrHandle)}`),
+    );
+  }
+
+  async updateHero(
+    idOrHandle: string,
+    payload: Partial<Omit<HeroCardProfileDto, 'tower' | 'engineeringRole' | 'everydayRole'>> & {
+      tower?: ArenaTower | null;
+      engineeringRole?: string | null;
+      everydayRole?: string | null;
+    },
+  ): Promise<HeroCardProfileDto> {
+    const updated = await firstValueFrom(
+      this.http.patch<HeroCardProfileDto>(
+        `${this.base}/heroes/${encodeURIComponent(idOrHandle)}`,
+        payload,
+        { headers: this.profile.authHeaders() },
+      ),
+    );
+    this.heroes.update((list) =>
+      list.map((h) => (h.id === updated.id ? { ...h, ...updated } : h)),
+    );
+    return updated;
+  }
+
   async uploadMediaFile(
     file: File,
-    opts?: { filename?: string; folderPath?: string; caption?: string; visibility?: 'PUBLIC' | 'PRIVATE'; tags?: string[] },
+    opts?: { filename?: string; folderPath?: string; caption?: string; prompt?: string; visibility?: 'PUBLIC' | 'PRIVATE'; tags?: string[] },
   ): Promise<{ uploadedToHub: boolean; attachment: HeroMediaAttachmentDto }> {
     const form = new FormData();
     form.append('file', file, opts?.filename || file.name);
     if (opts?.folderPath) form.append('folderPath', opts.folderPath);
     if (opts?.caption) form.append('caption', opts.caption);
+    if (opts?.prompt) form.append('prompt', opts.prompt);
     if (opts?.visibility) form.append('visibility', opts.visibility);
     if (opts?.tags?.length) form.append('tags', opts.tags.join(','));
 

@@ -113,12 +113,21 @@
             {{ profile.activeHeroId() === hero.id ? '✓ Активный герой' : 'Выбрать для постов' }}
           </button>
 
-          <a
-            [routerLink]="['/heroes', hero.handle]"
-            class="px-3 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-label-ui font-bold no-underline"
-          >
-            Профиль &amp; Ассеты →
-          </a>
+          <div class="flex items-center gap-1.5">
+            <a
+              [routerLink]="['/heroes', hero.handle, 'edit']"
+              class="p-1.5 rounded-lg bg-surface-container-low hover:bg-primary/15 text-on-surface-variant hover:text-primary no-underline inline-flex items-center justify-center transition-colors"
+              title="Настройки персонажа"
+            >
+              <span class="material-symbols-rounded text-sm leading-none">tune</span>
+            </a>
+            <a
+              [routerLink]="['/heroes', hero.handle]"
+              class="px-3 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-label-ui font-bold no-underline"
+            >
+              Профиль &amp; Ассеты →
+            </a>
+          </div>
         </footer>
       </article>
     }

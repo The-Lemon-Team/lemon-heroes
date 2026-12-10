@@ -1,0 +1,116 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  ALL_HERO_AVATAR_SVGS,
+  type ArenaAccentColor,
+  type ArenaActorCategory,
+  type ArenaTower,
+  type HeroCardProfileDto,
+} from '@lemon/heroes-sdk';
+import { HeroesApiService } from '../../../core/services/heroes-api.service';
+import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
+import {
+  createEmptyHeroEditDraft,
+  editDraftToUpdatePayload,
+  type HeroEditDraft,
+  heroProfileToEditDraft,
+} from './hero-edit.models';
+import { HeroEditTraitsSectionComponent } from './hero-edit-traits-section.component';
+
+@Component({
+  selector: 'app-hero-edit-page',
+  standalone: true,
+  imports: [FormsModule, RouterLink, ActorAvatarComponent, HeroEditTraitsSectionComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './hero-edit-page.component.html',
+})
+export class HeroEditPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly heroesApi = inject(HeroesApiService);
+
+  readonly actorId = signal<string>('');
+  readonly hero = signal<HeroCardProfileDto | null>(null);
+  readonly loading = signal<boolean>(true);
+  readonly saving = signal<boolean>(false);
+  readonly errorMsg = signal<string | null>(null);
+  readonly savedBanner = signal<string | null>(null);
+
+  draft: HeroEditDraft = createEmptyHeroEditDraft();
+
+  readonly categories: ArenaActorCategory[] = ['HUMAN', 'MYTHIC', 'CYBER', 'SAGE'];
+  readonly towers: Array<{ id: '' | ArenaTower; label: string }> = [
+    { id: '', label: 'Без башни (GENESIS)' },
+    { id: 'FIRE', label: 'FIRE · Башня Огня' },
+    { id: 'AIR', label: 'AIR · Башня Воздуха' },
+    { id: 'EARTH', label: 'EARTH · Башня Земли' },
+    { id: 'WATER', label: 'WATER · Башня Воды' },
+  ];
+  readonly accentColors: ArenaAccentColor[] = ['violet', 'amber', 'emerald', 'indigo', 'rose', 'cyan'];
+  readonly avatarKeys = Object.keys(ALL_HERO_AVATAR_SVGS).sort();
+
+  ngOnInit(): void {
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const id = params.get('actorId') || '';
+        this.actorId.set(id);
+        this.savedBanner.set(null);
+        void this.loadHero(id);
+      });
+  }
+
+  async loadHero(idOrHandle: string): Promise<void> {
+    if (!idOrHandle) return;
+    this.loading.set(true);
+    this.errorMsg.set(null);
+    try {
+      const loaded = await this.heroesApi.getHero(idOrHandle);
+      this.hero.set(loaded);
+      this.draft = heroProfileToEditDraft(loaded);
+    } catch (err) {
+      this.hero.set(null);
+      this.errorMsg.set(err instanceof Error ? err.message : 'Не удалось загрузить профиль героя.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  resetDraft(): void {
+    const current = this.hero();
+    if (!current) return;
+    this.draft = heroProfileToEditDraft(current);
+    this.errorMsg.set(null);
+    this.savedBanner.set(null);
+  }
+
+  async saveChanges(): Promise<void> {
+    const current = this.hero();
+    if (!current || this.saving()) return;
+    if (!this.draft.name.trim()) {
+      this.errorMsg.set('Имя персонажа не может быть пустым.');
+      return;
+    }
+
+    this.saving.set(true);
+    this.errorMsg.set(null);
+    this.savedBanner.set(null);
+    try {
+      const updated = await this.heroesApi.updateHero(
+        current.id,
+        editDraftToUpdatePayload(this.draft),
+      );
+      this.hero.set(updated);
+      this.draft = heroProfileToEditDraft(updated);
+      this.savedBanner.set('Настройки персонажа сохранены.');
+    } catch (err: any) {
+      this.errorMsg.set(
+        err?.error?.message || err?.message || 'Ошибка при сохранении настроек персонажа.',
+      );
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

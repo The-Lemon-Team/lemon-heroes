@@ -46,11 +46,14 @@ export class HeroCreateModalComponent {
   era = '';
 
   constructor() {
-    effect(() => {
-      if (!this.isOpen()) {
-        this.resetForm();
-      }
-    });
+    effect(
+      () => {
+        if (!this.isOpen()) {
+          this.resetForm();
+        }
+      },
+      { allowSignalWrites: true },
+    );
   }
 
   onDismiss(): void {

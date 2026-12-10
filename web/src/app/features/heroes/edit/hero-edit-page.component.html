@@ -1,0 +1,223 @@
+<div class="flex flex-col gap-space-lg">
+  <nav class="flex items-center justify-between gap-space-md flex-wrap">
+    <div class="flex items-center gap-2 text-xs font-label-ui">
+      <a routerLink="/heroes" class="text-on-surface-variant hover:text-primary inline-flex items-center gap-1 font-semibold no-underline">
+        <span class="material-symbols-rounded text-base">arrow_back</span>
+        <span>Каталог Героев</span>
+      </a>
+      <span class="text-outline-variant">/</span>
+      <a [routerLink]="['/heroes', actorId()]" class="text-on-surface-variant hover:text-primary font-semibold no-underline">
+        {{ hero()?.name || actorId() }}
+      </a>
+      <span class="text-outline-variant">/</span>
+      <span class="text-primary font-bold">Настройки персонажа</span>
+    </div>
+
+    <a
+      [routerLink]="['/heroes', actorId()]"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold no-underline"
+    >
+      <span class="material-symbols-rounded text-base text-primary">visibility</span>
+      <span>Вернуться в витрину</span>
+    </a>
+  </nav>
+
+  @if (loading()) {
+    <div class="rounded-2xl p-8 bg-surface-container-lowest border border-outline-variant/30 text-center text-xs text-on-surface-variant">
+      Загрузка настроек персонажа...
+    </div>
+  } @else if (!hero()) {
+    <div class="rounded-2xl p-6 bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300">
+      {{ errorMsg() || 'Персонаж не найден.' }}
+    </div>
+  } @else {
+    @if (hero(); as current) {
+      <header class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex items-center justify-between gap-4 flex-wrap">
+        <div class="flex items-center gap-3 min-w-0">
+          <app-actor-avatar
+            [avatar]="draft.avatarIcon || current.avatarIcon"
+            [imageUrl]="current.avatarImageUrl"
+            containerClass="w-16 h-16 rounded-2xl ring-2 ring-primary/25 shrink-0"
+          />
+          <div class="min-w-0">
+            <h1 class="font-headline-sm text-lg font-bold text-on-surface truncate">
+              {{ draft.name || current.name }} · Редактирование
+            </h1>
+            <p class="font-label-code-sm text-xs text-on-surface-variant truncate">
+              {{ current.id }} · &#64;{{ current.handle }}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="resetDraft()"
+            [disabled]="saving()"
+            class="px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold cursor-pointer disabled:opacity-50"
+          >
+            Сбросить
+          </button>
+          <button
+            type="button"
+            (click)="saveChanges()"
+            [disabled]="saving()"
+            data-testid="hero-edit-save-top"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+          >
+            <span class="material-symbols-rounded text-base">save</span>
+            <span>{{ saving() ? 'Сохранение...' : 'Сохранить настройки' }}</span>
+          </button>
+        </div>
+      </header>
+
+      @if (savedBanner(); as msg) {
+        <div data-testid="hero-edit-saved-banner" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs font-label-ui font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+          <span class="material-symbols-rounded text-base">check_circle</span>
+          <span>{{ msg }}</span>
+        </div>
+      }
+      @if (errorMsg(); as err) {
+        <div class="px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs font-label-ui font-bold text-rose-700 dark:text-rose-300">
+          {{ err }}
+        </div>
+      }
+
+      <form (ngSubmit)="saveChanges()" class="flex flex-col gap-space-lg">
+        <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+          <h2 class="font-headline-sm text-base font-bold text-on-surface flex items-center gap-2">
+            <span class="material-symbols-rounded text-primary text-lg">badge</span>
+            <span>Основные данные и принадлежность</span>
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Имя персонажа *</span>
+              <input type="text" [(ngModel)]="draft.name" name="editName" required class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface font-semibold" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Заголовок / краткое описание (title)</span>
+              <input type="text" [(ngModel)]="draft.title" name="editTitle" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Ранг (rankLabel)</span>
+              <input type="text" [(ngModel)]="draft.rankLabel" name="editRank" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Подпись категории (categoryLabel)</span>
+              <input type="text" [(ngModel)]="draft.categoryLabel" name="editCategoryLabel" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Тип (category)</span>
+              <select [(ngModel)]="draft.category" name="editCategory" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+                @for (cat of categories; track cat) {
+                  <option [value]="cat">{{ cat }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Башня (tower)</span>
+              <select [(ngModel)]="draft.tower" name="editTower" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+                @for (t of towers; track t.id) {
+                  <option [value]="t.id">{{ t.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Эпоха (era)</span>
+              <input type="text" [(ngModel)]="draft.era" name="editEra" placeholder="напр. cyberpunk, cyber-nature" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Акцентный цвет</span>
+              <select [(ngModel)]="draft.accentColor" name="editAccentColor" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+                @for (c of accentColors; track c) {
+                  <option [value]="c">{{ c }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">SVG-иконка (fallback)</span>
+              <select [(ngModel)]="draft.avatarIcon" name="editAvatarIcon" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+                @for (icon of avatarKeys; track icon) {
+                  <option [value]="icon">{{ icon }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Видимость</span>
+              <select [(ngModel)]="draft.visibility" name="editVisibility" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+                <option value="PUBLIC">PUBLIC</option>
+                <option value="PRIVATE">PRIVATE</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="inline-flex items-center gap-2 text-xs text-on-surface cursor-pointer pt-1">
+            <input type="checkbox" [(ngModel)]="draft.isLead" name="editIsLead" />
+            <span>Лидер поля (isLead)</span>
+          </label>
+        </section>
+
+        <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+          <h2 class="font-headline-sm text-base font-bold text-on-surface flex items-center gap-2">
+            <span class="material-symbols-rounded text-primary text-lg">auto_stories</span>
+            <span>Описание, Философия и Роли</span>
+          </h2>
+
+          <div class="grid grid-cols-1 gap-3 text-xs">
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Цитата (quote)</span>
+              <textarea rows="2" [(ngModel)]="draft.quote" name="editQuote" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"></textarea>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Описание и философия (paradoxPhilosophy)</span>
+              <textarea rows="3" [(ngModel)]="draft.paradoxPhilosophy" name="editPhilosophy" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"></textarea>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Главная цель / желание (favoriteDesire)</span>
+              <input type="text" [(ngModel)]="draft.favoriteDesire" name="editDesire" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+            </label>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1">
+                <span class="font-semibold text-on-surface-variant">Инженерная роль (engineeringRole)</span>
+                <input type="text" [(ngModel)]="draft.engineeringRole" name="editEngRole" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-semibold text-on-surface-variant">Роль в мире (everydayRole)</span>
+                <input type="text" [(ngModel)]="draft.everydayRole" name="editEverydayRole" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+              </label>
+            </div>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Интересы / теги (через запятую)</span>
+              <input type="text" [(ngModel)]="draft.affinitiesText" name="editAffinities" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Условия работы (по одному на строке)</span>
+              <textarea rows="3" [(ngModel)]="draft.workConditionsText" name="editWorkConditions" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <app-hero-edit-traits-section [draft]="draft" />
+
+        <footer class="flex items-center justify-end gap-2 pb-4">
+          <a
+            [routerLink]="['/heroes', actorId()]"
+            class="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold no-underline"
+          >
+            Отмена
+          </a>
+          <button
+            type="submit"
+            [disabled]="saving()"
+            data-testid="hero-edit-save-bottom"
+            class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+          >
+            <span class="material-symbols-rounded text-base">save</span>
+            <span>{{ saving() ? 'Сохранение...' : 'Сохранить настройки' }}</span>
+          </button>
+        </footer>
+      </form>
+    }
+  }
+</div>
