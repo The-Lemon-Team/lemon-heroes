@@ -4,6 +4,7 @@ import { HeroesService } from '../src/heroes/heroes.service';
 import { CardsService } from '../src/cards/cards.service';
 import { SocialService } from '../src/social/social.service';
 import { ShowcaseService } from '../src/showcase/showcase.service';
+import { TowersService } from '../src/towers/towers.service';
 
 function createOfflineDb() {
   return {
@@ -185,4 +186,53 @@ test('ShowcaseService stores assets, updates slots, and sets avatars', async () 
   const showcase = await showcaseService.getShowcase('actor-alisa');
   assert.equal(showcase.actor.avatarImageUrl, 'https://example.com/banner.png');
   assert.ok(showcase.cards.length >= 2);
+
+  // Edit title, description (caption), and prompt
+  const edited = await showcaseService.updateAsset('actor-alisa', asset.id, {
+    title: 'Обновлённый баннер',
+    caption: 'Новое описание для витрины',
+    prompt: 'Arcane wet clouds at twilight',
+  });
+  assert.equal(edited.title, 'Обновлённый баннер');
+  assert.equal(edited.caption, 'Новое описание для витрины');
+  assert.equal(edited.prompt, 'Arcane wet clouds at twilight');
+
+  // Deleting an asset that is currently set as avatar clears avatarImageUrl
+  const delRes = await showcaseService.deleteAsset('actor-alisa', asset.id);
+  assert.equal(delRes.deleted, true);
+  assert.equal(delRes.avatarCleared, true);
+  assert.equal(delRes.nextAvatarImageUrl, null);
+  const heroAfterDelete = await heroesService.findOne('actor-alisa');
+  assert.equal(heroAfterDelete.avatarImageUrl, null);
+});
+
+test('TowersService, CardsService handle resolution, and HeroesService full update work offline', async () => {
+  const db = createOfflineDb();
+  const heroesService = new HeroesService(db);
+  const mediaSeasons = createMockMediaSeasons();
+  const cardsService = new CardsService(db, heroesService, mediaSeasons);
+  const towersService = new TowersService(db, heroesService);
+
+  const towers = await towersService.listTowers();
+  assert.ok(towers.length >= 5);
+  const earth = await towersService.getTower('earth');
+  assert.equal(earth.tower.element, 'EARTH');
+  const alisaAchievements = await towersService.listAchievements({ heroId: 'alisa_quantum' });
+  assert.ok(alisaAchievements.length >= 1);
+
+  const alisaCardsByHandle = await cardsService.listCards({ heroId: 'alisa_quantum' });
+  assert.ok(alisaCardsByHandle.length >= 2);
+  const ansyCards = await cardsService.listCards({ heroId: 'ansy_biz' });
+  assert.equal(ansyCards[0]?.heroAvatarIcon, 'ansy');
+
+  const updatedHero = await heroesService.updateHero('actor-baron', {
+    name: 'Барон Обновлённый',
+    paradoxPhilosophy: 'Новая философия вкуса',
+    voicePitch: 0.85,
+    voiceRate: 1.1,
+  });
+  assert.equal(updatedHero.name, 'Барон Обновлённый');
+  assert.equal(updatedHero.paradoxPhilosophy, 'Новая философия вкуса');
+  assert.equal(updatedHero.voicePitch, 0.85);
+  assert.equal(updatedHero.voiceRate, 1.1);
 });

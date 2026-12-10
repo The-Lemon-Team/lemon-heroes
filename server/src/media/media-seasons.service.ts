@@ -33,6 +33,7 @@ export interface MediaBufferUploadInputDto {
   mimeType?: string;
   buffer: Buffer;
   caption?: string;
+  prompt?: string;
   visibility?: 'PUBLIC' | 'PRIVATE';
   folderPath?: string;
   tags?: string[];
@@ -279,6 +280,7 @@ export class MediaSeasonsService implements OnModuleDestroy {
       folderPath: input.folderPath || 'universe/characters',
       visibility,
       title: input.caption || input.filename,
+      ...(input.prompt ? { prompt: input.prompt } : {}),
       tags: ['lemon-heroes', ...(input.tags || [])],
     };
 
@@ -384,6 +386,20 @@ export class MediaSeasonsService implements OnModuleDestroy {
       return normalize(byTag?.items);
     } catch {
       return [];
+    }
+  }
+
+  async updateMediaHubMetadata(
+    mediaAssetId: string,
+    patch: { title?: string; description?: string; tags?: string[] },
+  ): Promise<void> {
+    const cleanId = mediaAssetId.trim();
+    if (!cleanId) return;
+    try {
+      await this.ensureMediaHubAuth();
+      await this.mediaAxon.apiClient.updateMetadata(cleanId, patch);
+    } catch {
+      // Best-effort sync to Media Hub
     }
   }
 

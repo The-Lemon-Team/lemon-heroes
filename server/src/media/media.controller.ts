@@ -89,6 +89,7 @@ export class MediaController {
       filename: file.originalname || 'upload.png',
       mimeType: file.mimetype || 'application/octet-stream',
       caption: body?.caption?.trim() || undefined,
+      prompt: body?.prompt?.trim() || undefined,
       visibility: body?.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
       folderPath: body?.folderPath?.trim() || 'universe/characters',
       tags,

@@ -62,6 +62,7 @@ export interface HeroShowcaseExtendedResponseDto extends CharacterShowcaseRespon
 @Injectable()
 export class ShowcaseService {
   private readonly memoryAssets = new Map<string, CharacterShowcaseAssetDto[]>();
+  private readonly deletedHubAssets = new Map<string, Set<string>>();
 
   constructor(
     private readonly db: DatabaseService,
@@ -146,37 +147,11 @@ export class ShowcaseService {
       dbAssets.map((a) => a.mediaAssetId).filter((id): id is string => Boolean(id)),
     );
 
+    const deletedIds = this.deletedHubAssets.get(hero.id);
     const mergedAssets: CharacterShowcaseAssetDto[] = [...dbAssets];
     for (const hubAsset of hubAssets) {
-      if (knownMediaIds.has(hubAsset.id)) continue;
-      const slotTag = hubAsset.tags.find((t) => t.startsWith('slot:'))?.slice(5);
-      const intentTag = hubAsset.tags.find((t) => t.startsWith('intent:'))?.slice(7);
-      const vectorFromTag = hubAsset.tags.find((t) => t.startsWith('vector:'))?.slice(7) ?? null;
-
-      mergedAssets.push({
-        id: `hub-${hubAsset.id}`,
-        actorId: hero.id,
-        mediaAssetId: hubAsset.id,
-        slot: this.normalizeSlot(slotTag),
-        intent: this.normalizeIntent(intentTag),
-        vectorTag: vectorFromTag,
-        title: hubAsset.title ?? hubAsset.filename,
-        caption: hubAsset.description ?? hubAsset.userPrompt ?? null,
-        url: hubAsset.url,
-        thumbnailUrl: hubAsset.thumbnailUrl || hubAsset.url,
-        filename: hubAsset.filename,
-        mimeType: hubAsset.mimeType,
-        sourceAssetId: hubAsset.sourceAssetId ?? null,
-        style: hubAsset.style ?? null,
-        prompt: hubAsset.prompt ?? null,
-        tags: hubAsset.tags || [],
-        visibility: hubAsset.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
-        isFeatured: Boolean(hubAsset.isFavorite),
-        sortOrder: 100,
-        usageCount: hubAsset.usageCount ?? 0,
-        source: 'MEDIA_HUB',
-        createdAt: hubAsset.createdAt,
-      });
+      if (knownMediaIds.has(hubAsset.id) || deletedIds?.has(hubAsset.id)) continue;
+      mergedAssets.push(this.mapHubAssetToShowcase(hero.id, hubAsset));
     }
 
     const views: CharacterViewNoteDto[] = posts.map((p) => ({
@@ -552,6 +527,7 @@ export class ShowcaseService {
         intent: item.intent ?? dto.defaultIntent,
         vectorTag: item.vectorTag ?? dto.defaultVectorTag,
         caption: item.caption ?? dto.defaultCaption,
+        prompt: item.prompt ?? dto.defaultPrompt,
         visibility: item.visibility ?? dto.defaultVisibility,
         isFeatured: item.isFeatured ?? dto.defaultIsFeatured,
         sortOrder: item.sortOrder ?? i,
@@ -577,6 +553,53 @@ export class ShowcaseService {
     return { uploadedCount: assets.length, assets };
   }
 
+  private isAssetMatchingAvatar(
+    avatarUrl: string | null | undefined,
+    asset: Pick<CharacterShowcaseAssetDto, 'url' | 'thumbnailUrl' | 'mediaAssetId'> | null | undefined,
+  ): boolean {
+    const current = avatarUrl?.trim();
+    if (!current || !asset) return false;
+    if (current === asset.url?.trim() || (asset.thumbnailUrl && current === asset.thumbnailUrl.trim())) {
+      return true;
+    }
+    const mediaId = asset.mediaAssetId?.trim();
+    return Boolean(mediaId && current.includes(`/api/media/${mediaId}/`));
+  }
+
+  private mapHubAssetToShowcase(
+    heroId: string,
+    hubAsset: Awaited<ReturnType<MediaSeasonsService['queryHeroMediaHubAssets']>>[number],
+  ): CharacterShowcaseAssetDto {
+    const slotTag = hubAsset.tags.find((t) => t.startsWith('slot:'))?.slice(5);
+    const intentTag = hubAsset.tags.find((t) => t.startsWith('intent:'))?.slice(7);
+    const vectorFromTag = hubAsset.tags.find((t) => t.startsWith('vector:'))?.slice(7) ?? null;
+
+    return {
+      id: `hub-${hubAsset.id}`,
+      actorId: heroId,
+      mediaAssetId: hubAsset.id,
+      slot: this.normalizeSlot(slotTag),
+      intent: this.normalizeIntent(intentTag),
+      vectorTag: vectorFromTag,
+      title: hubAsset.title ?? hubAsset.filename,
+      caption: hubAsset.description ?? hubAsset.userPrompt ?? null,
+      url: hubAsset.url,
+      thumbnailUrl: hubAsset.thumbnailUrl || hubAsset.url,
+      filename: hubAsset.filename,
+      mimeType: hubAsset.mimeType,
+      sourceAssetId: hubAsset.sourceAssetId ?? null,
+      style: hubAsset.style ?? null,
+      prompt: hubAsset.prompt ?? null,
+      tags: hubAsset.tags || [],
+      visibility: hubAsset.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
+      isFeatured: Boolean(hubAsset.isFavorite),
+      sortOrder: 100,
+      usageCount: hubAsset.usageCount ?? 0,
+      source: 'MEDIA_HUB',
+      createdAt: hubAsset.createdAt,
+    };
+  }
+
   async updateAsset(
     idOrHandle: string,
     assetRecordId: string,
@@ -587,7 +610,23 @@ export class ShowcaseService {
     this.heroesService.assertCanMutateHero(hero, caller);
 
     const list = await this.listStoredAssets(hero.id);
-    const current = list.find((a) => a.id === assetRecordId);
+    let current = list.find((a) => a.id === assetRecordId);
+    let promotedFromHub = false;
+
+    if (!current && assetRecordId.startsWith('hub-')) {
+      const mediaId = assetRecordId.slice('hub-'.length);
+      const hubAssets = await this.mediaSeasons.queryHeroMediaHubAssets(hero.id, { limit: 50 }).catch(() => []);
+      const hubMatch = hubAssets.find((a) => a.id === mediaId);
+      if (hubMatch) {
+        current = {
+          ...this.mapHubAssetToShowcase(hero.id, hubMatch),
+          id: `showcase-${crypto.randomUUID().slice(0, 12)}`,
+          source: 'SHOWCASE_DB',
+        };
+        promotedFromHub = true;
+      }
+    }
+
     if (!current) {
       throw new NotFoundException(`Ассет витрины '${assetRecordId}' для героя '${hero.id}' не найден.`);
     }
@@ -616,44 +655,97 @@ export class ShowcaseService {
       vectorTag: nextVectorTag,
       title: dto.title !== undefined ? dto.title : current.title,
       caption: dto.caption !== undefined ? dto.caption : current.caption,
+      prompt: dto.prompt !== undefined ? dto.prompt : current.prompt,
       isFeatured: dto.isFeatured !== undefined ? Boolean(dto.isFeatured) : current.isFeatured,
       sortOrder: dto.sortOrder !== undefined ? Number(dto.sortOrder) : current.sortOrder,
       tags: nextTags,
     };
 
     try {
-      await this.db.query(
-        `
-          UPDATE hero_showcase_assets
-          SET slot = $3,
-              intent = $4,
-              vector_tag = $5,
-              title = $6,
-              caption = $7,
-              is_featured = $8,
-              sort_order = $9,
-              tags = $10
-          WHERE id = $1 AND hero_id = $2
-        `,
-        [
-          updated.id,
-          hero.id,
-          updated.slot,
-          updated.intent,
-          updated.vectorTag,
-          updated.title,
-          updated.caption,
-          updated.isFeatured,
-          updated.sortOrder,
-          updated.tags,
-        ],
-      );
+      if (promotedFromHub) {
+        await this.db.ensureSchema();
+        await this.db.query(
+          `
+            INSERT INTO hero_showcase_assets (
+              id, hero_id, media_asset_id, slot, intent, vector_tag,
+              title, caption, url, thumbnail_url, filename, mime_type,
+              source_asset_id, style, prompt, tags, visibility, is_featured, sort_order
+            ) VALUES (
+              $1, $2, $3, $4, $5, $6,
+              $7, $8, $9, $10, $11, $12,
+              $13, $14, $15, $16, $17, $18, $19
+            )
+          `,
+          [
+            updated.id,
+            hero.id,
+            updated.mediaAssetId,
+            updated.slot,
+            updated.intent,
+            updated.vectorTag,
+            updated.title,
+            updated.caption,
+            updated.url,
+            updated.thumbnailUrl,
+            updated.filename,
+            updated.mimeType,
+            updated.sourceAssetId,
+            updated.style,
+            updated.prompt,
+            updated.tags,
+            updated.visibility,
+            updated.isFeatured,
+            updated.sortOrder,
+          ],
+        );
+      } else {
+        await this.db.query(
+          `
+            UPDATE hero_showcase_assets
+            SET slot = $3,
+                intent = $4,
+                vector_tag = $5,
+                title = $6,
+                caption = $7,
+                is_featured = $8,
+                sort_order = $9,
+                tags = $10,
+                prompt = $11
+            WHERE id = $1 AND hero_id = $2
+          `,
+          [
+            updated.id,
+            hero.id,
+            updated.slot,
+            updated.intent,
+            updated.vectorTag,
+            updated.title,
+            updated.caption,
+            updated.isFeatured,
+            updated.sortOrder,
+            updated.tags,
+            updated.prompt,
+          ],
+        );
+      }
     } catch {
       const mem = this.memoryAssets.get(hero.id) ?? [];
-      this.memoryAssets.set(
-        hero.id,
-        mem.map((item) => (item.id === updated.id ? updated : item)),
-      );
+      if (promotedFromHub) {
+        this.memoryAssets.set(hero.id, [updated, ...mem]);
+      } else {
+        this.memoryAssets.set(
+          hero.id,
+          mem.map((item) => (item.id === updated.id ? updated : item)),
+        );
+      }
+    }
+
+    if (updated.mediaAssetId) {
+      void this.mediaSeasons.updateMediaHubMetadata(updated.mediaAssetId, {
+        ...(dto.title !== undefined ? { title: updated.title ?? '' } : {}),
+        ...(dto.caption !== undefined ? { description: updated.caption ?? '' } : {}),
+        tags: updated.tags,
+      });
     }
 
     return updated;
@@ -663,27 +755,76 @@ export class ShowcaseService {
     idOrHandle: string,
     assetRecordId: string,
     caller?: HeroCallerContext,
-  ): Promise<{ deleted: boolean; id: string }> {
+  ): Promise<{
+    deleted: boolean;
+    id: string;
+    avatarCleared: boolean;
+    nextAvatarImageUrl: string | null;
+  }> {
     const hero = await this.heroesService.findOne(idOrHandle);
     this.heroesService.assertCanMutateHero(hero, caller);
 
-    try {
-      const res = await this.db.query(
-        `DELETE FROM hero_showcase_assets WHERE id = $1 AND hero_id = $2 RETURNING id`,
-        [assetRecordId, hero.id],
-      );
-      if (res.rows.length === 0) {
-        throw new NotFoundException(`Ассет витрины '${assetRecordId}' не найден.`);
+    const stored = await this.listStoredAssets(hero.id);
+    let targetAsset = stored.find((a) => a.id === assetRecordId);
+
+    if (assetRecordId.startsWith('hub-')) {
+      const mediaId = assetRecordId.slice('hub-'.length);
+      if (!targetAsset) {
+        const hubAssets = await this.mediaSeasons.queryHeroMediaHubAssets(hero.id, { limit: 50 }).catch(() => []);
+        const hubMatch = hubAssets.find((a) => a.id === mediaId);
+        if (!hubMatch) {
+          throw new NotFoundException(`Ассет витрины '${assetRecordId}' не найден.`);
+        }
+        targetAsset = this.mapHubAssetToShowcase(hero.id, hubMatch);
       }
-    } catch (err) {
-      if (err instanceof NotFoundException) throw err;
-      const mem = this.memoryAssets.get(hero.id) ?? [];
-      this.memoryAssets.set(
-        hero.id,
-        mem.filter((item) => item.id !== assetRecordId),
-      );
+      const hidden = this.deletedHubAssets.get(hero.id) ?? new Set<string>();
+      hidden.add(mediaId);
+      this.deletedHubAssets.set(hero.id, hidden);
+    } else {
+      let deletedInDb = false;
+      try {
+        const res = await this.db.query(
+          `DELETE FROM hero_showcase_assets WHERE id = $1 AND hero_id = $2 RETURNING id`,
+          [assetRecordId, hero.id],
+        );
+        if (res.rows.length === 0) {
+          throw new NotFoundException(`Ассет витрины '${assetRecordId}' не найден.`);
+        }
+        deletedInDb = true;
+      } catch (err) {
+        if (err instanceof NotFoundException) throw err;
+      }
+
+      if (!deletedInDb) {
+        const mem = this.memoryAssets.get(hero.id) ?? [];
+        const existsInMem = mem.some((item) => item.id === assetRecordId);
+        if (!existsInMem) {
+          throw new NotFoundException(`Ассет витрины '${assetRecordId}' не найден.`);
+        }
+        this.memoryAssets.set(
+          hero.id,
+          mem.filter((item) => item.id !== assetRecordId),
+        );
+      }
+
+      if (targetAsset?.mediaAssetId) {
+        const hidden = this.deletedHubAssets.get(hero.id) ?? new Set<string>();
+        hidden.add(targetAsset.mediaAssetId);
+        this.deletedHubAssets.set(hero.id, hidden);
+      }
     }
-    return { deleted: true, id: assetRecordId };
+
+    const avatarCleared = this.isAssetMatchingAvatar(hero.avatarImageUrl, targetAsset);
+    if (avatarCleared) {
+      await this.heroesService.setAvatarImageUrl(hero.id, null);
+    }
+
+    return {
+      deleted: true,
+      id: assetRecordId,
+      avatarCleared,
+      nextAvatarImageUrl: avatarCleared ? null : (hero.avatarImageUrl ?? null),
+    };
   }
 
   async createViewNote(

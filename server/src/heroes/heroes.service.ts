@@ -489,6 +489,14 @@ export class HeroesService implements OnModuleInit {
         analytical: Number(dto.traits?.analytical ?? existing.traits.analytical),
         rebelVersus: Number(dto.traits?.rebelVersus ?? existing.traits.rebelVersus),
       },
+      voicePitch:
+        dto.voicePitch !== undefined && Number.isFinite(Number(dto.voicePitch))
+          ? Math.min(2, Math.max(0.5, Number(dto.voicePitch)))
+          : existing.voicePitch,
+      voiceRate:
+        dto.voiceRate !== undefined && Number.isFinite(Number(dto.voiceRate))
+          ? Math.min(2, Math.max(0.5, Number(dto.voiceRate)))
+          : existing.voiceRate,
       sampleVoices: {
         support: dto.sampleVoices?.support ?? existing.sampleVoices.support,
         counter: dto.sampleVoices?.counter ?? existing.sampleVoices.counter,
@@ -523,6 +531,8 @@ export class HeroesService implements OnModuleInit {
             is_lead = $19,
             traits = $20::jsonb,
             sample_voices = $21::jsonb,
+            voice_pitch = $22,
+            voice_rate = $23,
             updated_at = NOW()
           WHERE id = $1
         `,
@@ -548,6 +558,8 @@ export class HeroesService implements OnModuleInit {
           next.isLead,
           JSON.stringify(next.traits),
           JSON.stringify(next.sampleVoices),
+          next.voicePitch,
+          next.voiceRate,
         ],
       );
     } catch {

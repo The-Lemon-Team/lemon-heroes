@@ -163,6 +163,12 @@ export class UpdateHeroDto {
 
   @ApiPropertyOptional()
   sampleVoices?: { support?: string; counter?: string; paradox?: string };
+
+  @ApiPropertyOptional()
+  voicePitch?: number;
+
+  @ApiPropertyOptional()
+  voiceRate?: number;
 }
 
 export class UpsertActorSkillDto {

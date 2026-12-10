@@ -83,6 +83,9 @@ export class CreateShowcaseAssetsBatchDto {
   @ApiPropertyOptional()
   defaultCaption?: string;
 
+  @ApiPropertyOptional()
+  defaultPrompt?: string;
+
   @ApiPropertyOptional({ enum: ['PUBLIC', 'PRIVATE'] })
   defaultVisibility?: 'PUBLIC' | 'PRIVATE';
 
@@ -109,6 +112,9 @@ export class UpdateShowcaseAssetDto {
 
   @ApiPropertyOptional({ nullable: true })
   caption?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  prompt?: string | null;
 
   @ApiPropertyOptional()
   isFeatured?: boolean;

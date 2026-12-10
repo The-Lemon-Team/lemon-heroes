@@ -275,6 +275,14 @@ export class CardsService implements OnModuleInit {
   }
 
   async listCards(query: ListCardsQuery = {}): Promise<CollectibleHeroCardDto[]> {
+    const heroes = await this.heroesService.findAll();
+    const heroById = new Map(heroes.map((h) => [h.id, h]));
+    const heroByKey = new Map<string, (typeof heroes)[number]>();
+    for (const h of heroes) {
+      heroByKey.set(h.id.toLowerCase(), h);
+      heroByKey.set(h.handle.toLowerCase(), h);
+    }
+
     let items: CollectibleHeroCardDto[];
     try {
       const { rows } = await this.db.query(`
@@ -310,12 +318,14 @@ export class CardsService implements OnModuleInit {
         JOIN heroes h ON h.id = c.hero_id
         ORDER BY c.is_featured DESC, c.created_at DESC
       `);
-      items = rows.length > 0 ? rows.map((r) => this.mapRow(r)) : Array.from(this.memoryCards.values());
+      items = rows.length > 0 ? rows.map((r) => this.mapRow(r)) : this.enrichMemoryCards(heroById);
     } catch {
-      items = Array.from(this.memoryCards.values());
+      items = this.enrichMemoryCards(heroById);
     }
 
-    const heroFilter = query.heroId?.trim().toLowerCase();
+    const rawHeroFilter = query.heroId?.trim().toLowerCase();
+    const resolvedHero = rawHeroFilter ? heroByKey.get(rawHeroFilter) : undefined;
+    const heroFilter = resolvedHero ? resolvedHero.id.toLowerCase() : rawHeroFilter;
     const typeFilter = query.cardType?.trim().toUpperCase();
     const rarityFilter = query.rarity?.trim().toUpperCase();
     const towerFilter = query.tower?.trim().toUpperCase();
@@ -344,6 +354,22 @@ export class CardsService implements OnModuleInit {
         if (!hay.includes(search)) return false;
       }
       return true;
+    });
+  }
+
+  private enrichMemoryCards(
+    heroById: Map<string, Awaited<ReturnType<HeroesService['findAll']>>[number]>,
+  ): CollectibleHeroCardDto[] {
+    return Array.from(this.memoryCards.values()).map((card) => {
+      const hero = heroById.get(card.heroId);
+      if (!hero) return card;
+      return {
+        ...card,
+        heroName: card.heroName ?? hero.name,
+        heroAvatarIcon: card.heroAvatarIcon ?? hero.avatarIcon,
+        heroAvatarImageUrl: card.heroAvatarImageUrl ?? hero.avatarImageUrl ?? null,
+        heroAccentColor: card.heroAccentColor ?? hero.accentColor,
+      };
     });
   }
 

@@ -247,7 +247,7 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: 'update_showcase_asset',
-    description: 'Update slot, intent, vectorTag, title, caption, featured state, or sortOrder of a Showcase asset.',
+    description: 'Update slot, intent, vectorTag, title, caption, prompt, featured state, or sortOrder of a Showcase asset.',
     swaggerDto: 'UpdateShowcaseAssetDto',
     inputSchema: {
       type: 'object',
@@ -265,6 +265,7 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         vectorTag: { type: 'string', nullable: true },
         title: { type: 'string', nullable: true },
         caption: { type: 'string', nullable: true },
+        prompt: { type: 'string', nullable: true },
         isFeatured: { type: 'boolean' },
         sortOrder: { type: 'number' },
       },

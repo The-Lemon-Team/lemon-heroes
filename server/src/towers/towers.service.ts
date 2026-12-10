@@ -8,6 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import {
+  ACTORS_SEED,
   ArenaActorCardDto,
   resolveTowerProfile,
   TOWERS_SEED,
@@ -35,12 +36,43 @@ function badgeDataUrl(glyph: string, from: string, to: string): string {
 @Injectable()
 export class TowersService implements OnModuleInit {
   private readonly logger = new Logger(TowersService.name);
+  private readonly memoryAchievements = new Map<string, TowerAchievementDto>();
+  private readonly memoryAssets = new Map<TowerElement, TowerAssetDto[]>();
 
   constructor(
     private readonly db: DatabaseService,
     private readonly heroes: HeroesService,
     @Optional() private readonly bus?: HeroesBusService,
-  ) {}
+  ) {
+    const seedHeroesById = new Map(ACTORS_SEED.map((h) => [h.id, h]));
+    for (const seed of TOWER_ACHIEVEMENTS_SEED) {
+      this.memoryAchievements.set(seed.id, {
+        id: seed.id,
+        towerElement: seed.towerElement,
+        title: seed.title,
+        description: seed.description,
+        imageUrl: seed.imageUrl,
+        badgeIcon: seed.badgeIcon,
+        rarity: 'COMMON',
+        awardedByActorId: null,
+        awardedByName: seed.awardedByName,
+        noteRef: seed.noteRef,
+        visibility: 'PUBLIC',
+        recipients: seed.recipientHeroIds.map((heroId) => {
+          const hero = seedHeroesById.get(heroId);
+          return {
+            heroId,
+            heroName: hero?.name ?? heroId,
+            heroHandle: hero?.handle ?? heroId,
+            heroAvatarIcon: hero?.avatarIcon ?? 'person',
+            heroAvatarImageUrl: hero?.avatarImageUrl ?? null,
+            role: 'RECIPIENT',
+          };
+        }),
+        createdAt: seed.createdAt,
+      });
+    }
+  }
 
   async onModuleInit(): Promise<void> {
     try {
@@ -125,29 +157,71 @@ export class TowersService implements OnModuleInit {
   }
 
   async listTowers(): Promise<TowerDto[]> {
-    const res = await this.db.query(`
-      SELECT t.*,
-        (SELECT count(*)::int FROM heroes h
-          WHERE h.tower = t.element
-             OR (t.element = 'GENESIS' AND (h.tower IS NULL OR h.tower = ''))) AS heroes_count,
-        (SELECT count(*)::int FROM tower_achievements a WHERE a.tower_element = t.element) AS achievements_count,
-        (SELECT count(*)::int FROM tower_assets s WHERE s.tower_element = t.element) AS assets_count
-      FROM towers t
-      ORDER BY t.sort_order ASC, t.element ASC
-    `);
-    return res.rows.map((row) => this.mapTowerRow(row));
+    try {
+      const res = await this.db.query(`
+        SELECT t.*,
+          (SELECT count(*)::int FROM heroes h
+            WHERE h.tower = t.element
+               OR (t.element = 'GENESIS' AND (h.tower IS NULL OR h.tower = ''))) AS heroes_count,
+          (SELECT count(*)::int FROM tower_achievements a WHERE a.tower_element = t.element) AS achievements_count,
+          (SELECT count(*)::int FROM tower_assets s WHERE s.tower_element = t.element) AS assets_count
+        FROM towers t
+        ORDER BY t.sort_order ASC, t.element ASC
+      `);
+      if (res.rows.length > 0) {
+        return res.rows.map((row) => this.mapTowerRow(row));
+      }
+    } catch {
+      // Fallback to seeded in-memory towers when PostgreSQL is offline
+    }
+
+    const allHeroes = await this.heroes.findAll();
+    const achievements = Array.from(this.memoryAchievements.values());
+    return TOWERS_SEED
+      .slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.element.localeCompare(b.element))
+      .map((seed) => {
+        const heroesCount =
+          seed.element === 'GENESIS'
+            ? allHeroes.filter((h) => !h.tower).length
+            : allHeroes.filter((h) => h.tower === seed.element).length;
+        const achievementsCount = achievements.filter((a) => a.towerElement === seed.element).length;
+        const assetsCount = (this.memoryAssets.get(seed.element) ?? []).length;
+        return {
+          ...seed,
+          description: seed.description || '',
+          counts: {
+            heroes: heroesCount,
+            achievements: achievementsCount,
+            assets: assetsCount,
+          },
+        };
+      });
   }
 
   async getTower(slugOrElement: string): Promise<TowerDetailDto> {
     const seed = resolveTowerProfile(slugOrElement);
     if (!seed) throw new NotFoundException(`Башня '${slugOrElement}' не найдена.`);
 
-    const towerRes = await this.db.query(
-      `SELECT * FROM towers WHERE element = $1 OR slug = $2 LIMIT 1`,
-      [seed.element, seed.slug],
-    );
-    if (!towerRes.rows[0]) throw new NotFoundException(`Башня '${slugOrElement}' не найдена.`);
-    const tower = this.mapTowerRow(towerRes.rows[0]);
+    let tower: TowerDto | null = null;
+    try {
+      const towerRes = await this.db.query(
+        `SELECT * FROM towers WHERE element = $1 OR slug = $2 LIMIT 1`,
+        [seed.element, seed.slug],
+      );
+      if (towerRes.rows[0]) {
+        tower = this.mapTowerRow(towerRes.rows[0]);
+      }
+    } catch {
+      // Fallback to seeded tower below
+    }
+
+    if (!tower) {
+      tower = {
+        ...seed,
+        description: seed.description || '',
+      };
+    }
 
     const allHeroes = await this.heroes.findAll(
       tower.element === 'GENESIS' ? {} : { tower: tower.element },
@@ -163,7 +237,14 @@ export class TowersService implements OnModuleInit {
     ]);
 
     return {
-      tower,
+      tower: {
+        ...tower,
+        counts: tower.counts ?? {
+          heroes: roster.length,
+          achievements: achievements.length,
+          assets: assets.length,
+        },
+      },
       heroes: roster as ArenaActorCardDto[],
       achievements,
       assets,
@@ -171,44 +252,83 @@ export class TowersService implements OnModuleInit {
   }
 
   async listAchievements(filter?: { heroId?: string; tower?: string }): Promise<TowerAchievementDto[]> {
-    const where: string[] = [];
-    const params: unknown[] = [];
-    if (filter?.tower) {
-      params.push(this.normalizeElement(filter.tower));
-      where.push(`a.tower_element = $${params.length}`);
-    }
-    if (filter?.heroId) {
-      params.push(filter.heroId);
-      where.push(
-        `EXISTS (SELECT 1 FROM tower_achievement_recipients r2
-                 WHERE r2.achievement_id = a.id AND r2.hero_id = $${params.length})`,
-      );
+    let resolvedHeroId = filter?.heroId?.trim() || undefined;
+    if (resolvedHeroId) {
+      try {
+        const hero = await this.heroes.findOne(resolvedHeroId);
+        resolvedHeroId = hero.id;
+      } catch {
+        // Keep raw filter value if hero not found
+      }
     }
 
-    const res = await this.db.query(
-      `SELECT a.*,
-        COALESCE(
-          json_agg(
-            json_build_object(
-              'heroId', r.hero_id,
-              'role', r.role,
-              'heroName', h.name,
-              'heroHandle', h.handle,
-              'heroAvatarIcon', h.avatar_icon,
-              'heroAvatarImageUrl', h.avatar_image_url
-            )
-          ) FILTER (WHERE r.hero_id IS NOT NULL),
-          '[]'::json
-        ) AS recipients
-       FROM tower_achievements a
-       LEFT JOIN tower_achievement_recipients r ON r.achievement_id = a.id
-       LEFT JOIN heroes h ON h.id = r.hero_id
-       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-       GROUP BY a.id
-       ORDER BY a.created_at DESC`,
-      params,
-    );
-    return res.rows.map((row) => this.mapAchievementRow(row));
+    try {
+      const where: string[] = [];
+      const params: unknown[] = [];
+      if (filter?.tower) {
+        params.push(this.normalizeElement(filter.tower));
+        where.push(`a.tower_element = $${params.length}`);
+      }
+      if (resolvedHeroId) {
+        params.push(resolvedHeroId);
+        where.push(
+          `EXISTS (SELECT 1 FROM tower_achievement_recipients r2
+                   WHERE r2.achievement_id = a.id AND r2.hero_id = $${params.length})`,
+        );
+      }
+
+      const res = await this.db.query(
+        `SELECT a.*,
+          COALESCE(
+            json_agg(
+              json_build_object(
+                'heroId', r.hero_id,
+                'role', r.role,
+                'heroName', h.name,
+                'heroHandle', h.handle,
+                'heroAvatarIcon', h.avatar_icon,
+                'heroAvatarImageUrl', h.avatar_image_url
+              )
+            ) FILTER (WHERE r.hero_id IS NOT NULL),
+            '[]'::json
+          ) AS recipients
+         FROM tower_achievements a
+         LEFT JOIN tower_achievement_recipients r ON r.achievement_id = a.id
+         LEFT JOIN heroes h ON h.id = r.hero_id
+         ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+         GROUP BY a.id
+         ORDER BY a.created_at DESC`,
+        params,
+      );
+      return res.rows.map((row) => this.mapAchievementRow(row));
+    } catch {
+      const towerEl = filter?.tower ? this.normalizeElement(filter.tower) : undefined;
+      const allHeroes = await this.heroes.findAll();
+      const heroMap = new Map(allHeroes.map((h) => [h.id, h]));
+
+      return Array.from(this.memoryAchievements.values())
+        .filter((ach) => {
+          if (towerEl && ach.towerElement !== towerEl) return false;
+          if (resolvedHeroId && !ach.recipients.some((r) => r.heroId === resolvedHeroId)) return false;
+          return true;
+        })
+        .map((ach) => ({
+          ...ach,
+          recipients: ach.recipients.map((r) => {
+            const hero = heroMap.get(r.heroId);
+            return hero
+              ? {
+                  ...r,
+                  heroName: hero.name,
+                  heroHandle: hero.handle,
+                  heroAvatarIcon: hero.avatarIcon,
+                  heroAvatarImageUrl: hero.avatarImageUrl ?? null,
+                }
+              : r;
+          }),
+        }))
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    }
   }
 
   async awardAchievement(dto: AwardTowerAchievementDto): Promise<TowerAchievementDto> {
@@ -294,12 +414,16 @@ export class TowersService implements OnModuleInit {
 
   async listAssets(tower: string): Promise<TowerAssetDto[]> {
     const element = this.normalizeElement(tower);
-    const res = await this.db.query(
-      `SELECT * FROM tower_assets WHERE tower_element = $1
-       ORDER BY is_featured DESC, sort_order ASC, created_at DESC`,
-      [element],
-    );
-    return res.rows.map((row) => this.mapAssetRow(row));
+    try {
+      const res = await this.db.query(
+        `SELECT * FROM tower_assets WHERE tower_element = $1
+         ORDER BY is_featured DESC, sort_order ASC, created_at DESC`,
+        [element],
+      );
+      return res.rows.map((row) => this.mapAssetRow(row));
+    } catch {
+      return this.memoryAssets.get(element) ?? [];
+    }
   }
 
   async attachAsset(tower: string, dto: AttachTowerAssetDto): Promise<TowerAssetDto> {
