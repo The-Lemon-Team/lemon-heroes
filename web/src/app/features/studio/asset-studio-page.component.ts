@@ -2,15 +2,17 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { ShowcaseAssetIntent, ShowcaseAssetSlot, StudioPromptEntryDto } from '@lemon/heroes-sdk';
+import type { CharacterShowcaseAsset, UpdateShowcaseAssetRequest } from '../../core/models/showcase.models';
 import { CharacterShowcaseService } from '../../core/services/character-showcase.service';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
 import { isAudioMedia } from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
+import { CharacterAssetPreviewModalComponent } from '../heroes/showcase/character-asset-preview-modal.component';
 
 @Component({
   selector: 'app-asset-studio-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, ActorAvatarComponent],
+  imports: [FormsModule, RouterLink, ActorAvatarComponent, CharacterAssetPreviewModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './asset-studio-page.component.html',
 })
@@ -24,6 +26,9 @@ export class AssetStudioPageComponent implements OnInit {
   readonly statusMsg = signal<string | null>(null);
   readonly prompts = signal<StudioPromptEntryDto[]>([]);
   readonly copiedPromptId = signal<string | null>(null);
+  readonly previewEntry = signal<StudioPromptEntryDto | null>(null);
+  readonly previewAsset = signal<CharacterShowcaseAsset | null>(null);
+  readonly savingPreview = signal<boolean>(false);
 
   selectedHeroId = 'actor-alisa';
   selectedSlot: ShowcaseAssetSlot = 'GALLERY';
@@ -117,5 +122,65 @@ export class AssetStudioPageComponent implements OnInit {
     this.selectedHeroId = entry.heroId;
     this.prompt = entry.prompt;
     this.title = entry.title;
+  }
+
+  openPreview(entry: StudioPromptEntryDto): void {
+    if (!entry.resultUrl) return;
+    const isShowcase = entry.source === 'SHOWCASE_ASSET' && entry.id.startsWith('prompt-asset-');
+    const assetId = isShowcase ? entry.id.slice('prompt-asset-'.length) : entry.id;
+    const validSlots = new Set<ShowcaseAssetSlot>([
+      'HERO_BANNER',
+      'ATTENTION_HOOK',
+      'VECTOR_EXAMPLE',
+      'DECISION_CARD',
+      'GALLERY',
+    ]);
+    const slot: ShowcaseAssetSlot = validSlots.has(entry.slot as ShowcaseAssetSlot)
+      ? (entry.slot as ShowcaseAssetSlot)
+      : 'GALLERY';
+
+    this.previewEntry.set(entry);
+    this.previewAsset.set({
+      id: assetId,
+      actorId: entry.heroId,
+      mediaAssetId: null,
+      slot,
+      intent: 'showcase',
+      vectorTag: null,
+      title: entry.title,
+      caption: entry.style || null,
+      url: entry.resultUrl,
+      thumbnailUrl: entry.resultThumbnailUrl || entry.resultUrl,
+      filename: null,
+      mimeType: entry.resultMimeType || 'image/png',
+      sourceAssetId: null,
+      style: entry.style ?? null,
+      prompt: entry.prompt,
+      tags: [],
+      visibility: 'PUBLIC',
+      isFeatured: entry.isFeatured,
+      sortOrder: 0,
+      usageCount: entry.usageCount,
+      source: isShowcase ? 'SHOWCASE_DB' : 'SEED',
+      createdAt: entry.createdAt,
+    });
+  }
+
+  closePreview(): void {
+    this.previewEntry.set(null);
+    this.previewAsset.set(null);
+  }
+
+  async handleSavePreviewEdit(ev: { assetId: string; payload: UpdateShowcaseAssetRequest }): Promise<void> {
+    const entry = this.previewEntry();
+    if (!entry || entry.source !== 'SHOWCASE_ASSET') return;
+    this.savingPreview.set(true);
+    try {
+      const updated = await this.showcaseService.updateAsset(entry.heroId, ev.assetId, ev.payload);
+      this.previewAsset.set(updated);
+      await this.loadPrompts();
+    } finally {
+      this.savingPreview.set(false);
+    }
   }
 }

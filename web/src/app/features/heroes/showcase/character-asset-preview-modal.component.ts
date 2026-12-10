@@ -37,6 +37,7 @@ export class CharacterAssetPreviewModalComponent {
   readonly actorAvatarUrl = input<string | null | undefined>(null);
   readonly saving = input<boolean>(false);
   readonly settingAvatar = input<boolean>(false);
+  readonly readOnly = input<boolean>(false);
 
   readonly close = output<void>();
   readonly saveEdit = output<{ assetId: string; payload: UpdateShowcaseAssetRequest }>();
@@ -49,6 +50,7 @@ export class CharacterAssetPreviewModalComponent {
 
   editTitle = '';
   editCaption = '';
+  editPrompt = '';
   editSlot: ShowcaseAssetSlot = 'GALLERY';
   editIntent: ShowcaseAssetIntent = 'showcase';
   editVectorTag = '';
@@ -103,12 +105,20 @@ export class CharacterAssetPreviewModalComponent {
 
   isCurrentAvatar(asset: CharacterShowcaseAsset): boolean {
     const current = this.actorAvatarUrl()?.trim();
-    return Boolean(current && current === asset.url.trim());
+    if (!current) return false;
+    if (current === asset.url.trim() || (asset.thumbnailUrl && current === asset.thumbnailUrl.trim())) {
+      return true;
+    }
+    return Boolean(asset.mediaAssetId && current.includes(`/api/media/${asset.mediaAssetId}/`));
+  }
+
+  canEditAsset(asset: CharacterShowcaseAsset): boolean {
+    return !this.readOnly() && asset.source !== 'SEED';
   }
 
   startEdit(): void {
     const current = this.asset();
-    if (!current || current.source !== 'SHOWCASE_DB' || this.saving()) return;
+    if (!current || !this.canEditAsset(current) || this.saving()) return;
     this.syncDrafts(current);
     this.isEditing.set(true);
   }
@@ -129,6 +139,7 @@ export class CharacterAssetPreviewModalComponent {
       payload: {
         title: this.editTitle.trim() || null,
         caption: this.editCaption.trim() || null,
+        prompt: this.editPrompt.trim() || null,
         slot: this.editSlot,
         intent: this.editIntent,
         vectorTag: this.editVectorTag.trim() || null,
@@ -156,6 +167,7 @@ export class CharacterAssetPreviewModalComponent {
   private syncDrafts(current: CharacterShowcaseAsset): void {
     this.editTitle = current.title ?? '';
     this.editCaption = current.caption ?? '';
+    this.editPrompt = current.prompt ?? '';
     this.editSlot = current.slot;
     this.editIntent = current.intent;
     this.editVectorTag = current.vectorTag ?? '';

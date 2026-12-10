@@ -49,6 +49,7 @@ export interface UpdateShowcaseAssetRequest {
   vectorTag?: string | null;
   title?: string | null;
   caption?: string | null;
+  prompt?: string | null;
   isFeatured?: boolean;
 }
 
@@ -128,6 +129,7 @@ export class CharacterShowcaseService {
       filename: item.filename || item.file.name,
       folderPath: `universe/characters/${heroIdOrHandle}/showcase`,
       caption: item.caption || item.title || item.file.name,
+      prompt: item.prompt,
       visibility: 'PUBLIC',
       tags: ['showcase', `character:${heroIdOrHandle}`, `slot:${item.slot.toLowerCase()}`],
     });
@@ -218,17 +220,35 @@ export class CharacterShowcaseService {
     }
   }
 
-  async deleteAsset(heroIdOrHandle: string, assetId: string): Promise<void> {
+  async deleteAsset(
+    heroIdOrHandle: string,
+    assetId: string,
+  ): Promise<{ deleted: boolean; avatarCleared?: boolean; nextAvatarImageUrl?: string | null }> {
     this.deletingAssetId.set(assetId);
     this.submitting.set(true);
     try {
-      await firstValueFrom(
-        this.http.delete(
+      const currentActor = this.showcase()?.actor;
+      const res = await firstValueFrom(
+        this.http.delete<{
+          deleted: boolean;
+          id: string;
+          avatarCleared?: boolean;
+          nextAvatarImageUrl?: string | null;
+        }>(
           `${this.base}/${encodeURIComponent(heroIdOrHandle)}/showcase/assets/${encodeURIComponent(assetId)}`,
           { headers: this.profile.authHeaders() },
         ),
       );
+      if (res?.avatarCleared && currentActor) {
+        const nextUrl = res.nextAvatarImageUrl ?? null;
+        registerRealHeroAvatar(currentActor.id, nextUrl);
+        if (currentActor.avatarIcon) {
+          registerRealHeroAvatar(currentActor.avatarIcon, nextUrl);
+        }
+        this.api.updateHeroAvatar(currentActor.id, nextUrl);
+      }
       await this.loadShowcase(heroIdOrHandle);
+      return res;
     } finally {
       this.deletingAssetId.set(null);
       this.submitting.set(false);

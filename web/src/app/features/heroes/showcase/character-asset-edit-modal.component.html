@@ -102,13 +102,24 @@
         </div>
 
         <label class="flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
-          <span>Подсказка для ИИ и описание</span>
+          <span>Описание (description) и подсказка для ИИ</span>
           <textarea
             name="editCaption"
             [(ngModel)]="caption"
             rows="2"
             placeholder="Когда агенту стоит выбирать этот ассет..."
             class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+          ></textarea>
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-label-ui text-on-surface-variant">
+          <span>Промпт генерации (prompt)</span>
+          <textarea
+            name="editPrompt"
+            [(ngModel)]="prompt"
+            rows="2"
+            placeholder="Текст промпта или ссылка на prompts/..."
+            class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-mono text-on-surface"
           ></textarea>
         </label>
 

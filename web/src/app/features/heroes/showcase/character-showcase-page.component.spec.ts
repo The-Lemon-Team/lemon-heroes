@@ -193,6 +193,7 @@ describe('CharacterShowcasePageComponent', () => {
     modal.slot = 'HERO_BANNER';
     modal.vectorTag = 'wet-clouds-ui';
     modal.caption = 'Тестовая загрузка';
+    modal.prompt = 'Arcane sky with glowing clouds';
     modal.urlDraft = 'https://example.test/one.png';
     modal.addUrlToQueue();
     modal.urlDraft = 'https://example.test/two.png';
@@ -206,6 +207,7 @@ describe('CharacterShowcasePageComponent', () => {
     expect(emitted.length).toBe(1);
     expect(emitted[0].length).toBe(2);
     expect(emitted[0][0].url).toBe('https://example.test/one.png');
+    expect(emitted[0][0].prompt).toBe('Arcane sky with glowing clouds');
     expect(emitted[0][1].url).toBe('https://example.test/two.png');
 
     // Keeps form and queue filled while upload runs
@@ -233,6 +235,7 @@ describe('CharacterShowcasePageComponent', () => {
     expect(modal.queuedItems().length).toBe(0);
     expect(modal.slot).toBe('ATTENTION_HOOK');
     expect(modal.vectorTag).toBe('');
+    expect(modal.prompt).toBe('');
   });
 
   it('renders real PNG/JPG <img> avatar in ActorAvatarComponent with SVG fallback on error', () => {
@@ -305,6 +308,17 @@ describe('CharacterShowcasePageComponent', () => {
     deleteFixture.detectChanges();
     expect(el.textContent).toContain('Удаляем фото и обновляем витрину...');
     expect(el.textContent).toContain('Удаление...');
+
+    deleteFixture.componentRef.setInput('deleting', false);
+    deleteFixture.componentRef.setInput('isCurrentAvatar', true);
+    deleteFixture.detectChanges();
+    expect(el.querySelector('[data-testid="delete-active-avatar-warning"]')).toBeTruthy();
+  });
+
+  it('renders single + icon on Добавить скилл button without duplicate +', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Добавить скилл');
+    expect(el.textContent).not.toContain('+ Добавить скилл');
   });
 
   it('edits showcase category (slot) and AI intent via CharacterAssetEditModalComponent', () => {

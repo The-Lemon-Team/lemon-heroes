@@ -41,6 +41,7 @@ export class CharacterAssetUploadModalComponent {
   intent: ShowcaseAssetIntent = 'showcase';
   vectorTag = '';
   caption = '';
+  prompt = '';
   urlDraft = '';
   isFeatured = true;
 
@@ -183,6 +184,7 @@ export class CharacterAssetUploadModalComponent {
       vectorTag: this.vectorTag.trim() || undefined,
       title: item.title.trim() || item.filename,
       caption: this.caption.trim() || undefined,
+      prompt: this.prompt.trim() || undefined,
       filename: item.filename,
       mimeType: item.file ? item.mimeType : undefined,
       file: item.file,
@@ -242,6 +244,7 @@ export class CharacterAssetUploadModalComponent {
     this.intent = 'showcase';
     this.vectorTag = '';
     this.caption = '';
+    this.prompt = '';
     this.urlDraft = '';
     this.isFeatured = true;
     this.isDragging.set(false);

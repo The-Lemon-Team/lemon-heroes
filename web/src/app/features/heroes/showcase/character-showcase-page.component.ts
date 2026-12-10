@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import type { HeroPathwayEventDto, TowerAchievementDto } from '@lemon/heroes-sdk';
+import type { HeroMediaAttachmentDto, HeroPathwayEventDto, TowerAchievementDto } from '@lemon/heroes-sdk';
 import {
   CharacterShowcaseAsset,
+  CharacterViewNote,
   CreateCharacterViewRequest,
   CreateShowcaseAssetRequest,
   UpdateShowcaseAssetRequest,
@@ -63,6 +64,7 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   readonly assetPendingDelete = signal<CharacterShowcaseAsset | null>(null);
   readonly assetBeingEdited = signal<CharacterShowcaseAsset | null>(null);
   readonly assetBeingPreviewedId = signal<string | null>(null);
+  readonly adHocPreviewAsset = signal<CharacterShowcaseAsset | null>(null);
   readonly avatarPreviewOpen = signal<boolean>(false);
   readonly pathwayEvents = signal<HeroPathwayEventDto[]>([]);
   readonly heroAchievements = signal<TowerAchievementDto[]>([]);
@@ -70,9 +72,14 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   readonly assetBeingPreviewed = computed(() => {
     const id = this.assetBeingPreviewedId();
     const data = this.activeShowcase();
-    if (!id || !data) return null;
-    return data.assets.find((a) => a.id === id) ?? null;
+    if (id && data) {
+      const found = data.assets.find((a) => a.id === id);
+      if (found) return found;
+    }
+    return this.adHocPreviewAsset();
   });
+
+  readonly isAdHocPreview = computed(() => !this.assetBeingPreviewedId() && Boolean(this.adHocPreviewAsset()));
 
   readonly activeShowcase = computed(() => {
     const data = this.showcaseService.showcase();
@@ -98,6 +105,7 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
         this.assetPendingDelete.set(null);
         this.assetBeingEdited.set(null);
         this.assetBeingPreviewedId.set(null);
+        this.adHocPreviewAsset.set(null);
         this.avatarPreviewOpen.set(false);
         this.closeCropModal();
         void this.showcaseService.loadShowcase(id, { includeSeasons: true });
@@ -132,6 +140,9 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
     if (this.assetBeingPreviewedId() === asset.id) {
       this.assetBeingPreviewedId.set(null);
     }
+    if (this.adHocPreviewAsset()?.id === asset.id) {
+      this.adHocPreviewAsset.set(null);
+    }
     this.assetPendingDelete.set(null);
   }
 
@@ -139,8 +150,68 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
     assetId: string;
     payload: UpdateShowcaseAssetRequest;
   }): Promise<void> {
-    await this.showcaseService.updateAsset(this.actorId(), event.assetId, event.payload);
+    const updated = await this.showcaseService.updateAsset(this.actorId(), event.assetId, event.payload);
+    if (this.assetBeingPreviewedId() === event.assetId && updated.id !== event.assetId) {
+      this.assetBeingPreviewedId.set(updated.id);
+    }
     this.assetBeingEdited.set(null);
+  }
+
+  openGalleryAssetPreview(asset: CharacterShowcaseAsset): void {
+    this.adHocPreviewAsset.set(null);
+    this.assetBeingPreviewedId.set(asset.id);
+  }
+
+  closeAssetPreview(): void {
+    this.assetBeingPreviewedId.set(null);
+    this.adHocPreviewAsset.set(null);
+  }
+
+  openViewMediaPreview(ev: { note: CharacterViewNote; media: HeroMediaAttachmentDto }): void {
+    const data = this.activeShowcase();
+    const matched = data?.assets.find(
+      (a) =>
+        (ev.media.mediaAssetId && a.mediaAssetId === ev.media.mediaAssetId) ||
+        a.url === ev.media.url,
+    );
+    if (matched) {
+      this.openGalleryAssetPreview(matched);
+      return;
+    }
+    this.assetBeingPreviewedId.set(null);
+    this.adHocPreviewAsset.set({
+      id: `view-media-${ev.note.id}`,
+      actorId: data?.actor.id || this.actorId(),
+      mediaAssetId: ev.media.mediaAssetId ?? null,
+      slot: 'GALLERY',
+      intent: 'showcase',
+      vectorTag: null,
+      title: ev.media.caption || ev.note.title || ev.media.filename || 'Медиа из заметки',
+      caption: ev.note.text,
+      url: ev.media.url,
+      thumbnailUrl: ev.media.thumbnailUrl || ev.media.url,
+      filename: ev.media.filename ?? null,
+      mimeType: ev.media.mimeType ?? 'image/png',
+      sourceAssetId: null,
+      style: null,
+      prompt: null,
+      tags: ev.note.tags ?? [],
+      visibility: 'PUBLIC',
+      isFeatured: false,
+      sortOrder: 0,
+      usageCount: 0,
+      source: 'SEED',
+      createdAt: ev.note.createdAt,
+    });
+  }
+
+  isAssetCurrentAvatar(asset: CharacterShowcaseAsset | null): boolean {
+    const current = this.activeShowcase()?.actor.avatarImageUrl?.trim();
+    if (!current || !asset) return false;
+    if (current === asset.url.trim() || (asset.thumbnailUrl && current === asset.thumbnailUrl.trim())) {
+      return true;
+    }
+    return Boolean(asset.mediaAssetId && current.includes(`/api/media/${asset.mediaAssetId}/`));
   }
 
   async handlePublishView(payload: CreateCharacterViewRequest): Promise<void> {

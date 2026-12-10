@@ -179,11 +179,18 @@
               } @else if (isVideoMedia(media)) {
                 <video controls preload="metadata" [src]="media.url" class="max-h-48 rounded-xl border border-outline-variant/30"></video>
               } @else {
-                <img
-                  [src]="media.thumbnailUrl || media.url"
-                  [alt]="media.caption || note.actorName"
-                  class="h-24 w-36 object-cover rounded-xl border border-outline-variant/30"
-                />
+                <button
+                  type="button"
+                  (click)="previewMedia.emit({ note, media })"
+                  class="group relative h-24 w-36 rounded-xl border border-outline-variant/30 overflow-hidden p-0 cursor-pointer bg-surface-container-high"
+                  title="Открыть изображение в модалке"
+                >
+                  <img
+                    [src]="media.thumbnailUrl || media.url"
+                    [alt]="media.caption || note.actorName"
+                    class="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.04]"
+                  />
+                </button>
               }
             }
           </div>

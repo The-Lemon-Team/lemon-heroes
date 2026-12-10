@@ -6,6 +6,7 @@ import {
   CharacterViewNote,
   CreateCharacterViewRequest,
 } from '../../../core/models/showcase.models';
+import type { HeroMediaAttachmentDto } from '@lemon/heroes-sdk';
 import { isAudioMedia, isVideoMedia } from '../../../core/utils/hero-ui.utils';
 
 @Component({
@@ -29,6 +30,7 @@ export class CharacterViewsStreamComponent {
 
   readonly selectVector = output<string | null>();
   readonly publishView = output<CreateCharacterViewRequest>();
+  readonly previewMedia = output<{ note: CharacterViewNote; media: HeroMediaAttachmentDto }>();
 
   readonly composerOpen = signal<boolean>(false);
   draftTitle = '';

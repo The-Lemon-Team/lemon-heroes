@@ -193,6 +193,14 @@
           placeholder="Общее описание или подсказка: когда агенту выбирать эти ассеты..."
           class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
         ></textarea>
+
+        <textarea
+          name="prompt"
+          [(ngModel)]="prompt"
+          rows="2"
+          placeholder="Промпт генерации (опционально)..."
+          class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-mono text-on-surface"
+        ></textarea>
         </fieldset>
 
         @if (submitting()) {

@@ -29,6 +29,14 @@
         <span class="material-symbols-rounded text-base text-amber-500">style</span>
         <span>Карточки</span>
       </a>
+      <a
+        [routerLink]="['/heroes', actorId(), 'edit']"
+        data-testid="hero-showcase-edit-link"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary font-label-ui text-xs font-semibold no-underline transition-colors"
+      >
+        <span class="material-symbols-rounded text-base text-primary">tune</span>
+        <span>Настройки</span>
+      </a>
       <button
         type="button"
         (click)="uploadModalOpen.set(true)"
@@ -186,7 +194,7 @@
           [currentAvatarUrl]="data.actor.avatarImageUrl"
           [settingAvatarUrl]="showcaseService.settingAvatarUrl()"
           (openUpload)="uploadModalOpen.set(true)"
-          (previewAsset)="assetBeingPreviewedId.set($event.id)"
+          (previewAsset)="openGalleryAssetPreview($event)"
           (toggleFeatured)="handleToggleFeatured($event)"
           (editAsset)="assetBeingEdited.set($event)"
           (removeAsset)="assetPendingDelete.set($event)"
@@ -206,6 +214,7 @@
           [submitting]="showcaseService.submitting()"
           (selectVector)="selectedVector.set($event)"
           (publishView)="handlePublishView($event)"
+          (previewMedia)="openViewMediaPreview($event)"
         />
       </div>
     </div>
@@ -298,7 +307,8 @@
       [actorAvatarUrl]="data.actor.avatarImageUrl"
       [saving]="showcaseService.updatingAssetId() === assetBeingPreviewed()?.id"
       [settingAvatar]="showcaseService.settingAvatarUrl() === assetBeingPreviewed()?.url"
-      (close)="assetBeingPreviewedId.set(null)"
+      [readOnly]="isAdHocPreview()"
+      (close)="closeAssetPreview()"
       (saveEdit)="handleSaveAssetEdit($event)"
       (toggleFeatured)="handleToggleFeatured($event)"
       (setAsAvatar)="handleSetAssetAsAvatar($event)"
@@ -308,6 +318,7 @@
     <app-character-asset-delete-modal
       [asset]="assetPendingDelete()"
       [deleting]="showcaseService.deletingAssetId() === assetPendingDelete()?.id"
+      [isCurrentAvatar]="isAssetCurrentAvatar(assetPendingDelete())"
       (close)="assetPendingDelete.set(null)"
       (confirm)="handleConfirmDeleteAsset($event)"
     />

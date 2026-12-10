@@ -51,6 +51,15 @@
             <span>Удаляем фото и обновляем витрину...</span>
           </div>
         } @else {
+          @if (isCurrentAvatar()) {
+            <div
+              data-testid="delete-active-avatar-warning"
+              class="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-900 dark:text-amber-200 text-xs font-label-ui"
+            >
+              <span class="material-symbols-rounded text-base text-amber-600 dark:text-amber-300 shrink-0">warning</span>
+              <span>Этот ассет сейчас установлен как главный аватар персонажа — при удалении аватар будет сброшен на стандартный.</span>
+            </div>
+          }
           <p class="font-body-sm text-xs text-on-surface-variant">
             Фото исчезнет из витрины персонажа. Если оно привязано к прошлым заметкам, вы всегда сможете загрузить его снова.
           </p>

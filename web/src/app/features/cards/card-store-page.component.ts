@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { CollectibleHeroCardDto, HeroCardRarity, HeroCardType } from '@lemon/heroes-sdk';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
 import { TOWER_META } from '../../core/utils/hero-ui.utils';
@@ -16,6 +16,7 @@ import { CardCreateModalComponent, CreateCardFormPayload } from './card-create-m
 })
 export class CardStorePageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly heroesApi = inject(HeroesApiService);
   protected readonly towerMeta = TOWER_META;
 
@@ -27,12 +28,36 @@ export class CardStorePageComponent implements OnInit {
   readonly filterHeroId = signal<string>('');
   searchQuery = '';
 
+  readonly selectedHeroLabel = computed(() => {
+    const raw = this.filterHeroId().trim();
+    if (!raw) return '';
+    const lower = raw.toLowerCase();
+    const match = this.heroesApi.heroes().find(
+      (h) => h.id.toLowerCase() === lower || h.handle.toLowerCase() === lower,
+    );
+    return match ? match.name : raw;
+  });
+
   ngOnInit(): void {
     void this.heroesApi.loadHeroes();
     this.route.queryParamMap.subscribe((params) => {
       this.filterHeroId.set(params.get('heroId') || '');
       void this.loadCards();
     });
+  }
+
+  clearHeroFilter(): void {
+    const hadQueryParam = this.route.snapshot.queryParamMap.has('heroId');
+    this.filterHeroId.set('');
+    if (hadQueryParam) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { heroId: null },
+        queryParamsHandling: 'merge',
+      });
+    } else {
+      void this.loadCards();
+    }
   }
 
   async loadCards(): Promise<void> {

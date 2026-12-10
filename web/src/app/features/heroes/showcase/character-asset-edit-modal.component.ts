@@ -27,6 +27,7 @@ export class CharacterAssetEditModalComponent {
   vectorTag = '';
   title = '';
   caption = '';
+  prompt = '';
 
   constructor() {
     effect(() => {
@@ -40,6 +41,7 @@ export class CharacterAssetEditModalComponent {
       this.vectorTag = current.vectorTag ?? '';
       this.title = current.title ?? '';
       this.caption = current.caption ?? '';
+      this.prompt = current.prompt ?? '';
     });
   }
 
@@ -61,6 +63,7 @@ export class CharacterAssetEditModalComponent {
         vectorTag: this.vectorTag.trim() || null,
         title: this.title.trim() || null,
         caption: this.caption.trim() || null,
+        prompt: this.prompt.trim() || null,
       },
     });
   }
@@ -71,6 +74,7 @@ export class CharacterAssetEditModalComponent {
     this.vectorTag = '';
     this.title = '';
     this.caption = '';
+    this.prompt = '';
   }
 }
 

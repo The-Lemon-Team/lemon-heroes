@@ -69,7 +69,11 @@ export class CharacterShowcaseGalleryComponent {
 
   isCurrentAvatar(asset: CharacterShowcaseAsset): boolean {
     const current = this.currentAvatarUrl()?.trim();
-    return Boolean(current && current === asset.url.trim());
+    if (!current) return false;
+    if (current === asset.url.trim() || (asset.thumbnailUrl && current === asset.thumbnailUrl.trim())) {
+      return true;
+    }
+    return Boolean(asset.mediaAssetId && current.includes(`/api/media/${asset.mediaAssetId}/`));
   }
 
   isSettingAvatar(asset: CharacterShowcaseAsset): boolean {

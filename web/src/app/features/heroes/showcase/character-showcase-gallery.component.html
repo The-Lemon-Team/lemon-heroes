@@ -112,8 +112,15 @@
               </button>
             </div>
           } @else if (isVideoMedia(asset)) {
-            <div class="relative aspect-video w-full bg-black">
-              <video controls preload="metadata" [src]="asset.url" class="w-full h-full object-cover"></video>
+            <div class="relative aspect-video w-full bg-black flex flex-col">
+              <video controls preload="metadata" [src]="asset.url" class="w-full flex-1 object-cover"></video>
+              <button
+                type="button"
+                (click)="previewAsset.emit(asset)"
+                class="px-3 py-1 bg-black/75 text-white/90 hover:text-white text-[11px] font-label-ui font-semibold text-right cursor-pointer"
+              >
+                Открыть карточку →
+              </button>
             </div>
           } @else {
             <button
@@ -178,7 +185,7 @@
               </div>
             </div>
 
-            @if (asset.source === 'SHOWCASE_DB' || isImageAsset(asset)) {
+            @if (asset.source !== 'SEED' || isImageAsset(asset)) {
               <div class="flex items-center justify-between gap-1 pt-2 border-t border-outline-variant/20 text-xs flex-wrap">
                 @if (asset.source === 'SHOWCASE_DB') {
                   <button
@@ -213,15 +220,15 @@
                     <span>{{ isSettingAvatar(asset) ? 'Установка...' : isCurrentAvatar(asset) ? 'Главный аватар' : 'Сделать аватаром' }}</span>
                   </button>
                 }
-                @if (asset.source === 'SHOWCASE_DB') {
+                @if (asset.source !== 'SEED') {
                   <button
                     type="button"
                     (click)="editAsset.emit(asset)"
                     class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-label-ui text-[11px] font-semibold"
-                    title="Изменить категорию (слот) и намерение для ИИ"
+                    title="Редактировать название, описание, промпт, слот и намерение"
                   >
                     <span class="material-symbols-rounded text-sm text-primary">tune</span>
-                    <span>Слот / ИИ</span>
+                    <span>Ред.</span>
                   </button>
                   <button
                     type="button"

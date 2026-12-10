@@ -63,11 +63,14 @@ export class CardCreateModalComponent {
   private mimeType = '';
 
   constructor() {
-    effect(() => {
-      if (!this.isOpen()) {
-        this.resetForm();
-      }
-    });
+    effect(
+      () => {
+        if (!this.isOpen()) {
+          this.resetForm();
+        }
+      },
+      { allowSignalWrites: true },
+    );
   }
 
   onFileSelected(event: Event): void {

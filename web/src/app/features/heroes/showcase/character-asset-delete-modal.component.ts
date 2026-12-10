@@ -12,6 +12,7 @@ import { CharacterShowcaseAsset } from '../../../core/models/showcase.models';
 export class CharacterAssetDeleteModalComponent {
   readonly asset = input<CharacterShowcaseAsset | null>(null);
   readonly deleting = input<boolean>(false);
+  readonly isCurrentAvatar = input<boolean>(false);
 
   readonly close = output<void>();
   readonly confirm = output<CharacterShowcaseAsset>();

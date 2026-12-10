@@ -154,14 +154,22 @@
                   <audio controls preload="metadata" [src]="item.resultUrl" class="w-full h-8"></audio>
                 </div>
               } @else if (item.resultUrl) {
-                <a [href]="item.resultUrl" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-high">
+                <button
+                  type="button"
+                  (click)="openPreview(item)"
+                  class="group relative block w-full rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-high p-0 cursor-pointer"
+                  title="Открыть предпросмотр ассета"
+                >
                   <img
                     [src]="item.resultThumbnailUrl || item.resultUrl"
                     [alt]="item.title"
-                    class="w-full h-40 object-cover"
+                    class="w-full h-40 object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                     loading="lazy"
                   />
-                </a>
+                  <span class="pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-lg bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span class="material-symbols-rounded text-base">open_in_full</span>
+                  </span>
+                </button>
               } @else {
                 <div class="w-full h-40 rounded-xl border border-dashed border-outline-variant/50 bg-surface-container-lowest flex flex-col items-center justify-center gap-1.5 p-2 text-center">
                   <app-actor-avatar
@@ -230,4 +238,15 @@
       </div>
     }
   </section>
+
+  <app-character-asset-preview-modal
+    [asset]="previewAsset()"
+    [actorName]="previewEntry()?.heroName || 'Персонаж'"
+    [actorAvatar]="previewEntry()?.heroAvatarIcon || 'alisa'"
+    [actorAvatarUrl]="previewEntry()?.heroAvatarImageUrl"
+    [saving]="savingPreview()"
+    [readOnly]="previewEntry()?.source !== 'SHOWCASE_ASSET'"
+    (close)="closePreview()"
+    (saveEdit)="handleSavePreviewEdit($event)"
+  />
 </div>
