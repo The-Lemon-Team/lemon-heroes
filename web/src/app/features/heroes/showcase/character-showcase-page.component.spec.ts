@@ -8,7 +8,11 @@ import { CharacterAssetPreviewModalComponent } from './character-asset-preview-m
 import { CharacterAssetUploadModalComponent } from './character-asset-upload-modal.component';
 import { CharacterAvatarCropModalComponent } from './character-avatar-crop-modal.component';
 import { CharacterAvatarPreviewModalComponent } from './character-avatar-preview-modal.component';
+import { CharacterCardsShelfComponent } from './character-cards-shelf.component';
+import { CharacterProfileInsightsComponent } from './character-profile-insights.component';
+import { CharacterRelationsPanelComponent } from './character-relations-panel.component';
 import { CharacterShowcaseGalleryComponent } from './character-showcase-gallery.component';
+import { CharacterViewsStreamComponent } from './character-views-stream.component';
 import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
 import { CharacterShowcaseService } from '../../../core/services/character-showcase.service';
 import { HeroesApiService } from '../../../core/services/heroes-api.service';
@@ -92,6 +96,7 @@ describe('CharacterShowcasePageComponent', () => {
         dateKey: '2026-11-29',
         time: '01:30',
         type: 'proposal',
+        eventKind: 'manual' as const,
         actorId: 'actor-alisa',
         actorName: 'Алиса',
         title: 'Взгляд на влажные облачка',
@@ -105,6 +110,26 @@ describe('CharacterShowcasePageComponent', () => {
         seasonsSyncedAt: null,
         createdAt: '2026-11-29T01:30:00.000Z',
       },
+      {
+        id: 'view-2-event',
+        boardId: 'board-tower-earth',
+        dateKey: '2026-11-29',
+        time: '02:00',
+        type: 'action',
+        eventKind: 'card_created' as const,
+        actorId: 'actor-alisa',
+        actorName: 'Алиса',
+        title: 'Новая карточка героя: Кибер-Очки',
+        text: 'Добавлена карточка',
+        moodEmoji: '🃏',
+        tags: ['hero-card', 'event:card_created'],
+        mediaAttachments: [],
+        isPinnedToHero: false,
+        votesCount: 0,
+        seasonsNoteId: null,
+        seasonsSyncedAt: null,
+        createdAt: '2026-11-29T02:00:00.000Z',
+      },
     ],
     developmentVectors: [
       {
@@ -116,8 +141,77 @@ describe('CharacterShowcasePageComponent', () => {
       },
     ],
     seasonsFeed: { connected: true, total: 1, items: [] },
-    cards: [],
-    relations: { outgoing: [], incoming: [], followersCount: 0, followingCount: 0 },
+    cards: [
+      {
+        id: 'card-cyber-1',
+        heroId: 'actor-alisa',
+        slug: 'alisa-cyber',
+        title: 'Алиса · Cyber City',
+        subtitle: 'Cyberpunk',
+        description: 'Киберпанк-образ',
+        cardType: 'ERA' as const,
+        rarity: 'EPIC' as const,
+        era: 'cyberpunk',
+        intent: 'showcase' as const,
+        tower: 'EARTH' as const,
+        artworkUrl: null,
+        thumbnailUrl: null,
+        mediaAssetId: null,
+        prompt: null,
+        style: null,
+        tags: ['cyberpunk'],
+        stats: {},
+        visibility: 'PUBLIC' as const,
+        isFeatured: true,
+        createdByProfileId: null,
+        createdAt: '2026-11-29T01:00:00.000Z',
+        updatedAt: '2026-11-29T01:00:00.000Z',
+      },
+      {
+        id: 'card-lemon-1',
+        heroId: 'actor-alisa',
+        slug: 'alisa-lemon-team',
+        title: 'Алиса · Lemon Team',
+        subtitle: 'Lemon Team',
+        description: 'Командная карточка',
+        cardType: 'IDENTITY' as const,
+        rarity: 'RARE' as const,
+        era: 'lemon-team',
+        intent: 'support' as const,
+        tower: 'EARTH' as const,
+        artworkUrl: null,
+        thumbnailUrl: null,
+        mediaAssetId: null,
+        prompt: null,
+        style: null,
+        tags: ['lemon-team'],
+        stats: {},
+        visibility: 'PUBLIC' as const,
+        isFeatured: false,
+        createdByProfileId: null,
+        createdAt: '2026-11-29T01:00:00.000Z',
+        updatedAt: '2026-11-29T01:00:00.000Z',
+      },
+    ],
+    relations: {
+      outgoing: [
+        {
+          id: 'rel-1',
+          sourceHeroId: 'actor-alisa',
+          targetHeroId: 'actor-yunosha',
+          targetHeroName: 'Юноша',
+          targetHeroAvatarIcon: 'yunosha',
+          targetHeroAvatarImageUrl: null,
+          relationType: 'ALLY' as const,
+          note: 'Дизайн и вайб',
+          createdByProfileId: null,
+          createdAt: '2026-11-29T01:00:00.000Z',
+        },
+      ],
+      incoming: [],
+      followersCount: 0,
+      followingCount: 1,
+    },
     agentBrief: {
       recommendedAssetIds: ['hub-1'],
       exampleDecisionsCount: 1,
@@ -162,7 +256,17 @@ describe('CharacterShowcasePageComponent', () => {
           useValue: { paramMap: paramMap$.asObservable() },
         },
         { provide: CharacterShowcaseService, useValue: mockShowcaseService },
-        { provide: HeroesApiService, useValue: { addRelation: jasmine.createSpy('addRelation').and.resolveTo({}) } },
+        {
+          provide: HeroesApiService,
+          useValue: {
+            heroes: () => [],
+            loadHeroes: jasmine.createSpy('loadHeroes').and.resolveTo([]),
+            getHeroPathway: jasmine.createSpy('getHeroPathway').and.resolveTo([]),
+            listAchievements: jasmine.createSpy('listAchievements').and.resolveTo([]),
+            addRelation: jasmine.createSpy('addRelation').and.resolveTo({}),
+            removeRelation: jasmine.createSpy('removeRelation').and.resolveTo(),
+          },
+        },
         { provide: ProfileService, useValue: { activeHeroId: () => 'actor-alexey' } },
       ],
     }).compileComponents();
@@ -533,6 +637,70 @@ describe('CharacterShowcasePageComponent', () => {
       url: 'https://example.test/hub-alisa.png',
       showcaseAssetId: undefined,
     });
+  });
+
+  it('renders profile insights, collectible cards shelf, relations panel, and filters views vs activity', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-testid="hero-profile-insights"]')?.textContent).toContain('Природа и уют');
+    expect(el.querySelector('[data-testid="hero-profile-insights"]')?.textContent).toContain('Прогулка с фото');
+    expect(el.querySelector('[data-testid="hero-cards-shelf"]')?.textContent).toContain('Алиса · Cyber City');
+    expect(el.querySelector('[data-testid="hero-cards-shelf"]')?.textContent).toContain('Алиса · Lemon Team');
+    expect(el.querySelector('[data-testid="hero-relations-panel"]')?.textContent).toContain('Юноша');
+
+    // Voice tabs in CharacterProfileInsightsComponent
+    const insightsFixture = TestBed.createComponent(CharacterProfileInsightsComponent);
+    insightsFixture.componentRef.setInput('actorName', 'Алиса');
+    insightsFixture.componentRef.setInput('sampleVoices', {
+      support: 'Поддерживаю!',
+      counter: 'Проверим факты!',
+      paradox: 'Баланс света и уюта.',
+    });
+    insightsFixture.detectChanges();
+    expect(insightsFixture.nativeElement.textContent).toContain('Баланс света и уюта.');
+    const voiceTabs = Array.from(
+      insightsFixture.nativeElement.querySelectorAll('[role="tab"]'),
+    ) as HTMLButtonElement[];
+    voiceTabs[1].click();
+    insightsFixture.detectChanges();
+    expect(insightsFixture.nativeElement.textContent).toContain('Проверим факты!');
+
+    // Theme filter in CharacterCardsShelfComponent
+    const shelfFixture = TestBed.createComponent(CharacterCardsShelfComponent);
+    shelfFixture.componentRef.setInput('actorId', 'actor-alisa');
+    shelfFixture.componentRef.setInput('actorName', 'Алиса');
+    shelfFixture.componentRef.setInput('cards', mockShowcaseData.cards);
+    shelfFixture.detectChanges();
+    expect(shelfFixture.componentInstance.filteredCards().length).toBe(2);
+    shelfFixture.componentInstance.selectedTheme.set('cyberpunk');
+    expect(shelfFixture.componentInstance.filteredCards().length).toBe(1);
+    expect(shelfFixture.componentInstance.filteredCards()[0].title).toContain('Cyber City');
+
+    // Relations panel filter
+    const relFixture = TestBed.createComponent(CharacterRelationsPanelComponent);
+    relFixture.componentRef.setInput('actorId', 'actor-alisa');
+    relFixture.componentRef.setInput('actorName', 'Алиса');
+    relFixture.componentRef.setInput('activeHeroId', 'actor-alexey');
+    relFixture.componentRef.setInput('relations', mockShowcaseData.relations);
+    relFixture.detectChanges();
+    expect(relFixture.componentInstance.filteredItems().length).toBe(1);
+    relFixture.componentInstance.selectedType.set('RIVAL');
+    expect(relFixture.componentInstance.filteredItems().length).toBe(0);
+
+    // Views stream mode filter (views vs activity)
+    const viewsFixture = TestBed.createComponent(CharacterViewsStreamComponent);
+    viewsFixture.componentRef.setInput('actorName', 'Алиса');
+    viewsFixture.componentRef.setInput('seasonsFeedSlug', 'character-actor-alisa');
+    viewsFixture.componentRef.setInput('vectors', []);
+    viewsFixture.componentRef.setInput('views', mockShowcaseData.views);
+    viewsFixture.componentRef.setInput('assets', []);
+    viewsFixture.detectChanges();
+    expect(viewsFixture.componentInstance.filteredViews().length).toBe(2);
+    viewsFixture.componentInstance.viewMode.set('views');
+    expect(viewsFixture.componentInstance.filteredViews().length).toBe(1);
+    expect(viewsFixture.componentInstance.filteredViews()[0].id).toBe('view-1');
+    viewsFixture.componentInstance.viewMode.set('activity');
+    expect(viewsFixture.componentInstance.filteredViews().length).toBe(1);
+    expect(viewsFixture.componentInstance.filteredViews()[0].id).toBe('view-2-event');
   });
 });
 

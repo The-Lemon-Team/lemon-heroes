@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import type { HeroMediaAttachmentDto, HeroPathwayEventDto, TowerAchievementDto } from '@lemon/heroes-sdk';
+import type { HeroMediaAttachmentDto, HeroPathwayEventDto, HeroRelationType, TowerAchievementDto } from '@lemon/heroes-sdk';
 import {
   CharacterShowcaseAsset,
   CharacterViewNote,
@@ -24,6 +24,10 @@ import {
   CroppedAvatarPayload,
 } from './character-avatar-crop-modal.component';
 import { CharacterAvatarPreviewModalComponent } from './character-avatar-preview-modal.component';
+import { CharacterCardsShelfComponent } from './character-cards-shelf.component';
+import { CharacterPathwayPanelComponent } from './character-pathway-panel.component';
+import { CharacterProfileInsightsComponent } from './character-profile-insights.component';
+import { CharacterRelationsPanelComponent } from './character-relations-panel.component';
 import { CharacterShowcaseGalleryComponent } from './character-showcase-gallery.component';
 import { CharacterSkillsPanelComponent } from './character-skills-panel.component';
 import { CharacterViewsStreamComponent } from './character-views-stream.component';
@@ -34,6 +38,10 @@ import { CharacterViewsStreamComponent } from './character-views-stream.componen
   imports: [
     RouterLink,
     ActorAvatarComponent,
+    CharacterProfileInsightsComponent,
+    CharacterCardsShelfComponent,
+    CharacterRelationsPanelComponent,
+    CharacterPathwayPanelComponent,
     CharacterShowcaseGalleryComponent,
     CharacterSkillsPanelComponent,
     CharacterViewsStreamComponent,
@@ -80,6 +88,7 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   });
 
   readonly isAdHocPreview = computed(() => !this.assetBeingPreviewedId() && Boolean(this.adHocPreviewAsset()));
+  readonly allHeroesList = computed(() => this.heroesApi.heroes?.() ?? []);
 
   readonly activeShowcase = computed(() => {
     const data = this.showcaseService.showcase();
@@ -95,6 +104,7 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    void this.heroesApi.loadHeroes?.().catch(() => undefined);
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -115,8 +125,8 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
 
   private async loadHeroProgress(idOrHandle: string): Promise<void> {
     const [pathway, achievements] = await Promise.all([
-      this.heroesApi.getHeroPathway(idOrHandle).catch(() => []),
-      this.heroesApi.listAchievements({ heroId: idOrHandle }).catch(() => []),
+      this.heroesApi.getHeroPathway?.(idOrHandle)?.catch(() => []) ?? Promise.resolve([]),
+      this.heroesApi.listAchievements?.({ heroId: idOrHandle })?.catch(() => []) ?? Promise.resolve([]),
     ]);
     this.pathwayEvents.set(pathway);
     this.heroAchievements.set(achievements);
@@ -231,6 +241,18 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
     const targetId = this.activeShowcase()?.actor.id;
     if (!targetId || sourceId === targetId) return;
     await this.heroesApi.addRelation(sourceId, targetId, relationType);
+    await this.showcaseService.loadShowcase(this.actorId(), { includeSeasons: true });
+  }
+
+  async handleCreateRelation(ev: { targetHeroId: string; relationType: HeroRelationType; note?: string }): Promise<void> {
+    const sourceId = this.activeShowcase()?.actor.id || this.profile.activeHeroId();
+    if (!ev.targetHeroId || sourceId === ev.targetHeroId) return;
+    await this.heroesApi.addRelation(sourceId, ev.targetHeroId, ev.relationType, ev.note);
+    await this.showcaseService.loadShowcase(this.actorId(), { includeSeasons: true });
+  }
+
+  async handleRemoveRelation(ev: { sourceHeroId: string; targetHeroId: string; relationType: HeroRelationType }): Promise<void> {
+    await this.heroesApi.removeRelation?.(ev.sourceHeroId, ev.targetHeroId, ev.relationType);
     await this.showcaseService.loadShowcase(this.actorId(), { includeSeasons: true });
   }
 

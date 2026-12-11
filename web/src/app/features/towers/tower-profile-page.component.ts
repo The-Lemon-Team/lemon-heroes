@@ -12,11 +12,12 @@ import { environment } from '../../../environments/environment';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
 import { getAccentPillClasses, isAudioMedia, isVideoMedia } from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
+import { TowerMembersListComponent } from './tower-members-list.component';
 
 @Component({
   selector: 'app-tower-profile-page',
   standalone: true,
-  imports: [RouterLink, ActorAvatarComponent],
+  imports: [RouterLink, ActorAvatarComponent, TowerMembersListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tower-profile-page.component.html',
 })

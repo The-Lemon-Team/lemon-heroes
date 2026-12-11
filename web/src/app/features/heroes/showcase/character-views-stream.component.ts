@@ -33,6 +33,7 @@ export class CharacterViewsStreamComponent {
   readonly previewMedia = output<{ note: CharacterViewNote; media: HeroMediaAttachmentDto }>();
 
   readonly composerOpen = signal<boolean>(false);
+  readonly viewMode = signal<'all' | 'views' | 'activity'>('all');
   draftTitle = '';
   draftText = '';
   draftType: 'thought' | 'proposal' | 'action' = 'thought';
@@ -41,16 +42,30 @@ export class CharacterViewsStreamComponent {
   draftSelectedAssetId = '';
   draftTodoText = '';
 
+  readonly modeTabs: Array<{ id: 'all' | 'views' | 'activity'; label: string }> = [
+    { id: 'all', label: 'Всё' },
+    { id: 'views', label: 'Взгляды' },
+    { id: 'activity', label: 'События' },
+  ];
+
   readonly filteredViews = computed(() => {
     const vec = this.selectedVector();
-    const list = this.views();
-    if (!vec) return list;
-    return list.filter(
-      (v) =>
+    const mode = this.viewMode();
+    return this.views().filter((v) => {
+      if (mode !== 'all') {
+        const isManual =
+          v.eventKind === 'manual' ||
+          (!v.eventKind && !v.tags.some((t) => t.startsWith('event:') && t !== 'event:manual'));
+        if (mode === 'views' && !isManual) return false;
+        if (mode === 'activity' && isManual) return false;
+      }
+      if (!vec) return true;
+      return (
         v.tags.includes(`vector:${vec}`) ||
         v.tags.includes(vec) ||
-        v.text.toLowerCase().includes(vec.toLowerCase()),
-    );
+        v.text.toLowerCase().includes(vec.toLowerCase())
+      );
+    });
   });
 
   toggleVector(tag: string): void {

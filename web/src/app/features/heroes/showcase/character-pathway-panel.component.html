@@ -1,0 +1,60 @@
+<section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div>
+      <h2 class="font-headline-sm text-base font-bold text-on-surface">
+        Путь героя (Pathway) &amp; Достижения
+      </h2>
+      <p class="font-body-sm text-xs text-on-surface-variant">
+        Переходы между башнями, waypoints, закрытые задачи и награды из Lemon Heroes и Lemon Space.
+      </p>
+    </div>
+    <span class="font-label-code-sm text-[11px] text-on-surface-variant">
+      Вех: {{ pathwayEvents().length }} · Наград: {{ heroAchievements().length }}
+    </span>
+  </div>
+
+  @if (heroAchievements().length > 0) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      @for (ach of heroAchievements(); track ach.id) {
+        <div class="rounded-xl p-2.5 bg-surface-container-low border border-outline-variant/30 flex items-center gap-2.5">
+          <img [src]="ach.imageUrl" [alt]="ach.title" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-outline-variant/20" />
+          <div class="min-w-0">
+            <div class="font-label-ui text-xs font-bold text-on-surface truncate">{{ ach.title }}</div>
+            <div class="font-body-sm text-[11px] text-on-surface-variant line-clamp-1">{{ ach.description }}</div>
+            <div class="font-label-code-sm text-[10px] text-primary mt-0.5">{{ ach.rarity }} · {{ ach.towerElement || 'UNIVERSE' }}</div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (pathwayEvents().length === 0) {
+    <p class="font-body-sm text-xs text-on-surface-variant">
+      Вехи пути пока не зафиксированы — они появляются при вступлении/переходе в башни, движении по waypoints, закрытии задач и получении достижений.
+    </p>
+  } @else {
+    <div class="flex flex-col gap-2">
+      @for (ev of pathwayEvents(); track ev.id) {
+        <div class="rounded-xl p-2.5 bg-surface-container-low border border-outline-variant/25 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-primary/15 text-primary font-bold">
+                {{ ev.eventType }}
+              </span>
+              <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
+                {{ ev.sourceApp }}
+              </span>
+            </div>
+            <div class="font-label-ui text-xs font-bold text-on-surface mt-1">{{ ev.title }}</div>
+            @if (ev.description) {
+              <p class="font-body-sm text-[11px] text-on-surface-variant mt-0.5">{{ ev.description }}</p>
+            }
+          </div>
+          <span class="font-label-code-sm text-[10px] text-on-surface-variant whitespace-nowrap">
+            {{ ev.createdAt.slice(0, 16).replace('T', ' ') }}
+          </span>
+        </div>
+      }
+    </div>
+  }
+</section>

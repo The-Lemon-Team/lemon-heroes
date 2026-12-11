@@ -1,0 +1,141 @@
+<section
+  class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3"
+  data-testid="hero-relations-panel"
+>
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-rounded text-primary text-lg">hub</span>
+        <h2 class="font-headline-sm text-base font-bold text-on-surface">
+          Связи между персонажами ({{ allItems().length }})
+        </h2>
+      </div>
+      <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
+        Союзники, соперники, наставники и подписки {{ actorName() }}. Нажмите на героя, чтобы открыть его витрину.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-wrap">
+      @for (tab of filterTabs; track tab.id) {
+        <button
+          type="button"
+          (click)="selectedType.set(tab.id)"
+          class="px-2.5 py-1 rounded-xl text-xs font-label-ui font-semibold border cursor-pointer"
+          [class]="selectedType() === tab.id
+            ? 'bg-primary text-on-primary border-primary'
+            : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30'"
+        >
+          {{ tab.label }}
+        </button>
+      }
+      @if (availableTargets().length > 0 && activeHeroId() === actorId()) {
+        <button
+          type="button"
+          (click)="composerOpen.set(!composerOpen())"
+          class="px-3 py-1 rounded-xl bg-primary/12 hover:bg-primary/20 text-primary border border-primary/25 font-label-ui text-xs font-bold cursor-pointer"
+        >
+          {{ composerOpen() ? 'Скрыть' : '+ Связь' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (composerOpen()) {
+    <form
+      (ngSubmit)="submitRelation()"
+      class="rounded-xl bg-surface-container-low border border-primary/30 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2"
+    >
+      <select
+        name="draftTargetHeroId"
+        [(ngModel)]="draftTargetHeroId"
+        required
+        class="sm:col-span-4 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs text-on-surface"
+      >
+        <option value="">Выберите героя...</option>
+        @for (hero of availableTargets(); track hero.id) {
+          <option [value]="hero.id">{{ hero.name }}</option>
+        }
+      </select>
+      <select
+        name="draftType"
+        [(ngModel)]="draftType"
+        class="sm:col-span-3 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs text-on-surface"
+      >
+        <option value="ALLY">Союзник (ALLY)</option>
+        <option value="MENTOR">Наставник (MENTOR)</option>
+        <option value="RIVAL">Соперник (RIVAL)</option>
+        <option value="FOLLOW">Подписка (FOLLOW)</option>
+      </select>
+      <input
+        type="text"
+        name="draftNote"
+        [(ngModel)]="draftNote"
+        placeholder="Контекст связи (почему связаны)..."
+        class="sm:col-span-3 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs text-on-surface"
+      />
+      <button
+        type="submit"
+        [disabled]="!draftTargetHeroId || submitting()"
+        class="sm:col-span-2 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold cursor-pointer disabled:opacity-50"
+      >
+        Добавить
+      </button>
+    </form>
+  }
+
+  @if (filteredItems().length === 0) {
+    <p class="font-body-sm text-xs text-on-surface-variant">
+      Связи выбранного типа пока не добавлены.
+    </p>
+  } @else {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      @for (item of filteredItems(); track item.id + '-' + item.direction) {
+        <div class="rounded-xl p-2.5 bg-surface-container-low border border-outline-variant/25 flex items-start justify-between gap-2">
+          <a
+            [routerLink]="['/heroes', item.otherHeroId]"
+            class="flex items-start gap-2.5 min-w-0 flex-1 no-underline group"
+          >
+            <app-actor-avatar
+              [avatar]="item.otherHeroAvatarIcon"
+              [imageUrl]="item.otherHeroAvatarImageUrl"
+              containerClass="w-10 h-10 rounded-xl shrink-0 ring-1 ring-outline-variant/30"
+            />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span
+                  class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full border font-bold"
+                  [class]="relationMeta(item.relationType).badgeClass"
+                >
+                  {{ relationMeta(item.relationType).label }}
+                </span>
+                <span class="font-label-code-sm text-[10px] text-on-surface-variant">
+                  {{ item.direction === 'outgoing' ? '→ Исходящая' : '← Входящая' }}
+                </span>
+              </div>
+              <div class="font-label-ui text-xs font-bold text-on-surface group-hover:text-primary truncate mt-1">
+                {{ item.otherHeroName }}
+              </div>
+              @if (item.note) {
+                <p class="font-body-sm text-[11px] text-on-surface-variant mt-0.5 line-clamp-2">
+                  {{ item.note }}
+                </p>
+              }
+            </div>
+          </a>
+
+          @if (canRemove(item)) {
+            <button
+              type="button"
+              (click)="removeRelation.emit({ sourceHeroId: item.sourceHeroId, targetHeroId: item.targetHeroId, relationType: item.relationType })"
+              title="Удалить связь"
+              aria-label="Удалить связь"
+              class="p-1 rounded-lg text-on-surface-variant hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer shrink-0"
+            >
+              <span class="material-symbols-rounded text-sm">close</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

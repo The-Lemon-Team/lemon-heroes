@@ -34,21 +34,40 @@
     </button>
   </div>
 
-  <!-- DEVELOPMENT VECTORS -->
-  <div class="flex items-center gap-1.5 flex-wrap">
-    <span class="font-label-code-sm text-[11px] text-on-surface-variant mr-1">Векторы:</span>
-    @for (vec of vectors(); track vec.tag) {
-      <button
-        type="button"
-        (click)="toggleVector(vec.tag)"
-        [class]="getVectorChipClasses(vec.tag)"
-      >
-        <span>#{{ vec.label }}</span>
-        @if (vec.notesCount + vec.assetsCount > 0) {
-          <span class="opacity-75">({{ vec.notesCount + vec.assetsCount }})</span>
-        }
-      </button>
-    }
+  <!-- DEVELOPMENT VECTORS & MODE -->
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <span class="font-label-code-sm text-[11px] text-on-surface-variant mr-1">Векторы:</span>
+      @for (vec of vectors(); track vec.tag) {
+        <button
+          type="button"
+          (click)="toggleVector(vec.tag)"
+          [class]="getVectorChipClasses(vec.tag)"
+        >
+          <span>#{{ vec.label }}</span>
+          @if (vec.notesCount + vec.assetsCount > 0) {
+            <span class="opacity-75">({{ vec.notesCount + vec.assetsCount }})</span>
+          }
+        </button>
+      }
+    </div>
+
+    <div class="flex items-center gap-1" role="tablist" aria-label="Фильтр потока взглядов">
+      @for (tab of modeTabs; track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="viewMode() === tab.id"
+          (click)="viewMode.set(tab.id)"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-label-ui font-semibold border cursor-pointer transition-colors"
+          [class]="viewMode() === tab.id
+            ? 'bg-primary text-on-primary border-primary'
+            : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30 hover:text-on-surface'"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
   </div>
 
   <!-- COMPOSER -->

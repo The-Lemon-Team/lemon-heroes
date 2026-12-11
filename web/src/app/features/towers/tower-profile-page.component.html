@@ -69,38 +69,7 @@
       </div>
     </header>
 
-    <section class="flex flex-col gap-3">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="font-headline-sm text-lg font-bold">Герои башни</h2>
-        <span class="font-label-code-sm text-[11px] text-on-surface-variant">{{ d.heroes.length }} в составе</span>
-      </div>
-
-      @if (d.heroes.length === 0) {
-        <div class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 text-sm text-on-surface-variant">
-          Пока нет героев, закреплённых за этой башней.
-        </div>
-      } @else {
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
-          @for (hero of d.heroes; track hero.id) {
-            <a
-              [routerLink]="['/heroes', hero.handle]"
-              class="rounded-2xl p-3 bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex items-center gap-3 no-underline text-on-surface hover:border-primary/50 transition-colors"
-            >
-              <app-actor-avatar
-                [avatar]="hero.avatarIcon"
-                [imageUrl]="hero.avatarImageUrl"
-                containerClass="w-12 h-12 rounded-xl ring-2 ring-primary/20"
-              />
-              <div class="min-w-0">
-                <div class="font-headline-sm text-sm font-bold truncate">{{ hero.name }}</div>
-                <div class="font-body-sm text-[11px] text-on-surface-variant truncate">{{ hero.title }}</div>
-                <div class="font-label-code-sm text-[10px] text-on-surface-variant mt-0.5">{{ hero.rankLabel }}</div>
-              </div>
-            </a>
-          }
-        </div>
-      }
-    </section>
+    <app-tower-members-list [heroes]="d.heroes" />
 
     <section class="flex flex-col gap-3">
       <div class="flex items-center justify-between gap-2">

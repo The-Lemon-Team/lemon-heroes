@@ -1,0 +1,122 @@
+<section
+  class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start"
+  data-testid="hero-profile-insights"
+>
+  <!-- Work Principles, Desire & Affinities -->
+  <div class="lg:col-span-7 rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-rounded text-primary text-lg">psychology_alt</span>
+        <h2 class="font-headline-sm text-base font-bold text-on-surface">
+          Принципы работы &amp; Интересы · {{ actorName() }}
+        </h2>
+      </div>
+      <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
+        Позиция персонажа, условия включения в задачи и интересы для команды и ИИ-агентов.
+      </p>
+    </div>
+
+    @if (paradoxPhilosophy()) {
+      <div class="rounded-xl p-3 bg-surface-container-low border-l-2 border-primary">
+        <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-primary font-bold block">
+          Принцип работы (paradoxPhilosophy)
+        </span>
+        <p class="font-body-sm text-xs text-on-surface mt-1 leading-relaxed">
+          {{ paradoxPhilosophy() }}
+        </p>
+      </div>
+    }
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      @if (favoriteDesire() || affinities().length > 0) {
+        <div class="rounded-xl p-3 bg-surface-container-low border border-outline-variant/25 flex flex-col gap-2">
+          @if (favoriteDesire()) {
+            <div>
+              <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant font-bold block">
+                Драйвер &amp; Желание
+              </span>
+              <p class="font-body-sm text-xs text-on-surface mt-0.5 leading-snug">
+                {{ favoriteDesire() }}
+              </p>
+            </div>
+          }
+          @if (affinities().length > 0) {
+            <div>
+              <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant font-bold block mb-1">
+                Интересы
+              </span>
+              <div class="flex flex-wrap gap-1">
+                @for (tag of affinities(); track tag) {
+                  <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface">
+                    #{{ tag }}
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (workConditions().length > 0) {
+        <div class="rounded-xl p-3 bg-surface-container-low border border-outline-variant/25 flex flex-col gap-1.5">
+          <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">
+            Когда включается в дело
+          </span>
+          <ul class="flex flex-col gap-1.5 m-0 p-0 list-none">
+            @for (cond of workConditions(); track cond) {
+              <li class="flex items-start gap-1.5 font-body-sm text-xs text-on-surface leading-snug">
+                <span class="text-primary font-bold">•</span>
+                <span>{{ cond }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Sample Voices -->
+  <div class="lg:col-span-5 rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-rounded text-primary text-lg">record_voice_over</span>
+        <h2 class="font-headline-sm text-base font-bold text-on-surface">
+          Голос героя
+        </h2>
+      </div>
+      <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
+        Тональность и характерные реплики при поддержке, споре и синтезе.
+      </p>
+    </div>
+
+    @if (hasVoiceSamples()) {
+      <div class="flex items-center gap-1.5 flex-wrap" role="tablist" aria-label="Режимы голоса героя">
+        @for (tab of voiceTabs; track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeVoiceTab() === tab.id"
+            (click)="activeVoiceTab.set(tab.id)"
+            class="px-2.5 py-1 rounded-xl text-xs font-label-ui font-semibold border cursor-pointer transition-colors"
+            [class]="activeVoiceTab() === tab.id
+              ? 'bg-primary text-on-primary border-primary'
+              : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30 hover:text-on-surface'"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <blockquote
+        role="tabpanel"
+        class="rounded-xl p-3.5 bg-surface-container-low border border-outline-variant/25 font-body-sm text-xs italic text-on-surface leading-relaxed m-0"
+      >
+        «{{ activeVoiceText() }}»
+      </blockquote>
+    } @else {
+      <p class="font-body-sm text-xs text-on-surface-variant">
+        Примеры реплик для этого персонажа пока не добавлены.
+      </p>
+    }
+  </div>
+</section>
