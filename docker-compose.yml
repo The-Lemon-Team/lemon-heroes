@@ -39,6 +39,9 @@ services:
       LEMON_MEDIA_HUB_URL: ${LEMON_MEDIA_HUB_URL:-http://host.docker.internal:3005}
       LEMON_MEDIA_HUB_USERNAME: ${LEMON_MEDIA_HUB_USERNAME:-admin}
       LEMON_MEDIA_HUB_PASSWORD: ${LEMON_MEDIA_HUB_PASSWORD:-lemon_admin_change_me}
+      LEMON_BOARDS_URL: ${LEMON_BOARDS_URL:-http://host.docker.internal:3060}
+      LEMON_BOARDS_WEB_URL: ${LEMON_BOARDS_WEB_URL:-http://192.168.1.100:4260}
+      LEMON_HEROES_NOTIFICATIONS_BOARD_SLUG: ${LEMON_HEROES_NOTIFICATIONS_BOARD_SLUG:-lemon-heroes-notifications}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       NO_PROXY: "localhost,127.0.0.1,postgres,api,host.docker.internal,192.168.1.100"
       no_proxy: "localhost,127.0.0.1,postgres,api,host.docker.internal,192.168.1.100"
