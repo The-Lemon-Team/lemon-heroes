@@ -74,11 +74,25 @@ export function registerRealHeroAvatars(entries: ReadonlyArray<HeroAvatarRegistr
   for (const entry of entries) {
     const url = entry?.avatarImageUrl?.trim();
     if (!url) continue;
-    for (const rawKey of [entry.id, entry.actorId, entry.avatarIcon]) {
-      const key = rawKey?.trim();
+    const idKey = entry.id?.trim();
+    const actorIdKey = entry.actorId?.trim();
+    const iconKey = entry.avatarIcon?.trim();
+
+    for (const key of [idKey, actorIdKey]) {
       if (!key || REAL_AVATAR_REGISTRY.get(key) === url) continue;
       REAL_AVATAR_REGISTRY.set(key, url);
       changed = true;
+    }
+
+    if (iconKey) {
+      const canonicalOwner = `actor-${iconKey}`;
+      const isCanonicalOwner = idKey === canonicalOwner || actorIdKey === canonicalOwner;
+      const existingIconUrl = REAL_AVATAR_REGISTRY.get(iconKey);
+      // Do not allow non-canonical actors sharing an icon key (e.g. okatsiya -> alisa) to hijack it.
+      if ((!existingIconUrl || isCanonicalOwner) && existingIconUrl !== url) {
+        REAL_AVATAR_REGISTRY.set(iconKey, url);
+        changed = true;
+      }
     }
   }
   if (changed) {

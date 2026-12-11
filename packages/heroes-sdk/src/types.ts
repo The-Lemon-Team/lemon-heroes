@@ -121,6 +121,7 @@ export interface CharacterViewNoteDto {
   dateKey: string;
   time: string;
   type: string;
+  eventKind?: HeroFeedEventKind;
   actorId: string;
   actorName: string;
   title: string | null;
@@ -128,6 +129,7 @@ export interface CharacterViewNoteDto {
   moodEmoji: string | null;
   tags: string[];
   mediaAttachments: HeroMediaAttachmentDto[];
+  cardId?: string | null;
   isPinnedToHero: boolean;
   votesCount: number;
   seasonsNoteId: string | null;
@@ -455,4 +457,38 @@ export interface HeroPostDto {
   seasonsSyncedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export type NotificationSourceKind = 'NATIVE' | 'BOARD' | 'LOCAL';
+
+export interface HeroNotificationDto {
+  id: string;
+  source: NotificationSourceKind;
+  priority: number;
+  title: string;
+  message: string;
+  badge?: string | null;
+  emoji?: string | null;
+  actorId?: string | null;
+  actorName?: string | null;
+  coActorId?: string | null;
+  coActorName?: string | null;
+  ctaLabel?: string | null;
+  ctaUrl?: string | null;
+  boardSlug?: string | null;
+  boardNoteId?: string | null;
+  dateKey?: string | null;
+  time?: string | null;
+  isPinned?: boolean;
+  tags?: string[];
+  createdAt: string;
+  expiresAt?: string | null;
+}
+
+export interface NotificationsFeedResponseDto {
+  items: HeroNotificationDto[];
+  primaryCount: number;
+  boardCount: number;
+  boardSlug: string;
+  boardUrl: string;
 }

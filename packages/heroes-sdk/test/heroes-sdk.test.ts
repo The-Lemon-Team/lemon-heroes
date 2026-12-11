@@ -79,10 +79,24 @@ test('registerRealHeroAvatars notifies subscribers and resolves actor-/icon alia
       { id: 'actor-ansy', avatarIcon: 'ansy', avatarImageUrl: '/api/media/ansy-test/file/full' },
     ]);
     assert.equal(events.length, 1);
+
+    // Non-canonical actor sharing another hero's avatarIcon must not overwrite canonical icon mapping
+    registerRealHeroAvatars([
+      { id: 'actor-okatsiya', avatarIcon: 'alisa', avatarImageUrl: '/api/media/okatsiya-test/file/full' },
+    ]);
+    assert.equal(
+      resolveHeroAvatarImageUrl({ avatar: 'alisa' }),
+      '/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/full',
+    );
+    assert.equal(
+      resolveHeroAvatarImageUrl({ avatar: 'actor-okatsiya' }),
+      '/api/media/okatsiya-test/file/full',
+    );
   } finally {
     unsubscribe();
     registerRealHeroAvatar('actor-ansy', null);
     registerRealHeroAvatar('ansy', null);
+    registerRealHeroAvatar('actor-okatsiya', null);
   }
 });
 
