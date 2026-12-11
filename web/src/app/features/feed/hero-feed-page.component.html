@@ -52,15 +52,25 @@
         <option value="summary">📜 Summary</option>
       </select>
       <select
-        [(ngModel)]="draftCardId"
+        [ngModel]="draftCardId()"
+        (ngModelChange)="draftCardId.set($event)"
         class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
       >
         <option value="">Без карточки</option>
         @for (card of cards(); track card.id) {
-          <option [value]="card.id">🃏 {{ card.title }}</option>
+          <option [value]="card.id">🃏 {{ card.cardType }} · {{ card.title }}</option>
         }
       </select>
     </div>
+
+    @if (selectedDraftCard(); as draftCard) {
+      <app-hero-card-embed
+        [card]="draftCard"
+        [compact]="true"
+        [removable]="true"
+        (remove)="draftCardId.set('')"
+      />
+    }
 
     <textarea
       rows="3"
@@ -97,7 +107,7 @@
       </div>
       <button
         type="button"
-        [disabled]="submitting() || (!draftText.trim() && queuedMedia().length === 0)"
+        [disabled]="submitting() || (!draftText.trim() && queuedMedia().length === 0 && !draftCardId())"
         (click)="publishPost()"
         class="px-4 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer"
       >
@@ -284,6 +294,7 @@
                       class="block rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-low group"
                     >
                       <img
+                        appSmoothImage
                         [src]="media.thumbnailUrl || media.url"
                         [alt]="media.caption || media.filename || post.heroName"
                         class="w-full max-h-72 object-cover transition-transform duration-200 group-hover:scale-[1.02]"
@@ -297,13 +308,17 @@
           }
 
           @if (post.cardId) {
-            <a
-              routerLink="/cards"
-              class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs font-label-ui font-semibold text-amber-900 dark:text-amber-200 no-underline w-fit"
-            >
-              <span class="material-symbols-rounded text-base">style</span>
-              <span>Прикреплена карточка: {{ resolveCardTitle(post.cardId) }}</span>
-            </a>
+            @if (resolveCard(post.cardId); as attachedCard) {
+              <app-hero-card-embed [card]="attachedCard" />
+            } @else {
+              <a
+                routerLink="/cards"
+                class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs font-label-ui font-semibold text-amber-900 dark:text-amber-200 no-underline w-fit"
+              >
+                <span class="material-symbols-rounded text-base">style</span>
+                <span>Прикреплена карточка: {{ resolveCardTitle(post.cardId) }}</span>
+              </a>
+            }
           }
 
           @if (post.tags.length > 0) {

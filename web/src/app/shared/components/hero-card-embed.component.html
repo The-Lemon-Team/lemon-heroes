@@ -1,0 +1,87 @@
+<div
+  class="rounded-xl border p-2.5 flex items-start gap-3 transition-colors"
+  [class]="card().cardType === 'DECISION'
+    ? 'bg-amber-500/10 border-amber-500/30'
+    : 'bg-surface-container-low border-outline-variant/30'"
+  data-testid="hero-card-embed"
+>
+  <a
+    [routerLink]="['/cards']"
+    [queryParams]="{ heroId: card().heroId }"
+    class="shrink-0 w-14 h-14 rounded-xl overflow-hidden bg-surface-container-high border border-outline-variant/25 flex items-center justify-center no-underline"
+  >
+    @if (card().thumbnailUrl || card().artworkUrl) {
+      <img
+        appSmoothImage
+        [src]="card().thumbnailUrl || card().artworkUrl"
+        [alt]="card().title"
+        loading="lazy"
+        class="w-full h-full object-cover"
+      />
+    } @else {
+      <app-actor-avatar
+        [avatar]="card().heroAvatarIcon || 'alisa'"
+        [imageUrl]="card().heroAvatarImageUrl"
+        containerClass="w-14 h-14 rounded-xl"
+      />
+    }
+  </a>
+
+  <div class="min-w-0 flex-1 flex flex-col gap-1">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <span
+        class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold inline-flex items-center gap-1"
+        [class]="typeMeta().badgeClass"
+      >
+        <span class="material-symbols-rounded text-[12px] leading-none">{{ typeMeta().icon }}</span>
+        <span>{{ card().cardType }}</span>
+      </span>
+      <span
+        class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full border font-bold"
+        [class]="rarityClass()"
+      >
+        {{ card().rarity }}
+      </span>
+      @if (card().era) {
+        <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+          {{ card().era }}
+        </span>
+      }
+      @if (card().style) {
+        <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+          {{ card().style }}
+        </span>
+      }
+    </div>
+
+    <a
+      [routerLink]="['/cards']"
+      [queryParams]="{ heroId: card().heroId }"
+      class="font-headline-sm text-xs font-bold text-on-surface hover:text-primary no-underline line-clamp-1"
+    >
+      {{ card().title }}
+    </a>
+
+    @if (card().subtitle) {
+      <p class="font-body-sm text-[11px] font-semibold text-on-surface-variant line-clamp-1">
+        {{ card().subtitle }}
+      </p>
+    }
+    @if (!compact() && card().description) {
+      <p class="font-body-sm text-[11px] text-on-surface-variant line-clamp-2">
+        {{ card().description }}
+      </p>
+    }
+  </div>
+
+  @if (removable()) {
+    <button
+      type="button"
+      (click)="remove.emit()"
+      aria-label="Убрать карточку из поста"
+      class="w-6 h-6 rounded-lg hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0 cursor-pointer"
+    >
+      <span class="material-symbols-rounded text-sm">close</span>
+    </button>
+  }
+</div>

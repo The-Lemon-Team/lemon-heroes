@@ -49,10 +49,9 @@
           <label class="flex flex-col gap-1">
             <span class="font-semibold text-on-surface-variant">Тип</span>
             <select [(ngModel)]="cardType" class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
-              <option value="IDENTITY">IDENTITY</option>
-              <option value="SKIN">SKIN</option>
-              <option value="ERA">ERA</option>
-              <option value="DECISION">DECISION</option>
+              <option value="SKIN">SKIN (Скин / Образ)</option>
+              <option value="DECISION">DECISION (Принцип)</option>
+              <option value="IDENTITY">IDENTITY (Профиль)</option>
             </select>
           </label>
           <label class="flex flex-col gap-1">
@@ -74,9 +73,50 @@
           </label>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Подзаголовок / Тезис</span>
+            <input
+              type="text"
+              [(ngModel)]="subtitle"
+              [placeholder]="cardType === 'DECISION' ? 'Decision Card · Строгие инварианты' : 'Собранный образ · Эпоха'"
+              class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
+            />
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Намерение (Intent)</span>
+              <select [(ngModel)]="intent" class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+                <option value="showcase">showcase</option>
+                <option value="support">support</option>
+                <option value="counter">counter</option>
+                <option value="paradox">paradox</option>
+                <option value="summary">summary</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Башня</span>
+              <select [(ngModel)]="tower" class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
+                <option value="">Без башни</option>
+                <option value="FIRE">FIRE</option>
+                <option value="AIR">AIR</option>
+                <option value="EARTH">EARTH</option>
+                <option value="WATER">WATER</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
         <label class="flex flex-col gap-1">
-          <span class="font-semibold text-on-surface-variant">Описание / Назначение карточки</span>
-          <textarea rows="2" [(ngModel)]="description" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"></textarea>
+          <span class="font-semibold text-on-surface-variant">
+            {{ cardType === 'DECISION' ? 'Принцип героя и когда применять' : 'Описание / Назначение карточки' }}
+          </span>
+          <textarea
+            rows="2"
+            [(ngModel)]="description"
+            [placeholder]="cardType === 'DECISION' ? 'Какое правило или подход предлагает герой при решении задачи' : 'Описание образа, стиля или контекста карточки'"
+            class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
+          ></textarea>
         </label>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

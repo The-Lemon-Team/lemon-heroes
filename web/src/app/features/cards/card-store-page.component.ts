@@ -1,16 +1,23 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import type { CollectibleHeroCardDto, HeroCardRarity, HeroCardType } from '@lemon/heroes-sdk';
+import type { CollectibleHeroCardDto, HeroCardType } from '@lemon/heroes-sdk';
+import { SmoothImageDirective } from '../../core/directives/smooth-image.directive';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
-import { TOWER_META } from '../../core/utils/hero-ui.utils';
+import {
+  getCardOverlayRarityBadgeClass,
+  getCardStatEntries,
+  getHeroCardTypeMeta,
+  HERO_CARD_TYPE_TABS,
+  TOWER_META,
+} from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
 import { CardCreateModalComponent, CreateCardFormPayload } from './card-create-modal.component';
 
 @Component({
   selector: 'app-card-store-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, ActorAvatarComponent, CardCreateModalComponent],
+  imports: [FormsModule, RouterLink, ActorAvatarComponent, CardCreateModalComponent, SmoothImageDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './card-store-page.component.html',
 })
@@ -19,6 +26,10 @@ export class CardStorePageComponent implements OnInit {
   private readonly router = inject(Router);
   protected readonly heroesApi = inject(HeroesApiService);
   protected readonly towerMeta = TOWER_META;
+  protected readonly cardTypeTabs = HERO_CARD_TYPE_TABS;
+  protected readonly getHeroCardTypeMeta = getHeroCardTypeMeta;
+  protected readonly rarityBadgeClass = getCardOverlayRarityBadgeClass;
+  protected readonly getCardStatEntries = getCardStatEntries;
 
   readonly cards = signal<CollectibleHeroCardDto[]>([]);
   readonly loading = signal<boolean>(false);
@@ -26,7 +37,33 @@ export class CardStorePageComponent implements OnInit {
   readonly createModalOpen = signal<boolean>(false);
   readonly selectedType = signal<'ALL' | HeroCardType>('ALL');
   readonly filterHeroId = signal<string>('');
-  searchQuery = '';
+  readonly searchQuery = signal<string>('');
+
+  readonly visibleCards = computed<CollectibleHeroCardDto[]>(() => {
+    const selected = this.selectedType();
+    const q = this.searchQuery().trim().toLowerCase();
+    return this.cards().filter((c) => {
+      if (selected === 'SKIN') {
+        if (c.cardType !== 'SKIN' && c.cardType !== 'ERA') return false;
+      } else if (selected !== 'ALL' && c.cardType !== selected) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = [
+        c.title,
+        c.subtitle,
+        c.description,
+        c.heroName,
+        c.era,
+        c.style,
+        ...(c.tags ?? []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  });
 
   readonly selectedHeroLabel = computed(() => {
     const raw = this.filterHeroId().trim();
@@ -63,10 +100,12 @@ export class CardStorePageComponent implements OnInit {
   async loadCards(): Promise<void> {
     this.loading.set(true);
     try {
+      const selected = this.selectedType();
       const list = await this.heroesApi.listCards({
         heroId: this.filterHeroId() || undefined,
-        cardType: this.selectedType() === 'ALL' ? undefined : this.selectedType(),
-        search: this.searchQuery.trim() || undefined,
+        // SKIN tab unifies both SKIN and legacy ERA cards client-side.
+        cardType: selected === 'ALL' || selected === 'SKIN' ? undefined : selected,
+        search: this.searchQuery().trim() || undefined,
       });
       this.cards.set(list);
     } finally {
@@ -87,19 +126,6 @@ export class CardStorePageComponent implements OnInit {
       await this.loadCards();
     } finally {
       this.saving.set(false);
-    }
-  }
-
-  rarityBadgeClass(rarity: HeroCardRarity): string {
-    switch (rarity) {
-      case 'MYTHIC':
-        return 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40';
-      case 'EPIC':
-        return 'bg-violet-500/20 text-violet-800 dark:text-violet-200 border-violet-500/40';
-      case 'RARE':
-        return 'bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 border-cyan-500/40';
-      default:
-        return 'bg-surface-container-high text-on-surface-variant border-outline-variant/30';
     }
   }
 }

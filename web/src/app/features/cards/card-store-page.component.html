@@ -2,10 +2,10 @@
   <header class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
       <h1 class="font-headline-sm text-xl font-bold text-on-surface">
-        Хранилище Карточек ({{ cards().length }})
+        Хранилище Карточек ({{ visibleCards().length }})
       </h1>
       <p class="font-body-sm text-xs text-on-surface-variant">
-        Коллекционные карточки героев, образы эпох (Cyber City, Realistic v3) и Decision Cards для ИИ-агентов
+        Фирменные принципы героев (DECISION), скины и образы эпох (SKIN) и быстрая публикация в Ленту
       </p>
     </div>
 
@@ -19,19 +19,30 @@
   </header>
 
   <section class="flex items-center justify-between gap-3 flex-wrap">
-    <div class="flex items-center gap-1.5 flex-wrap">
-      @for (t of ['ALL', 'IDENTITY', 'SKIN', 'ERA', 'DECISION']; track t) {
-        <button
-          type="button"
-          (click)="setType($any(t))"
-          class="px-3 py-1.5 rounded-xl text-xs font-label-ui font-semibold border cursor-pointer"
-          [class]="selectedType() === t
-            ? 'bg-primary text-on-primary border-primary'
-            : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30'"
-        >
-          {{ t === 'ALL' ? 'Все карточки' : t }}
-        </button>
-      }
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- Unified segmented island track (lemon-boards style) -->
+      <div
+        role="tablist"
+        aria-label="Фильтр типов карточек"
+        class="inline-flex items-center flex-wrap p-1 rounded-2xl bg-surface-container-low border border-outline-variant/30 gap-0.5"
+      >
+        @for (tab of cardTypeTabs; track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="selectedType() === tab.id"
+            (click)="setType(tab.id)"
+            class="px-3 py-1.5 rounded-xl text-xs font-label-ui font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all"
+            [class]="selectedType() === tab.id
+              ? 'bg-surface-container-lowest text-primary shadow-xs font-bold'
+              : 'text-on-surface-variant hover:text-on-surface'"
+          >
+            <span class="material-symbols-rounded text-sm leading-none">{{ tab.icon }}</span>
+            <span>{{ tab.label }}</span>
+          </button>
+        }
+      </div>
+
       @if (filterHeroId()) {
         <button
           type="button"
@@ -44,50 +55,90 @@
       }
     </div>
 
-    <input
-      type="search"
-      [(ngModel)]="searchQuery"
-      (keyup.enter)="loadCards()"
-      placeholder="Поиск по карточкам, эпохам, тегам..."
-      class="px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface w-60"
-    />
+    <!-- Embedded search island -->
+    <div
+      role="search"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs w-full sm:w-72 focus-within:border-primary/50 transition-colors"
+    >
+      <span class="material-symbols-rounded text-base text-on-surface-variant shrink-0">search</span>
+      <input
+        type="search"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        (keyup.enter)="loadCards()"
+        placeholder="Поиск по принципам, скинам, героям..."
+        aria-label="Поиск карточек"
+        class="flex-1 min-w-0 bg-transparent border-0 outline-none text-xs text-on-surface"
+      />
+      @if (searchQuery().trim()) {
+        <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-bold">
+          {{ visibleCards().length }}
+        </span>
+        <button
+          type="button"
+          (click)="searchQuery.set('')"
+          aria-label="Сбросить поиск"
+          class="w-5 h-5 rounded-md hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center cursor-pointer"
+        >
+          <span class="material-symbols-rounded text-sm leading-none">close</span>
+        </button>
+      }
+    </div>
   </section>
 
   @if (loading()) {
     <div class="rounded-2xl p-8 bg-surface-container-lowest border border-outline-variant/30 text-center text-xs text-on-surface-variant">
       Загрузка карточек героев...
     </div>
+  } @else if (visibleCards().length === 0) {
+    <div class="rounded-2xl p-8 bg-surface-container-lowest border border-outline-variant/30 text-center text-xs text-on-surface-variant">
+      По текущему фильтру карточки не найдены.
+    </div>
   } @else {
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md">
-      @for (card of cards(); track card.id) {
+      @for (card of visibleCards(); track card.id) {
         <article class="rounded-2xl overflow-hidden bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col justify-between">
           <div>
-            <div class="h-44 bg-surface-container-low relative flex items-center justify-center overflow-hidden">
+            <div
+              class="h-44 relative flex items-center justify-center overflow-hidden"
+              [class]="card.cardType === 'DECISION' && !(card.thumbnailUrl || card.artworkUrl)
+                ? 'bg-gradient-to-br from-amber-500/15 via-surface-container-low to-primary/10'
+                : 'bg-surface-container-low'"
+            >
               @if (card.thumbnailUrl || card.artworkUrl) {
-                <img [src]="card.thumbnailUrl || card.artworkUrl" [alt]="card.title" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+                <img appSmoothImage [src]="card.thumbnailUrl || card.artworkUrl" [alt]="card.title" class="w-full h-full object-cover" loading="lazy" />
               } @else {
                 <app-actor-avatar
                   [avatar]="card.heroAvatarIcon || 'alisa'"
                   [imageUrl]="card.heroAvatarImageUrl"
-                  containerClass="w-24 h-24 rounded-2xl shadow-md"
+                  containerClass="w-24 h-24 rounded-2xl shadow-md ring-2 ring-primary/20"
                 />
               }
               <span class="absolute top-2.5 left-2.5 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold backdrop-blur-sm" [class]="rarityBadgeClass(card.rarity)">
                 {{ card.rarity }}
               </span>
-              <span class="absolute top-2.5 right-2.5 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-black/60 text-white font-bold">
-                {{ card.cardType }}
+              <span
+                class="absolute top-2.5 right-2.5 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold inline-flex items-center gap-1 backdrop-blur-sm"
+                [class]="getHeroCardTypeMeta(card.cardType).overlayClass"
+              >
+                <span class="material-symbols-rounded text-[12px] leading-none">{{ getHeroCardTypeMeta(card.cardType).icon }}</span>
+                <span>{{ card.cardType === 'ERA' ? 'SKIN · ERA' : card.cardType }}</span>
               </span>
             </div>
 
             <div class="p-space-md flex flex-col gap-2">
-              <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <a [routerLink]="['/heroes', card.heroId]" class="text-xs font-label-ui font-bold text-primary no-underline hover:underline">
                   {{ card.heroName || card.heroId }}
                 </a>
                 @if (card.era) {
                   <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant">
                     era: {{ card.era }}
+                  </span>
+                }
+                @if (card.style) {
+                  <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant">
+                    {{ card.style }}
                   </span>
                 }
                 @if (card.tower) {
@@ -104,6 +155,17 @@
               @if (card.description) {
                 <p class="font-body-sm text-xs text-on-surface-variant">{{ card.description }}</p>
               }
+              @if (getCardStatEntries(card.stats); as statList) {
+                @if (statList.length > 0) {
+                  <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                    @for (st of statList; track st.key) {
+                      <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-lg bg-surface-container-low text-on-surface-variant border border-outline-variant/20">
+                        {{ st.key }}: <strong class="text-on-surface">{{ st.value }}</strong>
+                      </span>
+                    }
+                  </div>
+                }
+              }
               @if (card.prompt) {
                 <span class="font-label-code-sm text-[10px] text-outline truncate" [title]="card.prompt">
                   Prompt: {{ card.prompt }}
@@ -112,10 +174,18 @@
             </div>
           </div>
 
-          <footer class="px-space-md py-2.5 border-t border-outline-variant/20 flex items-center justify-between text-[11px]">
-            <span class="font-label-code-sm text-on-surface-variant">intent: {{ card.intent }}</span>
-            <a [routerLink]="['/heroes', card.heroId]" class="font-label-ui font-bold text-primary no-underline hover:underline">
-              Открыть витрину →
+          <footer class="px-space-md py-2.5 border-t border-outline-variant/20 flex items-center justify-between gap-2 text-[11px]">
+            <a
+              [routerLink]="['/feed']"
+              [queryParams]="{ cardId: card.id, intent: card.intent }"
+              data-testid="card-post-with-card-btn"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-ui font-bold no-underline transition-colors"
+            >
+              <span class="material-symbols-rounded text-sm leading-none">dynamic_feed</span>
+              <span>Пост с карточкой</span>
+            </a>
+            <a [routerLink]="['/heroes', card.heroId]" class="font-label-ui font-semibold text-on-surface-variant hover:text-primary no-underline hover:underline">
+              Витрина →
             </a>
           </footer>
         </article>

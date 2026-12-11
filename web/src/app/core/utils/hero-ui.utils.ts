@@ -3,6 +3,8 @@ import type {
   ActorSkillLevel,
   ArenaAccentColor,
   ArenaTower,
+  HeroCardRarity,
+  HeroCardType,
   HeroFeedEventKind,
   ShowcaseAssetSlot,
 } from '@lemon/heroes-sdk';
@@ -220,4 +222,96 @@ export function getAccentPillClasses(color: ArenaAccentColor | string): string {
     default:
       return 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-500/30';
   }
+}
+
+export const HERO_CARD_TYPE_TABS: Array<{
+  id: 'ALL' | HeroCardType;
+  label: string;
+  shortLabel: string;
+  icon: string;
+  badgeClass: string;
+  overlayClass: string;
+}> = [
+  {
+    id: 'ALL',
+    label: 'Все карточки',
+    shortLabel: 'Все',
+    icon: 'style',
+    badgeClass: 'bg-surface-container-high text-on-surface border-outline-variant/30',
+    overlayClass: 'bg-slate-950/80 text-slate-100 border-white/20',
+  },
+  {
+    id: 'DECISION',
+    label: 'Принципы (DECISION)',
+    shortLabel: 'Принцип',
+    icon: 'psychology',
+    badgeClass: 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-500/40',
+    overlayClass: 'bg-slate-950/85 text-amber-300 border-amber-400/50',
+  },
+  {
+    id: 'SKIN',
+    label: 'Скины и образы (SKIN)',
+    shortLabel: 'Скин',
+    icon: 'palette',
+    badgeClass: 'bg-violet-500/20 text-violet-800 dark:text-violet-200 border-violet-500/40',
+    overlayClass: 'bg-slate-950/85 text-violet-200 border-violet-400/50',
+  },
+  {
+    id: 'IDENTITY',
+    label: 'Профиль (IDENTITY)',
+    shortLabel: 'Идентичность',
+    icon: 'badge',
+    badgeClass: 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border-emerald-500/40',
+    overlayClass: 'bg-slate-950/85 text-emerald-300 border-emerald-400/50',
+  },
+];
+
+export function getHeroCardTypeMeta(cardType: HeroCardType): {
+  label: string;
+  shortLabel: string;
+  icon: string;
+  badgeClass: string;
+  overlayClass: string;
+} {
+  if (cardType === 'ERA') {
+    return HERO_CARD_TYPE_TABS.find((t) => t.id === 'SKIN')!;
+  }
+  return HERO_CARD_TYPE_TABS.find((t) => t.id === cardType) ?? HERO_CARD_TYPE_TABS[0];
+}
+
+export function getCardRarityBadgeClass(rarity: HeroCardRarity): string {
+  switch (rarity) {
+    case 'MYTHIC':
+      return 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40';
+    case 'EPIC':
+      return 'bg-violet-500/20 text-violet-800 dark:text-violet-200 border-violet-500/40';
+    case 'RARE':
+      return 'bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 border-cyan-500/40';
+    default:
+      return 'bg-surface-container-high text-on-surface-variant border-outline-variant/30';
+  }
+}
+
+export function getCardOverlayRarityBadgeClass(rarity: HeroCardRarity): string {
+  switch (rarity) {
+    case 'MYTHIC':
+      return 'bg-slate-950/85 text-amber-300 border-amber-400/50';
+    case 'EPIC':
+      return 'bg-slate-950/85 text-violet-200 border-violet-400/50';
+    case 'RARE':
+      return 'bg-slate-950/85 text-cyan-300 border-cyan-400/50';
+    default:
+      return 'bg-slate-950/80 text-slate-100 border-white/20';
+  }
+}
+
+export function getCardStatEntries(
+  stats?: Record<string, unknown> | null,
+  limit = 4,
+): Array<{ key: string; value: string }> {
+  if (!stats || typeof stats !== 'object') return [];
+  return Object.entries(stats)
+    .filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
+    .slice(0, limit)
+    .map(([key, value]) => ({ key, value: String(value) }));
 }

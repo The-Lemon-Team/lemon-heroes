@@ -1,0 +1,151 @@
+<section
+  class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3"
+  data-testid="hero-cards-shelf"
+>
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-rounded text-amber-500 text-lg">style</span>
+        <h2 class="font-headline-sm text-base font-bold text-on-surface">
+          Коллекционные карточки · {{ actorName() }} ({{ cards().length }})
+        </h2>
+      </div>
+      <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
+        Образы эпох (Cyberpunk, Lemon Team) и Decision-карты персонажа.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-wrap">
+      @if (hasThemeFilters()) {
+        @for (theme of [
+          { id: 'ALL', label: 'Все' },
+          { id: 'cyberpunk', label: 'Cyberpunk' },
+          { id: 'lemon-team', label: 'Lemon Team' }
+        ]; track theme.id) {
+          <button
+            type="button"
+            (click)="selectedTheme.set($any(theme.id))"
+            class="px-2.5 py-1 rounded-xl text-xs font-label-ui font-semibold border cursor-pointer"
+            [class]="selectedTheme() === theme.id
+              ? 'bg-primary text-on-primary border-primary'
+              : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30'"
+          >
+            {{ theme.label }}
+          </button>
+        }
+      }
+      <a
+        [routerLink]="['/cards']"
+        [queryParams]="{ heroId: actorId() }"
+        class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-surface-container-high text-on-surface hover:text-primary font-label-ui text-xs font-semibold no-underline"
+      >
+        <span>Хранилище карточек</span>
+        <span class="material-symbols-rounded text-sm">arrow_forward</span>
+      </a>
+    </div>
+  </div>
+
+  @if (filteredCards().length === 0) {
+    <p class="font-body-sm text-xs text-on-surface-variant">
+      У персонажа пока нет коллекционных карточек по выбранному фильтру.
+    </p>
+  } @else {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      @for (card of filteredCards(); track card.id) {
+        <article class="rounded-xl overflow-hidden bg-surface-container-low border border-outline-variant/30 flex flex-col justify-between">
+          <div>
+            <div
+              class="h-36 relative flex items-center justify-center overflow-hidden"
+              [class]="card.cardType === 'DECISION' && !(card.thumbnailUrl || card.artworkUrl)
+                ? 'bg-gradient-to-br from-amber-500/15 via-surface-container-low to-primary/10'
+                : 'bg-surface-container-high'"
+            >
+              @if (card.thumbnailUrl || card.artworkUrl) {
+                <img
+                  appSmoothImage
+                  [src]="card.thumbnailUrl || card.artworkUrl"
+                  [alt]="card.title"
+                  class="w-full h-full object-cover"
+                  loading="lazy"
+                />
+              } @else {
+                <app-actor-avatar
+                  [avatar]="actorAvatarIcon()"
+                  [imageUrl]="actorAvatarImageUrl()"
+                  containerClass="w-20 h-20 rounded-2xl shadow-sm"
+                />
+              }
+              <span
+                class="absolute top-2 left-2 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold backdrop-blur-xs"
+                [class]="rarityBadgeClass(card.rarity)"
+              >
+                {{ card.rarity }}
+              </span>
+              <span
+                class="absolute top-2 right-2 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold inline-flex items-center gap-1 backdrop-blur-xs"
+                [class]="getHeroCardTypeMeta(card.cardType).overlayClass"
+              >
+                <span class="material-symbols-rounded text-[12px] leading-none">{{ getHeroCardTypeMeta(card.cardType).icon }}</span>
+                <span>{{ card.cardType === 'ERA' ? 'SKIN · ERA' : card.cardType }}</span>
+              </span>
+            </div>
+
+            <div class="p-3 flex flex-col gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                @if (card.era) {
+                  <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+                    {{ card.era }}
+                  </span>
+                }
+                @if (card.style) {
+                  <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+                    {{ card.style }}
+                  </span>
+                }
+                <span class="font-label-code-sm text-[10px] text-on-surface-variant">
+                  intent: {{ card.intent }}
+                </span>
+              </div>
+              <h3 class="font-headline-sm text-sm font-bold text-on-surface">{{ card.title }}</h3>
+              @if (card.subtitle) {
+                <p class="font-body-sm text-[11px] font-semibold text-on-surface-variant">{{ card.subtitle }}</p>
+              }
+              @if (card.description) {
+                <p class="font-body-sm text-xs text-on-surface-variant line-clamp-2">{{ card.description }}</p>
+              }
+              @if (getCardStatEntries(card.stats, 3); as statList) {
+                @if (statList.length > 0) {
+                  <div class="flex items-center gap-1 flex-wrap pt-0.5">
+                    @for (st of statList; track st.key) {
+                      <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
+                        {{ st.key }}: <strong class="text-on-surface">{{ st.value }}</strong>
+                      </span>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          </div>
+
+          <footer class="px-3 py-2 border-t border-outline-variant/20 flex items-center justify-between gap-2 text-[11px]">
+            <a
+              [routerLink]="['/feed']"
+              [queryParams]="{ cardId: card.id, intent: card.intent }"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-ui font-bold no-underline transition-colors"
+            >
+              <span class="material-symbols-rounded text-sm leading-none">dynamic_feed</span>
+              <span>Пост с карточкой</span>
+            </a>
+            <a
+              [routerLink]="['/cards']"
+              [queryParams]="{ heroId: actorId() }"
+              class="font-label-ui font-semibold text-on-surface-variant hover:text-primary no-underline hover:underline"
+            >
+              В хранилище →
+            </a>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</section>
