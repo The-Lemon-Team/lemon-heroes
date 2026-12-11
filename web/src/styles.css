@@ -173,6 +173,32 @@
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+
+  .lemon-media-shimmer {
+    background: linear-gradient(
+      105deg,
+      rgb(var(--c-surface-container-high) / 0.85) 20%,
+      rgb(var(--c-surface-container-highest) / 0.98) 50%,
+      rgb(var(--c-surface-container-high) / 0.85) 80%
+    );
+    background-size: 220% 100%;
+    animation: lemon-shimmer 1.35s ease-in-out infinite;
+  }
+}
+
+@keyframes lemon-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lemon-media-shimmer {
+    animation: none;
+  }
 }
 
 .material-symbols-rounded {

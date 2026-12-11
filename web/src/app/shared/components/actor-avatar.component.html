@@ -1,0 +1,35 @@
+<div
+  class="avatar-box relative inline-flex items-center justify-center overflow-hidden select-none flex-shrink-0"
+  [class]="containerClass()"
+>
+  @if (resolvedImageUrl(); as imgUrl) {
+    @if (!isImageReady()) {
+      <div
+        class="absolute inset-0 lemon-media-shimmer"
+        data-testid="avatar-skeleton"
+        aria-hidden="true"
+      ></div>
+    }
+    <img
+      #avatarImg
+      [src]="imgUrl"
+      [alt]="avatar() || 'avatar'"
+      [attr.loading]="loading()"
+      [attr.fetchpriority]="fetchPriority()"
+      decoding="async"
+      class="relative w-full h-full object-cover block pointer-events-none transition-opacity duration-200"
+      [class.opacity-0]="!isImageReady()"
+      [class.opacity-100]="isImageReady()"
+      (load)="onImageLoad(imgUrl, avatarImg)"
+      (error)="onImageError(imgUrl)"
+    />
+  } @else if (pending()) {
+    <div
+      class="w-full h-full lemon-media-shimmer"
+      data-testid="avatar-skeleton"
+      aria-hidden="true"
+    ></div>
+  } @else {
+    <div class="w-full h-full" [innerHTML]="safeSvg()"></div>
+  }
+</div>

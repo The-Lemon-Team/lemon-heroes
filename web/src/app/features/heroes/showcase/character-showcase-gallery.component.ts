@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { SmoothImageDirective } from '../../../core/directives/smooth-image.directive';
 import { CharacterShowcaseAsset, ShowcaseAssetSlot } from '../../../core/models/showcase.models';
 import {
   getShowcaseSlotLabel,
@@ -11,7 +12,7 @@ import {
 @Component({
   selector: 'app-character-showcase-gallery',
   standalone: true,
-  imports: [],
+  imports: [SmoothImageDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-showcase-gallery.component.html',
 })

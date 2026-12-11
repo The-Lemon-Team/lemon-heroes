@@ -26,18 +26,87 @@ import { environment } from '../../../environments/environment';
 import { registerRealHeroAvatar } from '../../shared/components/actor-avatar.component';
 import { ProfileService } from './profile.service';
 
+const AVATAR_CACHE_STORAGE_KEY = 'lemon_heroes_avatar_cache_v1';
+
+function readCachedAvatarMap(): Record<string, string> {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(AVATAR_CACHE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const result: Record<string, string> = {};
+    for (const [key, val] of Object.entries(parsed)) {
+      if (typeof key === 'string' && typeof val === 'string' && val.trim()) {
+        result[key] = val.trim();
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function writeCachedAvatarMap(heroes: ReadonlyArray<HeroCardProfileDto>): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const map: Record<string, string> = {};
+    for (const hero of heroes) {
+      const url = hero.avatarImageUrl?.trim();
+      if (hero.id && url) {
+        map[hero.id] = url;
+      }
+    }
+    localStorage.setItem(AVATAR_CACHE_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
+}
+
+function hydrateSeedHeroesFromCache(cachedMap: Record<string, string>): HeroCardProfileDto[] {
+  const seed = ACTORS_SEED.map((hero) => {
+    const cachedUrl = cachedMap[hero.id];
+    return cachedUrl ? { ...hero, avatarImageUrl: cachedUrl } : hero;
+  });
+  registerRealHeroAvatars(seed);
+  for (const [id, url] of Object.entries(cachedMap)) {
+    registerRealHeroAvatar(id, url);
+  }
+  return seed;
+}
+
 @Injectable({ providedIn: 'root' })
 export class HeroesApiService {
   private readonly http = inject(HttpClient);
   private readonly profile = inject(ProfileService);
   private readonly base = environment.apiUrl;
+  private defaultLoadInFlight: Promise<HeroCardProfileDto[]> | null = null;
 
-  readonly heroes = signal<HeroCardProfileDto[]>(ACTORS_SEED);
+  readonly heroes = signal<HeroCardProfileDto[]>(hydrateSeedHeroesFromCache(readCachedAvatarMap()));
   readonly loadingHeroes = signal<boolean>(false);
+  readonly heroesLoaded = signal<boolean>(false);
   readonly towers = signal<TowerDto[]>([]);
   readonly loadingTowers = signal<boolean>(false);
 
+  ensureHeroesLoaded(): Promise<HeroCardProfileDto[]> {
+    if (this.heroesLoaded()) {
+      return Promise.resolve(this.heroes());
+    }
+    if (this.defaultLoadInFlight) {
+      return this.defaultLoadInFlight;
+    }
+    this.defaultLoadInFlight = this.loadHeroes().finally(() => {
+      this.defaultLoadInFlight = null;
+    });
+    return this.defaultLoadInFlight;
+  }
+
   async loadHeroes(query?: { tower?: string; category?: string; search?: string }): Promise<HeroCardProfileDto[]> {
+    const isUnfiltered = !query?.tower && !query?.category && !query?.search;
+    if (isUnfiltered && this.defaultLoadInFlight) {
+      return this.defaultLoadInFlight;
+    }
+
     this.loadingHeroes.set(true);
     try {
       let params = new HttpParams();
@@ -49,12 +118,15 @@ export class HeroesApiService {
         this.http.get<HeroCardProfileDto[]>(`${this.base}/heroes`, { params }),
       );
       for (const h of list) {
-        if (h.avatarImageUrl) {
-          registerRealHeroAvatar(h.id, h.avatarImageUrl);
-          registerRealHeroAvatar(h.avatarIcon, h.avatarImageUrl);
-        }
+        registerRealHeroAvatar(h.id, h.avatarImageUrl ?? null);
+        if (h.handle) registerRealHeroAvatar(h.handle, h.avatarImageUrl ?? null);
       }
-      this.heroes.set(list);
+      registerRealHeroAvatars(list);
+      if (isUnfiltered) {
+        this.heroes.set(list);
+        this.heroesLoaded.set(true);
+        writeCachedAvatarMap(list);
+      }
       return list;
     } finally {
       this.loadingHeroes.set(false);
@@ -65,16 +137,23 @@ export class HeroesApiService {
     const cleanId = heroId.trim();
     if (!cleanId) return;
     let matchedIcon: string | undefined;
+    let matchedId: string | undefined;
     this.heroes.update((list) =>
       list.map((hero) => {
         if (hero.id !== cleanId && hero.handle !== cleanId) return hero;
+        matchedId = hero.id;
         matchedIcon = hero.avatarIcon;
         return { ...hero, avatarImageUrl };
       }),
     );
+    registerRealHeroAvatar(matchedId || cleanId, avatarImageUrl);
+    if (matchedIcon && (matchedId || cleanId) === `actor-${matchedIcon}`) {
+      registerRealHeroAvatar(matchedIcon, avatarImageUrl);
+    }
     registerRealHeroAvatars([
-      { id: cleanId, avatarIcon: matchedIcon, avatarImageUrl },
+      { id: matchedId || cleanId, avatarIcon: matchedIcon, avatarImageUrl },
     ]);
+    writeCachedAvatarMap(this.heroes());
   }
 
   async createHero(payload: Partial<ArenaActorCardDto> & { name: string; era?: string; visibility?: 'PUBLIC' | 'PRIVATE' }): Promise<HeroCardProfileDto> {

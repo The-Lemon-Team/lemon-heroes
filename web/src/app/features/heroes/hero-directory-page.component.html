@@ -65,6 +65,9 @@
               <app-actor-avatar
                 [avatar]="hero.avatarIcon"
                 [imageUrl]="hero.avatarImageUrl"
+                [pending]="!heroesApi.heroesLoaded()"
+                [loading]="$index < 9 ? 'eager' : 'lazy'"
+                [fetchPriority]="$index < 6 ? 'high' : 'auto'"
                 containerClass="w-14 h-14 rounded-2xl ring-2 ring-primary/20"
               />
             </a>
