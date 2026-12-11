@@ -23,6 +23,7 @@ export interface MediaUploadInputDto {
   mimeType: string;
   dataBase64: string;
   caption?: string;
+  prompt?: string;
   visibility?: 'PUBLIC' | 'PRIVATE';
   folderPath?: string;
   tags?: string[];
@@ -344,6 +345,7 @@ export class MediaSeasonsService implements OnModuleDestroy {
       filename: input.filename,
       mimeType: dataUrlMatch?.[1] || input.mimeType || 'image/png',
       caption: input.caption,
+      prompt: input.prompt,
       visibility: input.visibility,
       folderPath: input.folderPath,
       tags: input.tags,

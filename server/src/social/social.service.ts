@@ -30,6 +30,14 @@ import {
   VALID_INTENTS,
   VALID_RELATION_TYPES,
 } from './social.dto';
+import {
+  extractPostMediaKeys,
+  hasOverlappingMediaKey,
+  isShowcaseAssetAnnouncement,
+  isWithinSupersessionWindow,
+  PRIMARY_ASSET_EVENT_KINDS,
+  pruneSupersededAttachments,
+} from './announcement-dedup.helper';
 
 const VALID_INTENT_SET = new Set<string>(VALID_INTENTS);
 const VALID_RELATION_SET = new Set<string>(VALID_RELATION_TYPES);
@@ -83,6 +91,21 @@ export interface RecordPathwayEventInput {
   sourceApp?: string;
   externalEventId?: string | null;
   metadata?: Record<string, unknown>;
+}
+
+export interface CleanupAssetAnnouncementInput {
+  scope: 'showcase' | 'tower';
+  heroId?: string | null;
+  heroName?: string | null;
+  assetId?: string | null;
+  mediaAssetId?: string | null;
+  url?: string | null;
+  thumbnailUrl?: string | null;
+}
+
+export interface CleanupAssetAnnouncementResult {
+  removedPostIds: string[];
+  updatedPostIds: string[];
 }
 
 interface RawPostRecord {
@@ -300,6 +323,7 @@ export class SocialService implements OnModuleInit {
     try {
       await this.db.ensureSchema();
       await this.seedStarterSocial();
+      await this.reconcileDuplicateAssetAnnouncements();
     } catch (err) {
       this.logger.warn(
         `Social DB seed skipped (PostgreSQL offline?): ${
@@ -388,42 +412,62 @@ export class SocialService implements OnModuleInit {
     return found;
   }
 
+  private static readonly HERO_POST_SELECT = `
+    SELECT
+      id,
+      hero_id AS "heroId",
+      co_hero_id AS "coHeroId",
+      author_profile_id::text AS "authorProfileId",
+      parent_post_id AS "parentPostId",
+      post_type AS "postType",
+      intent,
+      COALESCE(event_kind, 'manual') AS "eventKind",
+      source_app AS "sourceApp",
+      COALESCE(event_meta, '{}'::jsonb) AS "eventMeta",
+      external_event_id AS "externalEventId",
+      tower,
+      title,
+      text,
+      mood_emoji AS "moodEmoji",
+      vector_tag AS "vectorTag",
+      COALESCE(tags, '{}'::text[]) AS tags,
+      COALESCE(media_attachments, '[]'::jsonb) AS "mediaAttachments",
+      card_id AS "cardId",
+      is_pinned AS "isPinned",
+      seasons_note_id AS "seasonsNoteId",
+      seasons_feed_slug AS "seasonsFeedSlug",
+      seasons_synced_at AS "seasonsSyncedAt",
+      created_at AS "createdAt",
+      updated_at AS "updatedAt"
+    FROM hero_posts
+  `;
+
+  private mapPostRow(r: any): RawPostRecord {
+    return {
+      ...r,
+      tags: Array.isArray(r.tags) ? r.tags : [],
+      mediaAttachments: Array.isArray(r.mediaAttachments) ? r.mediaAttachments : [],
+      seasonsSyncedAt: r.seasonsSyncedAt ? new Date(r.seasonsSyncedAt).toISOString() : null,
+      createdAt: new Date(r.createdAt).toISOString(),
+      updatedAt: new Date(r.updatedAt).toISOString(),
+    };
+  }
+
+  private async queryPostRows(whereSql = '', params: unknown[] = []): Promise<RawPostRecord[]> {
+    const { rows } = await this.db.query<any>(
+      `${SocialService.HERO_POST_SELECT} ${whereSql}`,
+      params,
+    );
+    return rows.map((r) => this.mapPostRow(r));
+  }
+
   private async loadRawPostsAndReactions(): Promise<{
     posts: RawPostRecord[];
     reactions: RawReactionRecord[];
   }> {
     try {
-      const [postRes, reactRes] = await Promise.all([
-        this.db.query<any>(`
-          SELECT
-            id,
-            hero_id AS "heroId",
-            co_hero_id AS "coHeroId",
-            author_profile_id::text AS "authorProfileId",
-            parent_post_id AS "parentPostId",
-            post_type AS "postType",
-            intent,
-            COALESCE(event_kind, 'manual') AS "eventKind",
-            source_app AS "sourceApp",
-            COALESCE(event_meta, '{}'::jsonb) AS "eventMeta",
-            external_event_id AS "externalEventId",
-            tower,
-            title,
-            text,
-            mood_emoji AS "moodEmoji",
-            vector_tag AS "vectorTag",
-            COALESCE(tags, '{}'::text[]) AS tags,
-            COALESCE(media_attachments, '[]'::jsonb) AS "mediaAttachments",
-            card_id AS "cardId",
-            is_pinned AS "isPinned",
-            seasons_note_id AS "seasonsNoteId",
-            seasons_feed_slug AS "seasonsFeedSlug",
-            seasons_synced_at AS "seasonsSyncedAt",
-            created_at AS "createdAt",
-            updated_at AS "updatedAt"
-          FROM hero_posts
-          ORDER BY is_pinned DESC, created_at DESC
-        `),
+      const [dbPosts, reactRes] = await Promise.all([
+        this.queryPostRows('ORDER BY is_pinned DESC, created_at DESC'),
         this.db.query<any>(`
           SELECT
             id,
@@ -437,16 +481,7 @@ export class SocialService implements OnModuleInit {
       ]);
 
       const posts: RawPostRecord[] =
-        postRes.rows.length > 0
-          ? postRes.rows.map((r) => ({
-              ...r,
-              tags: Array.isArray(r.tags) ? r.tags : [],
-              mediaAttachments: Array.isArray(r.mediaAttachments) ? r.mediaAttachments : [],
-              seasonsSyncedAt: r.seasonsSyncedAt ? new Date(r.seasonsSyncedAt).toISOString() : null,
-              createdAt: new Date(r.createdAt).toISOString(),
-              updatedAt: new Date(r.updatedAt).toISOString(),
-            }))
-          : Array.from(this.memoryPosts.values());
+        dbPosts.length > 0 ? dbPosts : Array.from(this.memoryPosts.values());
 
       const reactions: RawReactionRecord[] = reactRes.rows.map((r) => ({
         ...r,
@@ -804,9 +839,11 @@ export class SocialService implements OnModuleInit {
 
     let resolvedHeroId = input.heroId;
     let heroTower = input.tower ?? null;
+    let resolvedHeroName: string | null = null;
     try {
       const hero = await this.heroesService.findOne(input.heroId);
       resolvedHeroId = hero.id;
+      resolvedHeroName = hero.name;
       heroTower = input.tower ?? hero.tower ?? null;
     } catch {
       resolvedHeroId = 'actor-antigravity-agent';
@@ -841,9 +878,40 @@ export class SocialService implements OnModuleInit {
       updatedAt: now,
     };
 
+    // Prevent showcase media_added/music_added from duplicating a card/avatar announcement for the same media
+    if (isShowcaseAssetAnnouncement(record) && record.mediaAttachments.length > 0) {
+      const primaryKeys = await this.collectRecentPrimaryMediaKeys(resolvedHeroId, now);
+      const pruned = pruneSupersededAttachments(record.mediaAttachments, record.eventMeta, primaryKeys);
+      if (pruned.changed) {
+        if (pruned.remainingAttachments.length === 0) {
+          return null;
+        }
+        record.mediaAttachments = pruned.remainingAttachments;
+        record.eventMeta = pruned.nextEventMeta;
+        record.title = this.buildUpdatedBatchTitle(
+          record,
+          pruned.remainingAttachments,
+          resolvedHeroName,
+        );
+      }
+    }
+
+    // Conversely, when a card or avatar announcement arrives, prune/remove any recent showcase media_added for that media
+    if (PRIMARY_ASSET_EVENT_KINDS.has(record.eventKind)) {
+      const primaryKeys = extractPostMediaKeys(record);
+      if (primaryKeys.size > 0) {
+        await this.pruneSupersededShowcaseAnnouncements(
+          resolvedHeroId,
+          primaryKeys,
+          now,
+          resolvedHeroName,
+        );
+      }
+    }
+
     this.memoryPosts.set(record.id, structuredClone(record));
     try {
-      await this.db.query(
+      const insertRes = await this.db.query(
         `
           INSERT INTO hero_posts (
             id, hero_id, co_hero_id, author_profile_id, parent_post_id,
@@ -887,6 +955,10 @@ export class SocialService implements OnModuleInit {
           record.updatedAt,
         ],
       );
+      if (insertRes.rowCount === 0) {
+        this.memoryPosts.delete(record.id);
+        return null;
+      }
     } catch {
       // Memory fallback updated
     }
@@ -1232,5 +1304,490 @@ export class SocialService implements OnModuleInit {
     }
 
     return { removed: true };
+  }
+
+  private isAssetAnnouncementPost(post: RawPostRecord): boolean {
+    return post.eventKind === 'media_added' || post.eventKind === 'music_added';
+  }
+
+  private matchesAnnouncementAttachment(
+    att: HeroMediaAttachmentDto,
+    input: CleanupAssetAnnouncementInput,
+  ): boolean {
+    const cleanMediaId = input.mediaAssetId?.trim();
+    const cleanUrl = input.url?.trim();
+    const cleanThumb = input.thumbnailUrl?.trim();
+
+    if (cleanMediaId && att.mediaAssetId?.trim() === cleanMediaId) {
+      return true;
+    }
+    if (cleanUrl && (att.url?.trim() === cleanUrl || att.thumbnailUrl?.trim() === cleanUrl)) {
+      return true;
+    }
+    if (cleanThumb && (att.url?.trim() === cleanThumb || att.thumbnailUrl?.trim() === cleanThumb)) {
+      return true;
+    }
+    return false;
+  }
+
+  private evaluateDeletedAssetAnnouncement(
+    post: RawPostRecord,
+    input: CleanupAssetAnnouncementInput,
+  ): {
+    matched: boolean;
+    remainingAttachments: HeroMediaAttachmentDto[];
+    nextAssetIds: string[];
+  } {
+    const empty = { matched: false, remainingAttachments: post.mediaAttachments, nextAssetIds: [] };
+    if (!this.isAssetAnnouncementPost(post)) return empty;
+
+    const isTowerPost =
+      Boolean(post.externalEventId?.startsWith('tower:asset:')) || post.tags.includes('tower-asset');
+    if (input.scope === 'showcase') {
+      if (isTowerPost) return empty;
+      if (input.heroId && post.heroId !== input.heroId) return empty;
+    } else if (!isTowerPost) {
+      return empty;
+    }
+
+    const cleanAssetId = input.assetId?.trim() || '';
+    const prefix = input.scope === 'showcase' ? 'showcase:asset:' : 'tower:asset:';
+    const exactExtId = cleanAssetId ? `${prefix}${cleanAssetId}` : '';
+    const eventAssetIds = Array.isArray(post.eventMeta?.assetIds)
+      ? post.eventMeta.assetIds.map((id) => String(id))
+      : [];
+    const towerAssetIdMeta =
+      typeof post.eventMeta?.towerAssetId === 'string' ? post.eventMeta.towerAssetId : null;
+
+    // Avoid cross-deleting another single-asset announcement that happens to reuse the same URL.
+    if (
+      post.externalEventId?.startsWith(prefix) &&
+      cleanAssetId &&
+      !cleanAssetId.startsWith('hub-') &&
+      post.externalEventId !== exactExtId
+    ) {
+      return empty;
+    }
+
+    const hasExactIdMatch = Boolean(
+      cleanAssetId &&
+        (post.externalEventId === exactExtId ||
+          eventAssetIds.includes(cleanAssetId) ||
+          towerAssetIdMeta === cleanAssetId),
+    );
+
+    let remainingAttachments = post.mediaAttachments;
+    let nextAssetIds = eventAssetIds;
+    let attachmentMatched = false;
+
+    const idxByAssetId = cleanAssetId ? eventAssetIds.indexOf(cleanAssetId) : -1;
+    if (idxByAssetId >= 0 && eventAssetIds.length === post.mediaAttachments.length) {
+      remainingAttachments = post.mediaAttachments.filter((_, i) => i !== idxByAssetId);
+      nextAssetIds = eventAssetIds.filter((_, i) => i !== idxByAssetId);
+      attachmentMatched = true;
+    } else {
+      const filtered = post.mediaAttachments.filter(
+        (att) => !this.matchesAnnouncementAttachment(att, input),
+      );
+      attachmentMatched = filtered.length < post.mediaAttachments.length;
+      if (attachmentMatched) {
+        remainingAttachments = filtered;
+      }
+      if (cleanAssetId) {
+        nextAssetIds = eventAssetIds.filter((id) => id !== cleanAssetId);
+      }
+    }
+
+    if (!hasExactIdMatch && !attachmentMatched) {
+      return empty;
+    }
+    if (hasExactIdMatch && post.mediaAttachments.length <= 1) {
+      remainingAttachments = [];
+    }
+
+    return { matched: true, remainingAttachments, nextAssetIds };
+  }
+
+  private buildUpdatedBatchTitle(
+    post: RawPostRecord,
+    remaining: HeroMediaAttachmentDto[],
+    heroName?: string | null,
+  ): string | null {
+    if (post.tags.includes('tower-asset')) return post.title;
+    const displayName = heroName?.trim() || post.heroId;
+    const isAudio = post.eventKind === 'music_added';
+    if (remaining.length === 1) {
+      const itemLabel = remaining[0].caption || remaining[0].filename || (isAudio ? 'Аудио' : 'Медиа');
+      return isAudio
+        ? `${displayName} загрузил(а) трек: ${itemLabel}`
+        : `${displayName} добавил(а) ассет: ${itemLabel}`;
+    }
+    return isAudio
+      ? `${displayName} загрузил(а) ${remaining.length} аудио-трека(ов)`
+      : `${displayName} добавил(а) ${remaining.length} медиа-ассетов в витрину`;
+  }
+
+  private removeMemoryPostAndReplies(postId: string): void {
+    const toRemove = new Set<string>([postId]);
+    for (const p of this.memoryPosts.values()) {
+      if (p.parentPostId === postId) toRemove.add(p.id);
+    }
+    for (const id of toRemove) {
+      this.memoryPosts.delete(id);
+    }
+    for (const [key, r] of this.memoryReactions.entries()) {
+      if (toRemove.has(r.postId)) {
+        this.memoryReactions.delete(key);
+      }
+    }
+  }
+
+  /**
+   * Removes or prunes auto-generated `media_added` / `music_added` announcement posts
+   * when a showcase or tower asset is deleted, leaving manual posts intact.
+   */
+  async cleanupAssetAnnouncementPosts(
+    input: CleanupAssetAnnouncementInput,
+  ): Promise<CleanupAssetAnnouncementResult> {
+    const removedPostIds: string[] = [];
+    const updatedPostIds: string[] = [];
+    const now = new Date().toISOString();
+
+    const applyUpdates = (candidates: RawPostRecord[]) => {
+      const toDelete: string[] = [];
+      const toUpdate: Array<{
+        id: string;
+        mediaAttachments: HeroMediaAttachmentDto[];
+        eventMeta: Record<string, unknown>;
+        title: string | null;
+      }> = [];
+
+      for (const post of candidates) {
+        const res = this.evaluateDeletedAssetAnnouncement(post, input);
+        if (!res.matched) continue;
+        if (res.remainingAttachments.length === 0) {
+          toDelete.push(post.id);
+        } else {
+          const nextMeta: Record<string, unknown> = {
+            ...(post.eventMeta ?? {}),
+            count: res.remainingAttachments.length,
+            ...(res.nextAssetIds.length > 0 ? { assetIds: res.nextAssetIds } : {}),
+          };
+          toUpdate.push({
+            id: post.id,
+            mediaAttachments: res.remainingAttachments,
+            eventMeta: nextMeta,
+            title: this.buildUpdatedBatchTitle(post, res.remainingAttachments, input.heroName),
+          });
+        }
+      }
+      return { toDelete, toUpdate };
+    };
+
+    const memRes = applyUpdates(Array.from(this.memoryPosts.values()));
+    for (const id of memRes.toDelete) {
+      this.removeMemoryPostAndReplies(id);
+      if (!removedPostIds.includes(id)) removedPostIds.push(id);
+    }
+    for (const u of memRes.toUpdate) {
+      const existing = this.memoryPosts.get(u.id);
+      if (existing) {
+        existing.mediaAttachments = u.mediaAttachments;
+        existing.eventMeta = u.eventMeta;
+        existing.title = u.title;
+        existing.updatedAt = now;
+      }
+      if (!updatedPostIds.includes(u.id)) updatedPostIds.push(u.id);
+    }
+
+    try {
+      const dbPosts = await this.queryPostRows(
+        `WHERE event_kind IN ('media_added', 'music_added') ${
+          input.scope === 'showcase' && input.heroId ? 'AND hero_id = $1' : ''
+        }`,
+        input.scope === 'showcase' && input.heroId ? [input.heroId] : [],
+      );
+
+      const dbRes = applyUpdates(dbPosts);
+      if (dbRes.toDelete.length > 0) {
+        await this.db.query(`DELETE FROM hero_posts WHERE id = ANY($1::text[])`, [dbRes.toDelete]);
+        for (const id of dbRes.toDelete) {
+          this.removeMemoryPostAndReplies(id);
+          if (!removedPostIds.includes(id)) removedPostIds.push(id);
+        }
+      }
+      for (const u of dbRes.toUpdate) {
+        await this.db.query(
+          `
+            UPDATE hero_posts
+            SET media_attachments = $2::jsonb,
+                event_meta = $3::jsonb,
+                title = $4,
+                updated_at = $5::timestamptz
+            WHERE id = $1
+          `,
+          [u.id, JSON.stringify(u.mediaAttachments), JSON.stringify(u.eventMeta), u.title, now],
+        );
+        if (!updatedPostIds.includes(u.id)) updatedPostIds.push(u.id);
+      }
+    } catch {
+      // Offline / memory-only mode already updated above
+    }
+
+    return { removedPostIds, updatedPostIds };
+  }
+
+  /**
+   * Reconciles orphaned showcase/tower asset announcements in PostgreSQL whose target
+   * asset row no longer exists (for example, assets deleted before live cleanup existed).
+   */
+  async reconcileOrphanedAssetAnnouncements(): Promise<{
+    removedShowcasePosts: number;
+    removedTowerPosts: number;
+  }> {
+    let removedShowcasePosts = 0;
+    let removedTowerPosts = 0;
+
+    try {
+      await this.db.ensureSchema();
+      const showcaseRes = await this.db.query<{ id: string }>(
+        `
+          DELETE FROM hero_posts p
+          WHERE p.event_kind IN ('media_added', 'music_added')
+            AND p.external_event_id LIKE 'showcase:asset:%'
+            AND NOT EXISTS (
+              SELECT 1
+              FROM hero_showcase_assets a
+              WHERE a.id = SUBSTRING(p.external_event_id FROM 16)
+            )
+          RETURNING p.id
+        `,
+      );
+      removedShowcasePosts = showcaseRes.rows.length;
+      for (const row of showcaseRes.rows) {
+        this.removeMemoryPostAndReplies(row.id);
+      }
+
+      const towerRes = await this.db.query<{ id: string }>(
+        `
+          DELETE FROM hero_posts p
+          WHERE p.event_kind IN ('media_added', 'music_added')
+            AND p.external_event_id LIKE 'tower:asset:%'
+            AND NOT EXISTS (
+              SELECT 1
+              FROM tower_assets a
+              WHERE a.id = SUBSTRING(p.external_event_id FROM 13)
+            )
+          RETURNING p.id
+        `,
+      );
+      removedTowerPosts = towerRes.rows.length;
+      for (const row of towerRes.rows) {
+        this.removeMemoryPostAndReplies(row.id);
+      }
+    } catch {
+      // PostgreSQL offline or schema unavailable
+    }
+
+    return { removedShowcasePosts, removedTowerPosts };
+  }
+
+  private async collectRecentPrimaryMediaKeys(heroId: string, refIso: string): Promise<Set<string>> {
+    const keys = new Set<string>();
+    const collectFrom = (posts: RawPostRecord[]) => {
+      for (const post of posts) {
+        if (post.heroId !== heroId) continue;
+        if (!PRIMARY_ASSET_EVENT_KINDS.has(post.eventKind)) continue;
+        if (!isWithinSupersessionWindow(post.createdAt, refIso)) continue;
+        for (const key of extractPostMediaKeys(post)) {
+          keys.add(key);
+        }
+      }
+    };
+
+    collectFrom(Array.from(this.memoryPosts.values()));
+    try {
+      const dbPosts = await this.queryPostRows(
+        `WHERE hero_id = $1 AND event_kind = ANY($2::text[])`,
+        [heroId, Array.from(PRIMARY_ASSET_EVENT_KINDS)],
+      );
+      collectFrom(dbPosts);
+    } catch {
+      // Offline / memory-only mode already collected above
+    }
+    return keys;
+  }
+
+  private async applySupersededPruning(
+    candidates: RawPostRecord[],
+    getSupersededKeysForPost: (post: RawPostRecord) => Set<string>,
+    heroNameMap?: Map<string, string>,
+    fixedHeroName?: string | null,
+  ): Promise<{ removedPostIds: string[]; updatedPostIds: string[] }> {
+    const removedPostIds: string[] = [];
+    const updatedPostIds: string[] = [];
+    const now = new Date().toISOString();
+
+    const toDelete: string[] = [];
+    const toUpdate: Array<{
+      id: string;
+      mediaAttachments: HeroMediaAttachmentDto[];
+      eventMeta: Record<string, unknown>;
+      title: string | null;
+    }> = [];
+
+    for (const post of candidates) {
+      if (!isShowcaseAssetAnnouncement(post)) continue;
+      const supersededKeys = getSupersededKeysForPost(post);
+      if (!hasOverlappingMediaKey(extractPostMediaKeys(post), supersededKeys)) continue;
+
+      const pruned = pruneSupersededAttachments(
+        post.mediaAttachments,
+        post.eventMeta,
+        supersededKeys,
+      );
+      if (!pruned.changed) continue;
+
+      if (pruned.remainingAttachments.length === 0) {
+        toDelete.push(post.id);
+      } else {
+        const displayName = fixedHeroName ?? heroNameMap?.get(post.heroId) ?? null;
+        toUpdate.push({
+          id: post.id,
+          mediaAttachments: pruned.remainingAttachments,
+          eventMeta: pruned.nextEventMeta,
+          title: this.buildUpdatedBatchTitle(post, pruned.remainingAttachments, displayName),
+        });
+      }
+    }
+
+    for (const id of toDelete) {
+      this.removeMemoryPostAndReplies(id);
+      if (!removedPostIds.includes(id)) removedPostIds.push(id);
+    }
+    for (const u of toUpdate) {
+      const mem = this.memoryPosts.get(u.id);
+      if (mem) {
+        mem.mediaAttachments = u.mediaAttachments;
+        mem.eventMeta = u.eventMeta;
+        mem.title = u.title;
+        mem.updatedAt = now;
+      }
+      if (!updatedPostIds.includes(u.id)) updatedPostIds.push(u.id);
+    }
+
+    try {
+      if (toDelete.length > 0) {
+        await this.db.query(`DELETE FROM hero_posts WHERE id = ANY($1::text[])`, [toDelete]);
+      }
+      for (const u of toUpdate) {
+        await this.db.query(
+          `
+            UPDATE hero_posts
+            SET media_attachments = $2::jsonb,
+                event_meta = $3::jsonb,
+                title = $4,
+                updated_at = $5::timestamptz
+            WHERE id = $1
+          `,
+          [u.id, JSON.stringify(u.mediaAttachments), JSON.stringify(u.eventMeta), u.title, now],
+        );
+      }
+    } catch {
+      // Offline / memory-only mode already updated above
+    }
+
+    return { removedPostIds, updatedPostIds };
+  }
+
+  private async pruneSupersededShowcaseAnnouncements(
+    heroId: string,
+    primaryKeys: Set<string>,
+    refIso: string,
+    heroName?: string | null,
+  ): Promise<void> {
+    const memCandidates = Array.from(this.memoryPosts.values()).filter(
+      (p) =>
+        p.heroId === heroId &&
+        isShowcaseAssetAnnouncement(p) &&
+        isWithinSupersessionWindow(p.createdAt, refIso),
+    );
+    await this.applySupersededPruning(memCandidates, () => primaryKeys, undefined, heroName);
+
+    try {
+      const dbCandidates = await this.queryPostRows(
+        `WHERE hero_id = $1 AND event_kind IN ('media_added', 'music_added')`,
+        [heroId],
+      );
+      const filteredDb = dbCandidates.filter(
+        (p) => isShowcaseAssetAnnouncement(p) && isWithinSupersessionWindow(p.createdAt, refIso),
+      );
+      if (filteredDb.length > 0) {
+        await this.applySupersededPruning(filteredDb, () => primaryKeys, undefined, heroName);
+      }
+    } catch {
+      // Offline / memory-only mode already updated above
+    }
+  }
+
+  /**
+   * Reconciles duplicate showcase `media_added` / `music_added` announcements that share
+   * the same underlying media with an `avatar_updated`, `card_created`, or `card_updated`
+   * post for the same hero within the supersession window.
+   */
+  async reconcileDuplicateAssetAnnouncements(): Promise<{
+    removedPosts: number;
+    updatedPosts: number;
+  }> {
+    let removedPosts = 0;
+    let updatedPosts = 0;
+
+    const heroes = await this.heroesService.findAll().catch(() => []);
+    const heroNameMap = new Map(heroes.map((h) => [h.id, h.name]));
+
+    const buildResolver = (posts: RawPostRecord[]) => {
+      const primaryByHero = new Map<string, RawPostRecord[]>();
+      for (const post of posts) {
+        if (!PRIMARY_ASSET_EVENT_KINDS.has(post.eventKind)) continue;
+        const list = primaryByHero.get(post.heroId) ?? [];
+        list.push(post);
+        primaryByHero.set(post.heroId, list);
+      }
+      return (secondary: RawPostRecord): Set<string> => {
+        const keys = new Set<string>();
+        for (const primary of primaryByHero.get(secondary.heroId) ?? []) {
+          if (!isWithinSupersessionWindow(secondary.createdAt, primary.createdAt)) continue;
+          for (const k of extractPostMediaKeys(primary)) {
+            keys.add(k);
+          }
+        }
+        return keys;
+      };
+    };
+
+    const memPosts = Array.from(this.memoryPosts.values());
+    const memRes = await this.applySupersededPruning(memPosts, buildResolver(memPosts), heroNameMap);
+    removedPosts += memRes.removedPostIds.length;
+    updatedPosts += memRes.updatedPostIds.length;
+
+    try {
+      await this.db.ensureSchema();
+      const dbPosts = await this.queryPostRows(
+        `WHERE event_kind IN ('media_added', 'music_added', 'avatar_updated', 'card_created', 'card_updated')`,
+      );
+      if (dbPosts.length > 0) {
+        const dbRes = await this.applySupersededPruning(dbPosts, buildResolver(dbPosts), heroNameMap);
+        for (const id of dbRes.removedPostIds) {
+          if (!memRes.removedPostIds.includes(id)) removedPosts += 1;
+        }
+        for (const id of dbRes.updatedPostIds) {
+          if (!memRes.updatedPostIds.includes(id)) updatedPosts += 1;
+        }
+      }
+    } catch {
+      // PostgreSQL offline or schema unavailable
+    }
+
+    return { removedPosts, updatedPosts };
   }
 }

@@ -175,6 +175,7 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
       const name = String(p.name || heroId);
       const url = String(p.avatarImageUrl || '');
       if (!url) return;
+      const mediaAssetId = p.mediaAssetId ? String(p.mediaAssetId) : undefined;
       await this.social.createAnnouncementPost({
         heroId,
         eventKind: 'avatar_updated',
@@ -186,8 +187,16 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
         title: `${name}: обновлён аватар`,
         text: `У персонажа ${name} появился новый аватар в витрине.`,
         tags: ['avatar-updated'],
-        mediaAttachments: [{ url, thumbnailUrl: url, mimeType: p.mimeType || 'image/png', caption: `${name} · Аватар` }],
-        eventMeta: { avatarImageUrl: url },
+        mediaAttachments: [
+          {
+            ...(mediaAssetId ? { mediaAssetId } : {}),
+            url,
+            thumbnailUrl: url,
+            mimeType: p.mimeType || 'image/png',
+            caption: `${name} · Аватар`,
+          },
+        ],
+        eventMeta: { avatarImageUrl: url, ...(mediaAssetId ? { mediaAssetId } : {}) },
       });
       return;
     }
@@ -240,16 +249,11 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
       const title =
         items.length === 1
           ? allAudio
-            ? `🎵 ${name} загрузил(а) трек: ${items[0].title || items[0].filename || 'Аудио'}`
-            : `🖼️ ${name} добавил(а) ассет: ${items[0].title || items[0].filename || 'Медиа'}`
+            ? `${name} загрузил(а) трек: ${items[0].title || items[0].filename || 'Аудио'}`
+            : `${name} добавил(а) ассет: ${items[0].title || items[0].filename || 'Медиа'}`
           : hasAudio && allAudio
-            ? `🎵 ${name} загрузил(а) ${items.length} аудио-трека(ов)`
-            : `🖼️ ${name} добавил(а) ${items.length} медиа-ассетов в витрину`;
-
-      const promptsPreview = items
-        .map((a) => a.prompt)
-        .filter(Boolean)
-        .slice(0, 2);
+            ? `${name} загрузил(а) ${items.length} аудио-трека(ов)`
+            : `${name} добавил(а) ${items.length} медиа-ассетов в витрину`;
 
       await this.social.createAnnouncementPost({
         heroId,
@@ -263,14 +267,32 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
         title,
         text: [
           items[0].caption || null,
-          promptsPreview.length > 0 ? `Промпт: ${promptsPreview[0]}` : null,
           `Слот витрины: ${items[0].slot || 'GALLERY'}.`,
         ]
           .filter(Boolean)
           .join(' '),
         tags: [allAudio ? 'music' : 'showcase-media', ...(hasAudio && !allAudio ? ['music'] : [])],
         mediaAttachments: attachments,
-        eventMeta: { count: items.length, slot: items[0].slot, hasAudio },
+        eventMeta: {
+          count: items.length,
+          slot: items[0].slot,
+          hasAudio,
+          assetIds: items.map((a) => String(a.id || '')).filter(Boolean),
+          mediaAssetIds: items.map((a) => a.mediaAssetId).filter(Boolean),
+        },
+      });
+      return;
+    }
+
+    if (domain === 'showcase' && event === 'asset_deleted') {
+      await this.social.cleanupAssetAnnouncementPosts({
+        scope: 'showcase',
+        heroId: p.heroId ? String(p.heroId) : null,
+        heroName: p.heroName ? String(p.heroName) : null,
+        assetId: p.assetId ? String(p.assetId) : null,
+        mediaAssetId: p.mediaAssetId ? String(p.mediaAssetId) : null,
+        url: p.url ? String(p.url) : null,
+        thumbnailUrl: p.thumbnailUrl ? String(p.thumbnailUrl) : null,
       });
       return;
     }
@@ -328,7 +350,7 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
         externalEventId: extId,
         tower: normalizeTower(ach.towerElement),
         moodEmoji: ach.badgeIcon || '🏆',
-        title: `🏆 Получено достижение: ${ach.title}`,
+        title: `Получено достижение: ${ach.title}`,
         text: `${ach.description}${names ? `\nПолучатели: ${names}` : ''}`,
         tags: ['achievement', ...(ach.towerElement ? [`tower:${String(ach.towerElement).toLowerCase()}`] : [])],
         mediaAttachments: ach.imageUrl
@@ -365,8 +387,8 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
         tower: normalizeTower(asset.towerElement),
         moodEmoji: isAudio ? '🎵' : '🏛️',
         title: isAudio
-          ? `🎵 Новый трек в Башне ${asset.towerElement}: ${asset.title}`
-          : `🖼️ Новый медиа-ассет Башни ${asset.towerElement}: ${asset.title}`,
+          ? `Новый трек в Башне ${asset.towerElement}: ${asset.title}`
+          : `Новый медиа-ассет Башни ${asset.towerElement}: ${asset.title}`,
         text: asset.description || `Добавлен ассет типа ${asset.kind || 'IMAGE'} в галерею башни.`,
         tags: ['tower-asset', isAudio ? 'music' : 'media'],
         mediaAttachments: [
@@ -379,7 +401,23 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
             caption: asset.title,
           },
         ],
-        eventMeta: { towerElement: asset.towerElement, kind: asset.kind },
+        eventMeta: {
+          towerElement: asset.towerElement,
+          kind: asset.kind,
+          towerAssetId: asset.id ? String(asset.id) : null,
+          mediaAssetId: asset.mediaAssetId ?? null,
+        },
+      });
+      return;
+    }
+
+    if (domain === 'tower' && event === 'asset_deleted') {
+      await this.social.cleanupAssetAnnouncementPosts({
+        scope: 'tower',
+        assetId: p.assetId ? String(p.assetId) : null,
+        mediaAssetId: p.mediaAssetId ? String(p.mediaAssetId) : null,
+        url: p.url ? String(p.url) : null,
+        thumbnailUrl: p.thumbnailUrl ? String(p.thumbnailUrl) : null,
       });
     }
   }

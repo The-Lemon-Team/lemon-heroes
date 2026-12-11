@@ -19,6 +19,7 @@ import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { Readable } from 'stream';
+import { CachedMediaEntry, MediaProxyCache } from './media-proxy-cache.helper';
 import { MediaSeasonsService } from './media-seasons.service';
 
 export interface UploadedBinaryFile {
@@ -50,6 +51,8 @@ const MIME_BY_EXT: Record<string, string> = {
 @ApiTags('media')
 @Controller('media')
 export class MediaController {
+  private readonly proxyCache = new MediaProxyCache();
+
   constructor(private readonly mediaSeasons: MediaSeasonsService) {}
 
   @Post('upload')
@@ -123,9 +126,10 @@ export class MediaController {
     @Query('sig') sig: string | undefined,
     @Query('client') client: string | undefined,
     @Headers('range') range: string | undefined,
+    @Headers('if-none-match') ifNoneMatch: string | undefined,
     @Res() res: Response,
   ): Promise<void> {
-    return this.proxyMediaHubFile(id, undefined, { exp, sig, client }, range, res);
+    return this.proxyMediaHubFile(id, undefined, { exp, sig, client }, range, ifNoneMatch, res);
   }
 
   @Get(':id/file/:variant')
@@ -137,9 +141,30 @@ export class MediaController {
     @Query('sig') sig: string | undefined,
     @Query('client') client: string | undefined,
     @Headers('range') range: string | undefined,
+    @Headers('if-none-match') ifNoneMatch: string | undefined,
     @Res() res: Response,
   ): Promise<void> {
-    return this.proxyMediaHubFile(id, variant, { exp, sig, client }, range, res);
+    return this.proxyMediaHubFile(id, variant, { exp, sig, client }, range, ifNoneMatch, res);
+  }
+
+  private writeCachedMediaResponse(
+    res: Response,
+    entry: CachedMediaEntry,
+    ifNoneMatch: string | undefined,
+    cacheStatus: 'HIT' | 'MISS',
+  ): void {
+    for (const [k, v] of Object.entries(entry.headers)) {
+      res.setHeader(k, v);
+    }
+    res.setHeader('X-Media-Cache', cacheStatus);
+
+    if (this.proxyCache.matchesIfNoneMatch(ifNoneMatch, entry.etag)) {
+      res.status(304).end();
+      return;
+    }
+
+    res.setHeader('Content-Length', String(entry.body.byteLength));
+    res.status(entry.status).send(entry.body);
   }
 
   private async proxyMediaHubFile(
@@ -147,6 +172,7 @@ export class MediaController {
     variant: string | undefined,
     query: { exp?: string; sig?: string; client?: string },
     rangeHeader: string | undefined,
+    ifNoneMatch: string | undefined,
     res: Response,
   ): Promise<void> {
     const cleanId = encodeURIComponent(id.trim());
@@ -160,25 +186,34 @@ export class MediaController {
     const qs = params.toString();
     const targetUrl = `${this.mediaSeasons.mediaHubUrl}${suffix}${qs ? `?${qs}` : ''}`;
 
-    await this.mediaSeasons.ensureMediaHubAuth();
-    const requestUpstream = () =>
-      fetch(targetUrl, {
-        headers: {
-          ...this.mediaSeasons.getMediaHubAuthHeaders(),
-          ...(rangeHeader ? { Range: rangeHeader } : {}),
-        },
-      });
+    const isCacheableRequest = !rangeHeader && !query.sig && !query.exp;
+    const cacheKey = `${cleanId}:${variant || 'default'}:${qs}`;
 
-    let upstream = await requestUpstream();
-    if (upstream.status === 401) {
-      await this.mediaSeasons.ensureMediaHubAuth(true);
-      upstream = await requestUpstream();
+    if (isCacheableRequest) {
+      const cached = this.proxyCache.get(cacheKey);
+      if (cached) {
+        this.writeCachedMediaResponse(res, cached, ifNoneMatch, 'HIT');
+        return;
+      }
     }
 
-    if (!upstream.ok && upstream.status !== 206) {
-      res.status(upstream.status).send(await upstream.text());
-      return;
-    }
+    const fetchUpstream = async (): Promise<globalThis.Response | undefined> => {
+      await this.mediaSeasons.ensureMediaHubAuth();
+      const requestUpstream = () =>
+        fetch(targetUrl, {
+          headers: {
+            ...this.mediaSeasons.getMediaHubAuthHeaders(),
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+        });
+
+      let upstream = await requestUpstream();
+      if (upstream.status === 401) {
+        await this.mediaSeasons.ensureMediaHubAuth(true);
+        upstream = await requestUpstream();
+      }
+      return upstream;
+    };
 
     const forwardHeaders = [
       'content-type',
@@ -189,10 +224,77 @@ export class MediaController {
       'etag',
       'content-disposition',
     ];
+
+    if (isCacheableRequest) {
+      let passthroughUpstream: globalThis.Response | null = null;
+      const entry = await this.proxyCache.coalesce(cacheKey, async () => {
+        const upstream = await fetchUpstream();
+        if (!upstream) return null;
+        const contentLength = Number(upstream.headers.get('content-length') || '0');
+        if (upstream.status !== 200 || (contentLength > 0 && contentLength > 512 * 1024)) {
+          passthroughUpstream = upstream;
+          return null;
+        }
+        const buffer = Buffer.from(await upstream.arrayBuffer());
+        const headers: Record<string, string> = {};
+        for (const h of forwardHeaders) {
+          if (h === 'content-length') continue;
+          const val = upstream.headers.get(h);
+          if (val) headers[h] = val;
+        }
+        if (!headers['cache-control']) {
+          headers['cache-control'] = 'public, max-age=31536000, immutable';
+        }
+        const stored = this.proxyCache.set(cacheKey, {
+          status: upstream.status,
+          body: buffer,
+          headers,
+          etag: headers['etag'],
+        });
+        return (
+          (stored ? this.proxyCache.get(cacheKey) : null) || {
+            status: upstream.status,
+            body: buffer,
+            headers,
+            etag: headers['etag'] || '',
+            cachedAt: Date.now(),
+          }
+        );
+      });
+
+      if (entry) {
+        this.writeCachedMediaResponse(res, entry, ifNoneMatch, 'MISS');
+        return;
+      }
+      if (passthroughUpstream) {
+        await this.streamUpstreamResponse(passthroughUpstream, forwardHeaders, res);
+        return;
+      }
+    }
+
+    const upstream = await fetchUpstream();
+    if (!upstream) {
+      res.status(502).end();
+      return;
+    }
+    await this.streamUpstreamResponse(upstream, forwardHeaders, res);
+  }
+
+  private async streamUpstreamResponse(
+    upstream: globalThis.Response,
+    forwardHeaders: string[],
+    res: Response,
+  ): Promise<void> {
+    if (!upstream.ok && upstream.status !== 206) {
+      res.status(upstream.status).send(await upstream.text());
+      return;
+    }
+
     for (const h of forwardHeaders) {
       const val = upstream.headers.get(h);
       if (val) res.setHeader(h, val);
     }
+    res.setHeader('X-Media-Cache', 'BYPASS');
 
     res.status(upstream.status);
     if (!upstream.body) {

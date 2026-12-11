@@ -103,6 +103,12 @@ export class UpdateHeroCardDto {
   artworkUrl?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
+  thumbnailUrl?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  mediaAssetId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
   prompt?: string | null;
 
   @ApiPropertyOptional({ nullable: true })

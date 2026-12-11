@@ -156,6 +156,78 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     isFeatured: true,
     createdByProfileId: null,
   },
+  {
+    id: 'card-alexey-lemon-team',
+    heroId: 'actor-alexey',
+    slug: 'alexey-lemon-team-cozy-lead',
+    title: 'Алексей · Архитектор Уюта (Lemon Team)',
+    subtitle: 'Lemon Team · Баланс спринта и тёплая приёмка',
+    description:
+      'Именная карточка лидера Lemon Team: защита команды от переусложнения и выгорания, пицца и вечерний синхрон.',
+    cardType: 'IDENTITY',
+    rarity: 'EPIC',
+    era: 'lemon-team',
+    intent: 'showcase',
+    tower: 'EARTH',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'lemon-team-lofi',
+    tags: ['alexey', 'lemon-team', 'cozy', 'lead'],
+    stats: { teamBalance: 98, clarity: 92 },
+    visibility: 'PUBLIC',
+    isFeatured: true,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-lemon-coder-reactive-stream',
+    heroId: 'actor-lemon-coder',
+    slug: 'lemon-coder-reactive-stream',
+    title: 'Lemon Coder · Reactive Stream (Lemon Team)',
+    subtitle: 'Lemon Team · Angular Signals & NestJS Flows',
+    description:
+      'Карта инженерного потока: чистые сигналы, минимум лишнего стейта и быстрые проверяемые релизы.',
+    cardType: 'DECISION',
+    rarity: 'EPIC',
+    era: 'lemon-team',
+    intent: 'support',
+    tower: 'AIR',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'lemon-team-code',
+    tags: ['lemon-coder', 'lemon-team', 'angular', 'rxjs', 'seasons'],
+    stats: { flowVelocity: 96, codeClarity: 94 },
+    visibility: 'PUBLIC',
+    isFeatured: true,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-antigravity-cyberpunk',
+    heroId: 'actor-antigravity-agent',
+    slug: 'antigravity-cyber-timeline-architect',
+    title: 'AI Agents · Cyber Timeline Architect',
+    subtitle: 'Cyberpunk · Оркестратор графов и TimeLines',
+    description:
+      'Киберпанк-карта автономного архитектора: связывает узлы TimeLine, шину событий и аккуратную верификацию.',
+    cardType: 'ERA',
+    rarity: 'MYTHIC',
+    era: 'cyberpunk',
+    intent: 'showcase',
+    tower: 'WATER',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'cyberpunk-cosmic',
+    tags: ['antigravity', 'cyberpunk', 'lemon-team', 'timelines'],
+    stats: { architecture: 99, verification: 97 },
+    visibility: 'PUBLIC',
+    isFeatured: true,
+    createdByProfileId: null,
+  },
 ];
 
 @Injectable()
@@ -411,11 +483,24 @@ export class CardsService implements OnModuleInit {
 
     const inlineData = dto.dataBase64?.trim() || (artworkUrl?.startsWith('data:') ? artworkUrl : '');
     if (inlineData) {
+      const resolvedMime =
+        dto.mimeType?.trim().toLowerCase() ||
+        inlineData.match(/^data:([^;]+);base64,/i)?.[1]?.toLowerCase() ||
+        'image/png';
+      const ext =
+        resolvedMime === 'image/webp'
+          ? 'webp'
+          : resolvedMime === 'image/gif'
+            ? 'gif'
+            : resolvedMime === 'image/jpeg' || resolvedMime === 'image/jpg'
+              ? 'jpg'
+              : 'png';
       const uploadRes = await this.mediaSeasons.uploadMediaAttachment({
-        filename: dto.filename?.trim() || `${hero.id}-card-${Date.now()}.png`,
-        mimeType: dto.mimeType?.trim() || 'image/png',
+        filename: dto.filename?.trim() || `${hero.id}-card-${Date.now()}.${ext}`,
+        mimeType: resolvedMime,
         dataBase64: inlineData,
         caption: title,
+        prompt: dto.prompt?.trim() || undefined,
         visibility: dto.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
         folderPath: `universe/characters/${hero.id}/cards`,
         tags: [`character:${hero.id}`, 'hero-card', `card-type:${cardType.toLowerCase()}`],
@@ -423,6 +508,14 @@ export class CardsService implements OnModuleInit {
       artworkUrl = uploadRes.attachment.url;
       thumbnailUrl = uploadRes.attachment.thumbnailUrl || uploadRes.attachment.url;
       mediaAssetId = uploadRes.attachment.mediaAssetId || mediaAssetId;
+    } else if (mediaAssetId && !artworkUrl) {
+      const resolved = await this.mediaSeasons
+        .resolveMediaHubAttachments([mediaAssetId], { trackUsage: false })
+        .catch(() => []);
+      if (resolved[0]) {
+        artworkUrl = resolved[0].url;
+        thumbnailUrl = resolved[0].thumbnailUrl || resolved[0].url;
+      }
     }
 
     const id = `card-${crypto.randomUUID().slice(0, 12)}`;
@@ -528,6 +621,25 @@ export class CardsService implements OnModuleInit {
     const hero = await this.heroesService.findOne(current.heroId);
     this.heroesService.assertCanMutateHero(hero, caller);
 
+    let nextArtworkUrl = dto.artworkUrl !== undefined ? dto.artworkUrl : current.artworkUrl;
+    let nextThumbnailUrl =
+      dto.thumbnailUrl !== undefined
+        ? dto.thumbnailUrl
+        : dto.artworkUrl !== undefined
+          ? dto.artworkUrl
+          : current.thumbnailUrl;
+    let nextMediaAssetId = dto.mediaAssetId !== undefined ? dto.mediaAssetId : current.mediaAssetId;
+
+    if (dto.mediaAssetId && dto.artworkUrl === undefined) {
+      const resolved = await this.mediaSeasons
+        .resolveMediaHubAttachments([dto.mediaAssetId], { trackUsage: false })
+        .catch(() => []);
+      if (resolved[0]) {
+        nextArtworkUrl = resolved[0].url;
+        nextThumbnailUrl = resolved[0].thumbnailUrl || resolved[0].url;
+      }
+    }
+
     const next: CollectibleHeroCardDto = {
       ...current,
       ...(dto.title !== undefined ? { title: dto.title.trim() || current.title } : {}),
@@ -537,9 +649,9 @@ export class CardsService implements OnModuleInit {
       ...(dto.rarity !== undefined && VALID_RARITY_SET.has(dto.rarity) ? { rarity: dto.rarity } : {}),
       ...(dto.era !== undefined ? { era: dto.era } : {}),
       ...(dto.intent !== undefined ? { intent: dto.intent } : {}),
-      ...(dto.artworkUrl !== undefined
-        ? { artworkUrl: dto.artworkUrl, thumbnailUrl: dto.artworkUrl }
-        : {}),
+      artworkUrl: nextArtworkUrl,
+      thumbnailUrl: nextThumbnailUrl,
+      mediaAssetId: nextMediaAssetId,
       ...(dto.prompt !== undefined ? { prompt: dto.prompt } : {}),
       ...(dto.style !== undefined ? { style: dto.style } : {}),
       ...(dto.tags !== undefined ? { tags: dto.tags } : {}),
@@ -563,11 +675,12 @@ export class CardsService implements OnModuleInit {
             intent = $8,
             artwork_url = $9,
             thumbnail_url = $10,
-            prompt = $11,
-            style = $12,
-            tags = $13,
-            stats = $14::jsonb,
-            is_featured = $15,
+            media_asset_id = $11,
+            prompt = $12,
+            style = $13,
+            tags = $14,
+            stats = $15::jsonb,
+            is_featured = $16,
             updated_at = NOW()
           WHERE id = $1
         `,
@@ -582,6 +695,7 @@ export class CardsService implements OnModuleInit {
           next.intent,
           next.artworkUrl,
           next.thumbnailUrl,
+          next.mediaAssetId,
           next.prompt,
           next.style,
           next.tags,

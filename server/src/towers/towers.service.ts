@@ -21,6 +21,7 @@ import {
 import { DatabaseService } from '../database/database.service';
 import { HeroesBusService } from '../events/heroes-bus.service';
 import { HeroesService } from '../heroes/heroes.service';
+import { SocialService } from '../social/social.service';
 import {
   AttachTowerAssetDto,
   AwardTowerAchievementDto,
@@ -43,6 +44,7 @@ export class TowersService implements OnModuleInit {
     private readonly db: DatabaseService,
     private readonly heroes: HeroesService,
     @Optional() private readonly bus?: HeroesBusService,
+    @Optional() private readonly socialService?: SocialService,
   ) {
     const seedHeroesById = new Map(ACTORS_SEED.map((h) => [h.id, h]));
     for (const seed of TOWER_ACHIEVEMENTS_SEED) {
@@ -477,11 +479,35 @@ export class TowersService implements OnModuleInit {
 
   async deleteAsset(tower: string, assetId: string): Promise<{ deleted: boolean; id: string }> {
     const element = this.normalizeElement(tower);
-    const res = await this.db.query(
-      `DELETE FROM tower_assets WHERE id = $1 AND tower_element = $2`,
+    const res = await this.db.query<any>(
+      `DELETE FROM tower_assets WHERE id = $1 AND tower_element = $2 RETURNING id, media_asset_id AS "mediaAssetId", url, thumbnail_url AS "thumbnailUrl"`,
       [assetId, element],
     );
-    return { deleted: (res.rowCount ?? 0) > 0, id: assetId };
+    const deletedRow = res.rows[0];
+    const deleted = (res.rowCount ?? 0) > 0;
+    if (deleted) {
+      await this.socialService?.cleanupAssetAnnouncementPosts({
+        scope: 'tower',
+        assetId,
+        mediaAssetId: deletedRow?.mediaAssetId ?? null,
+        url: deletedRow?.url ?? null,
+        thumbnailUrl: deletedRow?.thumbnailUrl ?? null,
+      });
+      void this.bus?.publish({
+        domain: 'tower',
+        event: 'asset_deleted',
+        dedupKey: `tower:asset-deleted:${element}:${assetId}:${Date.now()}`,
+        tags: ['tower-asset', 'asset-deleted', `tower:${element.toLowerCase()}`],
+        payload: {
+          towerElement: element,
+          assetId,
+          mediaAssetId: deletedRow?.mediaAssetId ?? null,
+          url: deletedRow?.url ?? null,
+          thumbnailUrl: deletedRow?.thumbnailUrl ?? null,
+        },
+      });
+    }
+    return { deleted, id: assetId };
   }
 
   private normalizeElement(raw: string): TowerElement {

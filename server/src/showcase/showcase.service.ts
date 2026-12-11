@@ -5,6 +5,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  OnModuleInit,
   Optional,
 } from '@nestjs/common';
 import type {
@@ -60,7 +61,7 @@ export interface HeroShowcaseExtendedResponseDto extends CharacterShowcaseRespon
 }
 
 @Injectable()
-export class ShowcaseService {
+export class ShowcaseService implements OnModuleInit {
   private readonly memoryAssets = new Map<string, CharacterShowcaseAssetDto[]>();
   private readonly deletedHubAssets = new Map<string, Set<string>>();
 
@@ -72,6 +73,10 @@ export class ShowcaseService {
     private readonly socialService: SocialService,
     @Optional() private readonly bus?: HeroesBusService,
   ) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.socialService.reconcileOrphanedAssetAnnouncements().catch(() => undefined);
+  }
 
   private normalizeSlot(raw?: string): ShowcaseAssetSlot {
     const upper = (raw || 'GALLERY').trim().toUpperCase() as ShowcaseAssetSlot;
@@ -160,6 +165,7 @@ export class ShowcaseService {
       dateKey: p.createdAt.slice(0, 10),
       time: p.createdAt.slice(11, 16),
       type: p.postType,
+      eventKind: p.eventKind,
       actorId: p.heroId,
       actorName: p.heroName,
       title: p.title,
@@ -167,6 +173,7 @@ export class ShowcaseService {
       moodEmoji: p.moodEmoji,
       tags: p.tags,
       mediaAttachments: p.mediaAttachments,
+      cardId: p.cardId ?? null,
       isPinnedToHero: p.isPinned,
       votesCount: p.reactions.reduce((acc, r) => acc + r.count, 0),
       seasonsNoteId: p.seasonsNoteId,
@@ -402,11 +409,22 @@ export class ShowcaseService {
     const inlineDataUrl = dto.dataBase64?.trim() || (url.startsWith('data:') ? url : '');
 
     if (inlineDataUrl) {
+      const resolvedMime =
+        mimeType || inlineDataUrl.match(/^data:([^;]+);base64,/i)?.[1]?.toLowerCase() || 'image/png';
+      const ext =
+        resolvedMime === 'image/webp'
+          ? 'webp'
+          : resolvedMime === 'image/gif'
+            ? 'gif'
+            : resolvedMime === 'image/jpeg' || resolvedMime === 'image/jpg'
+              ? 'jpg'
+              : 'png';
       const uploadRes = await this.mediaSeasons.uploadMediaAttachment({
-        filename: filename || `${hero.id}-${slot.toLowerCase()}-${Date.now()}.png`,
-        mimeType: mimeType || 'image/png',
+        filename: filename || `${hero.id}-${slot.toLowerCase()}-${Date.now()}.${ext}`,
+        mimeType: resolvedMime,
         dataBase64: inlineDataUrl,
         caption: dto.caption || dto.title || `${hero.name} · ${slot}`,
+        prompt: dto.prompt?.trim() || undefined,
         visibility,
         folderPath: `universe/characters/${hero.id}/showcase`,
         tags: baseTags,
@@ -760,6 +778,8 @@ export class ShowcaseService {
     id: string;
     avatarCleared: boolean;
     nextAvatarImageUrl: string | null;
+    removedPostsCount: number;
+    updatedPostsCount: number;
   }> {
     const hero = await this.heroesService.findOne(idOrHandle);
     this.heroesService.assertCanMutateHero(hero, caller);
@@ -819,11 +839,44 @@ export class ShowcaseService {
       await this.heroesService.setAvatarImageUrl(hero.id, null);
     }
 
+    const cleanupRes = await this.socialService.cleanupAssetAnnouncementPosts({
+      scope: 'showcase',
+      heroId: hero.id,
+      heroName: hero.name,
+      assetId: assetRecordId,
+      mediaAssetId: targetAsset?.mediaAssetId ?? null,
+      url: targetAsset?.url ?? null,
+      thumbnailUrl: targetAsset?.thumbnailUrl ?? null,
+    });
+
+    void this.bus?.publish({
+      domain: 'showcase',
+      event: 'asset_deleted',
+      dedupKey: `showcase:asset-deleted:${hero.id}:${assetRecordId}:${Date.now()}`,
+      tags: [
+        'showcase',
+        'asset-deleted',
+        `hero:${hero.id}`,
+        ...(hero.tower ? [`tower:${hero.tower.toLowerCase()}`] : []),
+      ],
+      payload: {
+        heroId: hero.id,
+        heroName: hero.name,
+        tower: hero.tower ?? null,
+        assetId: assetRecordId,
+        mediaAssetId: targetAsset?.mediaAssetId ?? null,
+        url: targetAsset?.url ?? null,
+        thumbnailUrl: targetAsset?.thumbnailUrl ?? null,
+      },
+    });
+
     return {
       deleted: true,
       id: assetRecordId,
       avatarCleared,
       nextAvatarImageUrl: avatarCleared ? null : (hero.avatarImageUrl ?? null),
+      removedPostsCount: cleanupRes.removedPostIds.length,
+      updatedPostsCount: cleanupRes.updatedPostIds.length,
     };
   }
 
@@ -856,6 +909,7 @@ export class ShowcaseService {
       dateKey: p.createdAt.slice(0, 10),
       time: p.createdAt.slice(11, 16),
       type: p.postType,
+      eventKind: p.eventKind,
       actorId: p.heroId,
       actorName: p.heroName,
       title: p.title,
@@ -863,6 +917,7 @@ export class ShowcaseService {
       moodEmoji: p.moodEmoji,
       tags: p.tags,
       mediaAttachments: p.mediaAttachments,
+      cardId: p.cardId ?? null,
       isPinnedToHero: p.isPinned,
       votesCount: p.reactions.reduce((acc, r) => acc + r.count, 0),
       seasonsNoteId: p.seasonsNoteId,
@@ -892,6 +947,7 @@ export class ShowcaseService {
 
     let avatarImageUrl = dto?.url?.trim() || '';
     let mimeType = dto?.mimeType?.trim().toLowerCase() || undefined;
+    let mediaAssetId: string | undefined;
     let sizeBytes: number | undefined;
 
     const inlineData = dto?.dataBase64?.trim() || (avatarImageUrl.startsWith('data:') ? avatarImageUrl : '');
@@ -937,16 +993,28 @@ export class ShowcaseService {
           });
 
       avatarImageUrl = uploadRes.attachment.url;
+      mediaAssetId = uploadRes.attachment.mediaAssetId ?? undefined;
       mimeType = resolvedMime;
       sizeBytes = buffer.byteLength;
     } else if (dto?.showcaseAssetId?.trim()) {
       const targetId = dto.showcaseAssetId.trim();
       const assets = await this.listStoredAssets(hero.id);
-      const found = assets.find((a) => a.id === targetId || a.mediaAssetId === targetId);
+      let found: Pick<CharacterShowcaseAssetDto, 'url' | 'mimeType' | 'mediaAssetId'> | undefined = assets.find(
+        (a) => a.id === targetId || a.mediaAssetId === targetId,
+      );
+      if (!found && targetId.startsWith('hub-')) {
+        const mediaId = targetId.slice('hub-'.length);
+        const hubAssets = await this.mediaSeasons.queryHeroMediaHubAssets(hero.id, { limit: 50 }).catch(() => []);
+        const hubMatch = hubAssets.find((a) => a.id === mediaId);
+        if (hubMatch) {
+          found = { url: hubMatch.url, mimeType: hubMatch.mimeType ?? null, mediaAssetId: hubMatch.id };
+        }
+      }
       if (!found) {
         throw new NotFoundException(`Ассет витрины '${targetId}' не найден для героя '${hero.id}'.`);
       }
       avatarImageUrl = found.url;
+      mediaAssetId = found.mediaAssetId ?? undefined;
       mimeType = found.mimeType ?? undefined;
     }
 
@@ -966,6 +1034,7 @@ export class ShowcaseService {
         name: hero.name,
         tower: hero.tower ?? null,
         avatarImageUrl,
+        ...(mediaAssetId ? { mediaAssetId } : {}),
         mimeType: mimeType ?? 'image/png',
       },
     });
