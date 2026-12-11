@@ -31,24 +31,53 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button
-          type="button"
-          (click)="theme.togglePalette()"
-          class="h-9 px-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-on-surface flex items-center gap-1.5 border border-outline-variant/30 cursor-pointer text-[11px] font-label-code-sm font-bold"
+        <!-- Unified header tool dock: notifications pulse + palette + theme -->
+        <div
+          role="group"
+          aria-label="Системные контролы"
+          class="inline-flex items-center p-0.5 rounded-xl bg-surface-container-low border border-outline-variant/30 gap-0.5"
         >
-          <span class="material-symbols-rounded text-base text-primary">palette</span>
-          <span class="hidden md:inline uppercase">{{ (theme.palette$ | async) === 'slate' ? 'Slate' : 'Atom' }}</span>
-        </button>
+          <button
+            type="button"
+            (click)="notificationsBus.toggleDrawer()"
+            data-testid="header-notifications-trigger"
+            [title]="'Нотификации и Board (' + notificationsBus.items().length + ')'"
+            aria-label="Нотификации и хронология Board"
+            class="h-8 px-2 rounded-lg hover:bg-surface-container-highest text-on-surface flex items-center gap-1 cursor-pointer relative transition-colors"
+            [class.bg-surface-container-lowest]="notificationsBus.drawerOpen()"
+            [class.text-primary]="notificationsBus.drawerOpen()"
+          >
+            <span class="material-symbols-rounded text-[18px] leading-none">notifications</span>
+            @if (notificationsBus.items().length > 0) {
+              <span class="font-label-code-sm text-[11px] font-bold">{{ notificationsBus.items().length }}</span>
+            }
+            @if (notificationsBus.primaryNotifications().length > 0) {
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+            }
+          </button>
 
-        <button
-          type="button"
-          (click)="theme.toggle()"
-          class="w-9 h-9 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-on-surface flex items-center justify-center border border-outline-variant/30 cursor-pointer"
-        >
-          <span class="material-symbols-rounded text-lg">
-            {{ (theme.theme$ | async) === 'dark' ? 'light_mode' : 'dark_mode' }}
-          </span>
-        </button>
+          <button
+            type="button"
+            (click)="theme.togglePalette()"
+            title="Переключить палитру (Atom / Slate)"
+            class="h-8 px-2 rounded-lg hover:bg-surface-container-highest text-on-surface flex items-center gap-1 cursor-pointer text-[11px] font-label-code-sm font-bold transition-colors"
+          >
+            <span class="material-symbols-rounded text-[17px] text-primary">palette</span>
+            <span class="hidden md:inline uppercase">{{ (theme.palette$ | async) === 'slate' ? 'Slate' : 'Atom' }}</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="theme.toggle()"
+            title="Переключить светлую/тёмную тему"
+            aria-label="Переключить тему"
+            class="w-8 h-8 rounded-lg hover:bg-surface-container-highest text-on-surface flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-rounded text-[18px]">
+              {{ (theme.theme$ | async) === 'dark' ? 'light_mode' : 'dark_mode' }}
+            </span>
+          </button>
+        </div>
 
         @if (activeHero(); as hero) {
           <a
@@ -58,6 +87,9 @@
             <app-actor-avatar
               [avatar]="hero.avatarIcon"
               [imageUrl]="hero.avatarImageUrl"
+              [pending]="!heroesApi.heroesLoaded()"
+              loading="eager"
+              fetchPriority="high"
               containerClass="w-8 h-8 rounded-xl ring-2 ring-primary/50"
             />
             <span class="font-label-code-sm text-xs font-bold truncate max-w-28">{{ hero.name }}</span>
@@ -114,7 +146,27 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+  @if (notificationsBus.primaryNotifications().length > 0 || notificationsBus.drawerOpen()) {
+    <div class="max-w-[1380px] mx-auto w-full px-3 sm:px-6 pt-4">
+      <app-hero-notifications-banner
+        [allNotifications]="notificationsBus.items()"
+        [primaryNotifications]="notificationsBus.primaryNotifications()"
+        [boardNotifications]="notificationsBus.boardNotifications()"
+        [boardSlug]="notificationsBus.boardSlug()"
+        [boardUrl]="notificationsBus.boardUrl()"
+        [hasDismissed]="notificationsBus.hasDismissed()"
+        [drawerOpen]="notificationsBus.drawerOpen()"
+        [drawerTab]="notificationsBus.drawerTab()"
+        (dismiss)="notificationsBus.dismiss($event)"
+        (restoreAll)="notificationsBus.restoreAll()"
+        (toggleDrawer)="notificationsBus.toggleDrawer($event)"
+        (closeDrawer)="notificationsBus.closeDrawer()"
+        (selectTab)="notificationsBus.drawerTab.set($event)"
+      />
+    </div>
+  }
+
+  <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5">
     <router-outlet />
   </main>
 </div>

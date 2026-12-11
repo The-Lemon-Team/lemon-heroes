@@ -1,0 +1,195 @@
+@if (primaryNotifications().length > 0 || drawerOpen()) {
+  <section
+    aria-label="Анонсы и нотификации Lemon Heroes"
+    class="flex flex-col gap-2"
+    data-testid="hero-notifications-bus"
+  >
+    @for (item of primaryNotifications(); track item.id) {
+      <div
+        class="rounded-2xl px-4 py-2.5 bg-gradient-to-r from-indigo-500/15 via-violet-500/12 to-amber-500/15 dark:from-indigo-500/25 dark:via-violet-500/20 dark:to-amber-500/20 bg-surface-container-high/70 backdrop-blur-md border border-primary/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        data-testid="primary-notification-banner"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex items-center -space-x-2 shrink-0">
+            @if (item.actorId) {
+              <app-actor-avatar
+                [avatar]="item.actorId"
+                loading="eager"
+                containerClass="w-8 h-8 rounded-xl ring-2 ring-surface shadow-xs"
+              />
+            }
+            @if (item.coActorId) {
+              <app-actor-avatar
+                [avatar]="item.coActorId"
+                loading="eager"
+                containerClass="w-8 h-8 rounded-xl ring-2 ring-surface shadow-xs"
+              />
+            }
+          </div>
+
+          <div class="min-w-0 flex flex-col">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-xs leading-none shrink-0">{{ item.emoji || '⚡' }}</span>
+              <h2 class="font-headline-sm text-xs sm:text-[13px] font-bold text-on-surface truncate">
+                {{ item.title }}
+              </h2>
+            </div>
+            <p class="font-body-sm text-[11px] text-on-surface-variant line-clamp-1">
+              {{ item.message }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Unified island tool dock (instead of sprawling chip buttons) -->
+        <div
+          role="group"
+          aria-label="Действия объявления"
+          class="inline-flex items-center self-end sm:self-auto shrink-0 rounded-xl bg-surface-container-low/90 border border-outline-variant/25 p-0.5 gap-0.5"
+        >
+          @if (item.ctaUrl) {
+            <a
+              [routerLink]="item.ctaUrl"
+              class="h-7 px-2.5 rounded-lg bg-primary text-on-primary font-label-ui text-[11px] font-bold no-underline inline-flex items-center gap-1 hover:brightness-105 transition-all"
+            >
+              <span>{{ item.ctaLabel || 'Участвовать' }}</span>
+              <span class="material-symbols-rounded text-[14px] leading-none">arrow_forward</span>
+            </a>
+          }
+          <a
+            routerLink="/studio"
+            title="Открыть Студию аватаров"
+            aria-label="Открыть Студию аватаров"
+            class="w-7 h-7 rounded-lg hover:bg-surface-container-highest text-on-surface-variant hover:text-primary inline-flex items-center justify-center no-underline transition-colors"
+          >
+            <span class="material-symbols-rounded text-base leading-none">palette</span>
+          </a>
+          @if (boardNotifications().length > 0) {
+            <button
+              type="button"
+              (click)="toggleDrawer.emit('BOARD')"
+              data-testid="toggle-board-notifications-btn"
+              title="Хронология нотификаций в Board"
+              aria-label="Хронология нотификаций в Board"
+              class="h-7 px-2 rounded-lg hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1 text-[11px] font-label-code-sm font-bold cursor-pointer transition-colors"
+              [class.bg-surface-container-lowest]="drawerOpen() && drawerTab() === 'BOARD'"
+              [class.text-primary]="drawerOpen() && drawerTab() === 'BOARD'"
+            >
+              <span class="material-symbols-rounded text-[15px] leading-none">dashboard</span>
+              <span>{{ boardNotifications().length }}</span>
+            </button>
+          }
+          <button
+            type="button"
+            (click)="dismiss.emit(item.id)"
+            title="Свернуть объявление в шапку"
+            aria-label="Свернуть объявление в шапку"
+            class="w-7 h-7 rounded-lg hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface inline-flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-rounded text-base leading-none">close</span>
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (drawerOpen()) {
+      <div
+        class="rounded-2xl p-3.5 bg-gradient-to-br from-indigo-500/10 via-surface-container-high/90 to-violet-500/10 backdrop-blur-md border border-primary/30 shadow-md flex flex-col gap-2.5"
+        data-testid="board-notifications-chronology"
+      >
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <!-- Segmented island switcher: Primary + All vs Board Chronology -->
+          <div
+            role="tablist"
+            aria-label="Источники шины нотификаций"
+            class="inline-flex items-center p-0.5 rounded-xl bg-surface-container-low border border-outline-variant/25 gap-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="drawerTab() === 'ALL'"
+              (click)="selectTab.emit('ALL')"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-label-ui font-bold cursor-pointer transition-colors"
+              [class]="drawerTab() === 'ALL'
+                ? 'bg-surface-container-lowest text-primary shadow-xs'
+                : 'text-on-surface-variant hover:text-on-surface'"
+            >
+              Вся шина ({{ allNotifications().length }})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="drawerTab() === 'BOARD'"
+              (click)="selectTab.emit('BOARD')"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-label-ui font-bold cursor-pointer transition-colors"
+              [class]="drawerTab() === 'BOARD'
+                ? 'bg-surface-container-lowest text-primary shadow-xs'
+                : 'text-on-surface-variant hover:text-on-surface'"
+            >
+              Board ({{ drawerBoardItems().length }})
+            </button>
+          </div>
+
+          <div class="inline-flex items-center gap-2 text-[11px]">
+            @if (hasDismissed()) {
+              <button
+                type="button"
+                (click)="restoreAll.emit()"
+                class="font-label-ui font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Показать баннер
+              </button>
+            }
+            <a
+              [href]="boardUrl()"
+              target="_blank"
+              rel="noopener"
+              class="font-label-ui font-semibold text-on-surface-variant hover:text-primary no-underline hover:underline inline-flex items-center gap-1"
+            >
+              <span>{{ boardSlug() }}</span>
+              <span class="material-symbols-rounded text-sm leading-none">open_in_new</span>
+            </a>
+            <button
+              type="button"
+              (click)="closeDrawer.emit()"
+              aria-label="Закрыть панель нотификаций"
+              class="w-6 h-6 rounded-lg hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center cursor-pointer"
+            >
+              <span class="material-symbols-rounded text-sm leading-none">close</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          @for (entry of activeDrawerItems(); track entry.id) {
+            <div class="rounded-xl px-3 py-2 bg-surface-container-low/75 border border-outline-variant/20 flex items-start justify-between gap-3 text-xs">
+              <div class="min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span
+                    class="font-label-code-sm text-[10px] font-bold"
+                    [class]="entry.source === 'BOARD' ? 'text-violet-600 dark:text-violet-300' : 'text-primary'"
+                  >
+                    {{ entry.source === 'BOARD' ? 'Board' : 'Анонс' }}{{ entry.dateKey ? ' · ' + entry.dateKey : '' }}{{ entry.time ? ' ' + entry.time : '' }}
+                  </span>
+                  <strong class="font-headline-sm text-xs text-on-surface">{{ entry.title }}</strong>
+                </div>
+                @if (entry.message) {
+                  <p class="font-body-sm text-[11px] text-on-surface-variant line-clamp-2">{{ entry.message }}</p>
+                }
+              </div>
+              @if (entry.ctaUrl && entry.ctaUrl.startsWith('/')) {
+                <a
+                  [routerLink]="entry.ctaUrl"
+                  (click)="closeDrawer.emit()"
+                  class="shrink-0 w-7 h-7 rounded-lg bg-surface-container-lowest hover:bg-primary/15 text-primary inline-flex items-center justify-center no-underline border border-outline-variant/25"
+                  [title]="entry.ctaLabel || 'Открыть'"
+                >
+                  <span class="material-symbols-rounded text-sm leading-none">arrow_forward</span>
+                </a>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </section>
+}
