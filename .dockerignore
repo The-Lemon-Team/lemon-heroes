@@ -7,4 +7,5 @@
 .verify
 coverage
 tmp
+temp
 server/uploads

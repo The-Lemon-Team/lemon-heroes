@@ -49,6 +49,7 @@ try {
     --exclude=".git" `
     --exclude="coverage" `
     --exclude="tmp" `
+    --exclude="temp" `
     --exclude=".env" `
     --exclude="server/uploads" `
     .
