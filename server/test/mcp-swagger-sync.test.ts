@@ -11,6 +11,7 @@ test('HEROES_MCP_TOOLS syncs Swagger DTO metadata cleanly when OpenAPI doc is pr
     components: {
       schemas: {
         CreateHeroDto: { properties: { name: { description: 'Swagger Hero Name' } } },
+        UpdateHeroDto: { properties: { name: { description: 'Updated Hero Name' } } },
         MatchActorsForTaskDto: { properties: { limit: { default: 5 } } },
         UpsertActorSkillDto: { properties: { level: { default: 4 } } },
         SetCharacterAvatarDto: { properties: { url: { description: 'Direct URL' } } },
@@ -19,6 +20,7 @@ test('HEROES_MCP_TOOLS syncs Swagger DTO metadata cleanly when OpenAPI doc is pr
         UpdateShowcaseAssetDto: { properties: { isFeatured: { type: 'boolean' } } },
         CreateCharacterViewNoteDto: { properties: { text: { type: 'string' } } },
         CreateHeroCardDto: { properties: { title: { type: 'string' } } },
+        UpdateHeroCardDto: { properties: { isFeatured: { type: 'boolean' } } },
         CreateHeroPostDto: { properties: { text: { type: 'string' } } },
         ReactHeroPostDto: { properties: { emoji: { default: '❤️' } } },
       },
@@ -31,11 +33,36 @@ test('HEROES_MCP_TOOLS syncs Swagger DTO metadata cleanly when OpenAPI doc is pr
   assert.ok(tools.length >= 20);
 });
 
-test('executeHeroesMcpTool routes list_actors and manage_hero_relation correctly', async () => {
+test('executeHeroesMcpTool routes list_actors, update_hero, update_hero_card, list_studio_prompts, and manage_hero_relation correctly', async () => {
   const calls: string[] = [];
   const backend: any = {
     listHeroes: async (q: any) => {
       calls.push(`listHeroes:${q.tower}`);
+      return [
+        {
+          id: 'actor-alisa',
+          handle: 'alisa_quantum',
+          name: 'Алиса',
+          title: 'Дизайнер',
+          category: 'HUMAN',
+          tower: 'EARTH',
+          avatarIcon: 'alisa',
+          avatarImageUrl: null,
+          accentColor: 'violet',
+          skills: [{ id: 's1', name: 'UI' }],
+        },
+      ];
+    },
+    updateHero: async (actor: string, dto: any) => {
+      calls.push(`updateHero:${actor}:${dto.era}`);
+      return { id: actor };
+    },
+    updateCard: async (cardId: string, dto: any) => {
+      calls.push(`updateCard:${cardId}:${dto.mediaAssetId}`);
+      return { id: cardId };
+    },
+    listStudioPrompts: async (q: any) => {
+      calls.push(`listStudioPrompts:${q.heroId}:${q.featuredOnly}`);
       return [];
     },
     getRelations: async (hero: string) => {
@@ -44,7 +71,21 @@ test('executeHeroesMcpTool routes list_actors and manage_hero_relation correctly
     },
   };
 
-  await executeHeroesMcpTool(backend, 'list_actors', { tower: 'EARTH' });
+  const compactList: any = await executeHeroesMcpTool(backend, 'list_actors', {
+    tower: 'EARTH',
+    compact: true,
+  });
+  assert.equal(compactList[0].id, 'actor-alisa');
+  assert.equal(compactList[0].skills, undefined);
+  await executeHeroesMcpTool(backend, 'update_hero', { actor: 'actor-alisa', era: 'cyberpunk' });
+  await executeHeroesMcpTool(backend, 'update_hero_card', { cardId: 'card-1', mediaAssetId: 'm-1' });
+  await executeHeroesMcpTool(backend, 'list_studio_prompts', { heroId: 'actor-alisa', featuredOnly: true });
   await executeHeroesMcpTool(backend, 'manage_hero_relation', { action: 'list', hero: 'actor-alisa' });
-  assert.deepEqual(calls, ['listHeroes:EARTH', 'getRelations:actor-alisa']);
+  assert.deepEqual(calls, [
+    'listHeroes:EARTH',
+    'updateHero:actor-alisa:cyberpunk',
+    'updateCard:card-1:m-1',
+    'listStudioPrompts:actor-alisa:true',
+    'getRelations:actor-alisa',
+  ]);
 });

@@ -67,6 +67,7 @@ export class McpService {
       listHeroes: (q) => this.heroesService.findAll(q),
       getHero: (actor) => this.heroesService.findOne(actor),
       createHero: (dto) => this.heroesService.createHero(dto as any, caller),
+      updateHero: (actor, dto) => this.heroesService.updateHero(actor, dto as any, caller),
       matchForTask: (dto) => this.heroesService.matchForTask(dto as any),
       upsertSkill: (actor, dto) => this.heroesService.upsertSkill(actor, dto as any, caller),
       deleteSkill: (actor, skillId) => this.heroesService.deleteSkill(actor, skillId, caller),
@@ -87,8 +88,15 @@ export class McpService {
         this.showcaseService.updateAsset(actor, assetId, dto as any, caller),
       deleteAsset: (actor, assetId) => this.showcaseService.deleteAsset(actor, assetId, caller),
       postView: (actor, dto) => this.showcaseService.createViewNote(actor, dto as any, caller),
+      listStudioPrompts: (q) =>
+        this.showcaseService.listStudioPrompts({
+          heroId: q?.heroId,
+          featuredOnly: q?.featuredOnly === 'true',
+          search: q?.search,
+        }),
       listCards: (q) => this.cardsService.listCards(q),
       createCard: (dto) => this.cardsService.createCard(dto as any, caller),
+      updateCard: (cardId, dto) => this.cardsService.updateCard(cardId, dto as any, caller),
       listFeed: (q) => this.socialService.listFeed(q),
       createPost: (dto) => this.socialService.createPost(dto as any, caller),
       reactPost: (postId, dto) => this.socialService.toggleReaction(postId, dto as any, caller),

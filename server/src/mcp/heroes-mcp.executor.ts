@@ -8,6 +8,7 @@ export interface HeroesMcpBackend {
   }): Promise<any>;
   getHero(actor: string): Promise<any>;
   createHero(dto: Record<string, any>): Promise<any>;
+  updateHero(actor: string, dto: Record<string, any>): Promise<any>;
   matchForTask(dto: Record<string, any>): Promise<any>;
   upsertSkill(actor: string, dto: Record<string, any>): Promise<any>;
   deleteSkill(actor: string, skillId: string): Promise<any>;
@@ -22,8 +23,10 @@ export interface HeroesMcpBackend {
   updateAsset(actor: string, assetId: string, dto: Record<string, any>): Promise<any>;
   deleteAsset(actor: string, assetId: string): Promise<any>;
   postView(actor: string, dto: Record<string, any>): Promise<any>;
+  listStudioPrompts(query?: { heroId?: string; featuredOnly?: string; search?: string }): Promise<any>;
   listCards(query?: Record<string, any>): Promise<any>;
   createCard(dto: Record<string, any>): Promise<any>;
+  updateCard(cardId: string, dto: Record<string, any>): Promise<any>;
   listFeed(query?: Record<string, any>): Promise<any>;
   createPost(dto: Record<string, any>): Promise<any>;
   reactPost(postId: string, dto: Record<string, any>): Promise<any>;
@@ -44,20 +47,40 @@ export async function executeHeroesMcpTool(
   args: Record<string, any> = {},
 ): Promise<unknown> {
   switch (name) {
-    case 'list_actors':
-      return backend.listHeroes({
+    case 'list_actors': {
+      const heroes = await backend.listHeroes({
         category: args.category ? String(args.category) : undefined,
         tower: args.tower ? String(args.tower) : undefined,
         skill: args.skill ? String(args.skill) : undefined,
         search: args.search ? String(args.search) : undefined,
         isLead: args.isLead !== undefined ? String(Boolean(args.isLead)) : undefined,
       });
+      if (!args.compact || !Array.isArray(heroes)) return heroes;
+      return heroes.map((h: any) => ({
+        id: h.id,
+        handle: h.handle,
+        name: h.name,
+        title: h.title,
+        category: h.category,
+        tower: h.tower ?? null,
+        avatarIcon: h.avatarIcon,
+        avatarImageUrl: h.avatarImageUrl ?? null,
+        accentColor: h.accentColor,
+        era: h.era ?? null,
+        isLead: Boolean(h.isLead),
+      }));
+    }
 
     case 'get_actor':
       return backend.getHero(String(args.actor || ''));
 
     case 'create_hero':
       return backend.createHero(args);
+
+    case 'update_hero': {
+      const { actor, ...dto } = args;
+      return backend.updateHero(String(actor || ''), dto);
+    }
 
     case 'match_actors_for_task':
       return backend.matchForTask({
@@ -115,11 +138,23 @@ export async function executeHeroesMcpTool(
       return backend.postView(String(actor || ''), dto);
     }
 
+    case 'list_studio_prompts':
+      return backend.listStudioPrompts({
+        heroId: args.heroId ? String(args.heroId) : undefined,
+        featuredOnly: args.featuredOnly !== undefined ? String(Boolean(args.featuredOnly)) : undefined,
+        search: args.search ? String(args.search) : undefined,
+      });
+
     case 'list_hero_cards':
       return backend.listCards(args);
 
     case 'create_hero_card':
       return backend.createCard(args);
+
+    case 'update_hero_card': {
+      const { cardId, ...dto } = args;
+      return backend.updateCard(String(cardId || ''), dto);
+    }
 
     case 'list_hero_feed':
       return backend.listFeed(args);

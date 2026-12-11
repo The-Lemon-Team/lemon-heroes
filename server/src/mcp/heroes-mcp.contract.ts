@@ -31,9 +31,9 @@ export interface SwaggerMcpSyncReport {
 export const HEROES_MCP_INSTRUCTIONS =
   'Lemon Heroes MCP Server — Character Social Network, Hero Card Store, Skill Portfolios, Showcase Asset Vault, and Avatar Studio. ' +
   'Authenticate remotely via `Authorization: Bearer <token>` or `x-api-key: <token>`. ' +
-  'Use list_actors / get_actor / create_hero / match_actors_for_task / upsert_actor_skill / delete_actor_skill to manage heroes and skills; ' +
-  'get_character_showcase / add_showcase_asset / add_showcase_assets_batch / update_showcase_asset / delete_showcase_asset / set_character_avatar / delete_character_avatar for showcases and avatars; ' +
-  'list_hero_cards / create_hero_card for collectible/era/decision cards; and list_hero_feed / create_hero_post / react_hero_post / manage_hero_relation for the character social network. ' +
+  'Use list_actors / get_actor / create_hero / update_hero / match_actors_for_task / upsert_actor_skill / delete_actor_skill to manage heroes and skills; ' +
+  'get_character_showcase / add_showcase_asset / add_showcase_assets_batch / update_showcase_asset / delete_showcase_asset / set_character_avatar / delete_character_avatar / list_studio_prompts for showcases, prompts, and avatars; ' +
+  'list_hero_cards / create_hero_card / update_hero_card for collectible/era/decision cards; and list_hero_feed / create_hero_post / react_hero_post / manage_hero_relation for the character social network. ' +
   'Tower social profiles: list_towers / get_tower, list_achievements / award_achievement, list_tower_assets / attach_tower_asset.';
 
 export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
@@ -48,6 +48,11 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         skill: { type: 'string', description: 'Filter by skill name, ID, category, or tag.' },
         search: { type: 'string', description: 'Search by id, handle, name, title, skills, or affinities.' },
         isLead: { type: 'boolean', description: 'Filter lead heroes.' },
+        compact: {
+          type: 'boolean',
+          default: false,
+          description: 'Return compact hero summaries (id, handle, name, title, category, tower, avatarImageUrl) instead of full profiles.',
+        },
       },
     },
   },
@@ -69,20 +74,66 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
+        id: { type: 'string', description: 'Optional custom ID (auto-generated from handle/name if omitted).' },
         handle: { type: 'string', description: 'Unique handle slug.' },
         name: { type: 'string', description: 'Display name of the hero.' },
         title: { type: 'string', description: 'Hero role/headline.' },
         category: { type: 'string', enum: ['HUMAN', 'MYTHIC', 'CYBER', 'SAGE'], default: 'CYBER' },
+        categoryLabel: { type: 'string', description: 'Human-readable category badge.' },
         tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
         avatarIcon: { type: 'string', default: 'alisa' },
+        avatarImageUrl: { type: 'string', description: 'Optional real image avatar URL.' },
         accentColor: { type: 'string', enum: ['amber', 'emerald', 'indigo', 'rose', 'cyan', 'violet'], default: 'violet' },
+        rankLabel: { type: 'string', description: 'Rank badge label.' },
         quote: { type: 'string' },
         paradoxPhilosophy: { type: 'string' },
         favoriteDesire: { type: 'string' },
+        affinities: { type: 'array', items: { type: 'string' } },
+        engineeringRole: { type: 'string' },
+        everydayRole: { type: 'string' },
+        workConditions: { type: 'array', items: { type: 'string' } },
+        traits: { type: 'object', description: 'Trait scores { charisma, analytical, rebelVersus }.' },
+        sampleVoices: { type: 'object', description: 'Sample voices { support, counter, paradox }.' },
+        voicePitch: { type: 'number', default: 1.0 },
+        voiceRate: { type: 'number', default: 1.0 },
         era: { type: 'string' },
         visibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' },
       },
       required: ['name'],
+    },
+  },
+  {
+    name: 'update_hero',
+    description: 'Update profile fields, quote, philosophy, tower, traits, or voices of an existing hero.',
+    swaggerDto: 'UpdateHeroDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor: { type: 'string', description: 'Hero ID or handle.' },
+        name: { type: 'string' },
+        title: { type: 'string' },
+        category: { type: 'string', enum: ['HUMAN', 'MYTHIC', 'CYBER', 'SAGE'] },
+        categoryLabel: { type: 'string' },
+        avatarIcon: { type: 'string' },
+        accentColor: { type: 'string', enum: ['amber', 'emerald', 'indigo', 'rose', 'cyan', 'violet'] },
+        rankLabel: { type: 'string' },
+        quote: { type: 'string' },
+        paradoxPhilosophy: { type: 'string' },
+        favoriteDesire: { type: 'string' },
+        affinities: { type: 'array', items: { type: 'string' } },
+        tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'], nullable: true },
+        engineeringRole: { type: 'string', nullable: true },
+        everydayRole: { type: 'string', nullable: true },
+        workConditions: { type: 'array', items: { type: 'string' } },
+        era: { type: 'string', nullable: true },
+        visibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'] },
+        isLead: { type: 'boolean' },
+        traits: { type: 'object' },
+        sampleVoices: { type: 'object' },
+        voicePitch: { type: 'number' },
+        voiceRate: { type: 'number' },
+      },
+      required: ['actor'],
     },
   },
   {
@@ -212,6 +263,9 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         filename: { type: 'string' },
         mimeType: { type: 'string' },
         dataBase64: { type: 'string' },
+        sourceAssetId: { type: 'string' },
+        style: { type: 'string', description: 'Visual art style tag (e.g. arcane-cartoon, retro-anime).' },
+        prompt: { type: 'string', description: 'Generation prompt used to produce this asset.' },
         tags: { type: 'array', items: { type: 'string' } },
         visibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' },
         isFeatured: { type: 'boolean', default: false },
@@ -228,7 +282,30 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
       type: 'object',
       properties: {
         actor: { type: 'string' },
-        items: { type: 'array', items: { type: 'object' } },
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              slot: { type: 'string', enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'GALLERY'] },
+              intent: { type: 'string', enum: ['showcase', 'support', 'counter', 'paradox', 'summary'] },
+              vectorTag: { type: 'string' },
+              title: { type: 'string' },
+              caption: { type: 'string' },
+              prompt: { type: 'string' },
+              style: { type: 'string' },
+              url: { type: 'string' },
+              dataBase64: { type: 'string' },
+              filename: { type: 'string' },
+              mimeType: { type: 'string' },
+              mediaAssetId: { type: 'string' },
+              tags: { type: 'array', items: { type: 'string' } },
+              visibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'] },
+              isFeatured: { type: 'boolean' },
+              sortOrder: { type: 'number' },
+            },
+          },
+        },
         defaultSlot: {
           type: 'string',
           enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'GALLERY'],
@@ -239,6 +316,7 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         },
         defaultVectorTag: { type: 'string' },
         defaultCaption: { type: 'string' },
+        defaultPrompt: { type: 'string' },
         defaultVisibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'] },
         defaultIsFeatured: { type: 'boolean' },
       },
@@ -306,6 +384,18 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
     },
   },
   {
+    name: 'list_studio_prompts',
+    description: 'List prompt + result pairs across showcase assets, hero cards, and the canonical prompt library.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        heroId: { type: 'string', description: 'Optional hero ID or handle filter.' },
+        featuredOnly: { type: 'boolean', default: false },
+        search: { type: 'string' },
+      },
+    },
+  },
+  {
     name: 'list_hero_cards',
     description: 'List stored collectible, skin, era, or decision cards from the Hero Card Store.',
     inputSchema: {
@@ -322,12 +412,13 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: 'create_hero_card',
-    description: 'Store a new collectible, era skin, or decision card for a hero.',
+    description: 'Store a new collectible, era skin, or decision card for a hero (with optional dataBase64 or mediaAssetId artwork).',
     swaggerDto: 'CreateHeroCardDto',
     inputSchema: {
       type: 'object',
       properties: {
         heroId: { type: 'string' },
+        slug: { type: 'string' },
         title: { type: 'string' },
         subtitle: { type: 'string' },
         description: { type: 'string' },
@@ -337,12 +428,46 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         intent: { type: 'string', enum: ['showcase', 'support', 'counter', 'paradox', 'summary'], default: 'showcase' },
         tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
         artworkUrl: { type: 'string' },
+        thumbnailUrl: { type: 'string' },
+        mediaAssetId: { type: 'string' },
+        dataBase64: { type: 'string' },
+        filename: { type: 'string' },
+        mimeType: { type: 'string' },
         prompt: { type: 'string' },
         style: { type: 'string' },
         tags: { type: 'array', items: { type: 'string' } },
+        stats: { type: 'object' },
+        visibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' },
         isFeatured: { type: 'boolean', default: false },
       },
       required: ['heroId', 'title'],
+    },
+  },
+  {
+    name: 'update_hero_card',
+    description: 'Update artwork, prompt, rarity, era, or metadata on an existing hero card.',
+    swaggerDto: 'UpdateHeroCardDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cardId: { type: 'string', description: 'Card ID or slug.' },
+        title: { type: 'string' },
+        subtitle: { type: 'string', nullable: true },
+        description: { type: 'string', nullable: true },
+        cardType: { type: 'string', enum: ['IDENTITY', 'SKIN', 'DECISION', 'ERA'] },
+        rarity: { type: 'string', enum: ['COMMON', 'RARE', 'EPIC', 'MYTHIC'] },
+        era: { type: 'string', nullable: true },
+        intent: { type: 'string', enum: ['showcase', 'support', 'counter', 'paradox', 'summary'] },
+        artworkUrl: { type: 'string', nullable: true },
+        thumbnailUrl: { type: 'string', nullable: true },
+        mediaAssetId: { type: 'string', nullable: true },
+        prompt: { type: 'string', nullable: true },
+        style: { type: 'string', nullable: true },
+        tags: { type: 'array', items: { type: 'string' } },
+        stats: { type: 'object' },
+        isFeatured: { type: 'boolean' },
+      },
+      required: ['cardId'],
     },
   },
   {

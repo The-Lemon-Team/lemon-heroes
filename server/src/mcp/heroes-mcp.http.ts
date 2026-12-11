@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import crypto from 'node:crypto';
 import * as http from 'node:http';
+import * as zlib from 'node:zlib';
 import { HEROES_MCP_TOOLS } from './heroes-mcp.contract';
 import {
   createHttpHeroesMcpBackend,
@@ -21,12 +22,20 @@ function firstHeader(value: string | string[] | undefined): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+const DEFAULT_AGENT_PROFILE_ID = '2a4b7c80-812d-4e2e-9e63-7d4f5a41e41c';
+
 function extractAuth(req: http.IncomingMessage): McpHttpRequestAuth {
+  const authorization = firstHeader(req.headers['authorization']);
+  const apiKey = firstHeader(req.headers['x-api-key']);
+  const adminToken = firstHeader(req.headers['x-admin-token']);
+  const profileId =
+    firstHeader(req.headers['x-profile-id']) ||
+    (!authorization && !apiKey ? DEFAULT_AGENT_PROFILE_ID : undefined);
   return {
-    authorization: firstHeader(req.headers['authorization']),
-    apiKey: firstHeader(req.headers['x-api-key']),
-    adminToken: firstHeader(req.headers['x-admin-token']),
-    profileId: firstHeader(req.headers['x-profile-id']),
+    authorization,
+    apiKey,
+    adminToken,
+    profileId,
   };
 }
 
@@ -35,13 +44,27 @@ function writeJson(
   statusCode: number,
   body: unknown,
   extraHeaders: Record<string, string> = {},
+  acceptEncoding = '',
 ): void {
+  const payload = Buffer.from(JSON.stringify(body), 'utf8');
+  if (payload.byteLength > 1024 && /\bgzip\b/i.test(acceptEncoding)) {
+    const gz = zlib.gzipSync(payload);
+    res.writeHead(statusCode, {
+      ...CORS_HEADERS,
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Encoding': 'gzip',
+      Vary: 'Accept-Encoding',
+      ...extraHeaders,
+    });
+    res.end(gz);
+    return;
+  }
   res.writeHead(statusCode, {
     ...CORS_HEADERS,
     'Content-Type': 'application/json; charset=utf-8',
     ...extraHeaders,
   });
-  res.end(JSON.stringify(body));
+  res.end(payload);
 }
 
 function readJsonBody(req: http.IncomingMessage): Promise<any> {
@@ -122,9 +145,13 @@ export function createHeroesMcpHttpServer(): http.Server {
             return;
           }
 
-          writeJson(res, 200, isBatch ? responses : responses[0], {
-            'Mcp-Session-Id': sessionId,
-          });
+          writeJson(
+            res,
+            200,
+            isBatch ? responses : responses[0],
+            { 'Mcp-Session-Id': sessionId },
+            firstHeader(req.headers['accept-encoding']) || '',
+          );
           return;
         } catch (err) {
           writeJson(res, 400, {

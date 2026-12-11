@@ -51,6 +51,11 @@ export function createHttpHeroesMcpBackend(
     },
     getHero: (actor) => req(`/heroes/${encodeURIComponent(actor)}`),
     createHero: (dto) => req('/heroes', { method: 'POST', body: JSON.stringify(dto) }),
+    updateHero: (actor, dto) =>
+      req(`/heroes/${encodeURIComponent(actor)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(dto),
+      }),
     matchForTask: (dto) => req('/heroes/match', { method: 'POST', body: JSON.stringify(dto) }),
     upsertSkill: (actor, dto) =>
       req(`/heroes/${encodeURIComponent(actor)}/skills`, {
@@ -102,6 +107,14 @@ export function createHttpHeroesMcpBackend(
         method: 'POST',
         body: JSON.stringify(dto),
       }),
+    listStudioPrompts: (q) => {
+      const p = new URLSearchParams();
+      if (q?.heroId) p.set('heroId', q.heroId);
+      if (q?.featuredOnly) p.set('featuredOnly', q.featuredOnly);
+      if (q?.search) p.set('search', q.search);
+      const qs = p.toString();
+      return req(`/studio/prompts${qs ? `?${qs}` : ''}`);
+    },
     listCards: (q) => {
       const p = new URLSearchParams();
       if (q?.heroId) p.set('heroId', String(q.heroId));
@@ -114,6 +127,11 @@ export function createHttpHeroesMcpBackend(
       return req(`/cards${qs ? `?${qs}` : ''}`);
     },
     createCard: (dto) => req('/cards', { method: 'POST', body: JSON.stringify(dto) }),
+    updateCard: (cardId, dto) =>
+      req(`/cards/${encodeURIComponent(cardId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(dto),
+      }),
     listFeed: (q) => {
       const p = new URLSearchParams();
       if (q?.tower) p.set('tower', String(q.tower));
