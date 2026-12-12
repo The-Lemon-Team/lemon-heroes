@@ -14,6 +14,7 @@ import type {
   ListHeroesQuery,
   MatchHeroesForTaskInput,
   StudioPromptEntryDto,
+  StudioPromptsPageDto,
   TowerAchievementDto,
   TowerAssetDto,
   TowerDetailDto,
@@ -185,12 +186,31 @@ export class HeroesApiClient {
   async listStudioPrompts(opts?: {
     heroId?: string;
     search?: string;
+    limit?: number;
+    offset?: number;
   }): Promise<StudioPromptEntryDto[]> {
     const params = new URLSearchParams();
     if (opts?.heroId) params.set('heroId', opts.heroId);
     if (opts?.search) params.set('search', opts.search);
+    if (opts?.limit !== undefined) params.set('limit', String(opts.limit));
+    if (opts?.offset !== undefined) params.set('offset', String(opts.offset));
     const qs = params.toString();
     return this.requestJson<StudioPromptEntryDto[]>(`/studio/prompts${qs ? `?${qs}` : ''}`);
+  }
+
+  async listStudioPromptsPage(opts?: {
+    heroId?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<StudioPromptsPageDto> {
+    const params = new URLSearchParams();
+    if (opts?.heroId) params.set('heroId', opts.heroId);
+    if (opts?.search) params.set('search', opts.search);
+    if (opts?.limit !== undefined) params.set('limit', String(opts.limit));
+    if (opts?.offset !== undefined) params.set('offset', String(opts.offset));
+    const qs = params.toString();
+    return this.requestJson<StudioPromptsPageDto>(`/studio/prompts/page${qs ? `?${qs}` : ''}`);
   }
 
   /* ------------------------------- Towers -------------------------------- */

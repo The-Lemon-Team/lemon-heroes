@@ -19,6 +19,7 @@ import type {
   ShowcaseAssetIntent,
   ShowcaseAssetSlot,
   StudioPromptEntryDto,
+  StudioPromptsPageDto,
 } from '@lemon/heroes-sdk';
 import { CardsService } from '../cards/cards.service';
 import { DatabaseService } from '../database/database.service';
@@ -1104,6 +1105,46 @@ export class ShowcaseService implements OnModuleInit {
   }
 
   async listStudioPrompts(query?: {
+    heroId?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<StudioPromptEntryDto[]> {
+    const all = await this.buildFilteredStudioPrompts(query);
+    if (query?.limit === undefined && query?.offset === undefined) {
+      return all;
+    }
+    const offset = Math.max(0, Math.floor(Number(query?.offset ?? 0) || 0));
+    if (query?.limit === undefined) {
+      return all.slice(offset);
+    }
+    const limit = Math.min(200, Math.max(1, Math.floor(Number(query.limit) || 12)));
+    return all.slice(offset, offset + limit);
+  }
+
+  async listStudioPromptsPage(query?: {
+    heroId?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<StudioPromptsPageDto> {
+    const all = await this.buildFilteredStudioPrompts(query);
+    const total = all.length;
+    const rawLimit = Number(query?.limit ?? 12);
+    const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.floor(rawLimit))) : 12;
+    const rawOffset = Number(query?.offset ?? 0);
+    const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.floor(rawOffset)) : 0;
+    const items = all.slice(offset, offset + limit);
+    return {
+      items,
+      total,
+      limit,
+      offset,
+      hasMore: offset + items.length < total,
+    };
+  }
+
+  private async buildFilteredStudioPrompts(query?: {
     heroId?: string;
     search?: string;
   }): Promise<StudioPromptEntryDto[]> {

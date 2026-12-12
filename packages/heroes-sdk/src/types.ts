@@ -409,6 +409,14 @@ export interface StudioPromptEntryDto {
   createdAt: string;
 }
 
+export interface StudioPromptsPageDto {
+  items: StudioPromptEntryDto[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
 export interface HeroStackBusEnvelopeDto<TPayload = Record<string, unknown>> {
   eventId: string;
   seq: number;

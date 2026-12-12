@@ -580,3 +580,34 @@ test('ShowcaseService.deleteAsset deletes Media Hub assets and persists tombston
   assert.equal(afterRestart.assets.length, 1);
   assert.equal(afterRestart.assets[0]?.mediaAssetId, 'ansy-main');
 });
+
+test('ShowcaseService.listStudioPromptsPage paginates results with total and hasMore', async () => {
+  const db = createOfflineDb();
+  const heroesService = new HeroesService(db);
+  const mediaSeasons = createMockMediaSeasons();
+  const cardsService = new CardsService(db, heroesService, mediaSeasons);
+  const socialService = new SocialService(db, heroesService, mediaSeasons, createMockBus());
+  const showcaseService = new ShowcaseService(
+    db,
+    heroesService,
+    mediaSeasons,
+    cardsService,
+    socialService,
+  );
+
+  const page1 = await showcaseService.listStudioPromptsPage({ limit: 5, offset: 0 });
+  assert.equal(page1.limit, 5);
+  assert.equal(page1.offset, 0);
+  assert.equal(page1.items.length, 5);
+  assert.ok(page1.total > 10);
+  assert.equal(page1.hasMore, true);
+
+  const page2 = await showcaseService.listStudioPromptsPage({ limit: 5, offset: 5 });
+  assert.equal(page2.items.length, 5);
+  assert.notEqual(page2.items[0].id, page1.items[0].id);
+
+  const lastOffset = Math.max(0, page1.total - 2);
+  const tail = await showcaseService.listStudioPromptsPage({ limit: 5, offset: lastOffset });
+  assert.equal(tail.items.length, page1.total - lastOffset);
+  assert.equal(tail.hasMore, false);
+});
