@@ -48,6 +48,7 @@ function createMockMediaSeasons() {
       };
     },
     queryHeroMediaHubAssets: async () => [],
+    deleteMediaHubAsset: async () => true,
     resolveMediaHubAttachments: async (ids: string[]) =>
       ids.map((id) => ({
         mediaAssetId: id,
@@ -245,13 +246,28 @@ test('TowersService, CardsService handle resolution, and HeroesService full upda
   const updatedHero = await heroesService.updateHero('actor-baron', {
     name: 'Барон Обновлённый',
     paradoxPhilosophy: 'Новая философия вкуса',
-    voicePitch: 0.85,
-    voiceRate: 1.1,
   });
   assert.equal(updatedHero.name, 'Барон Обновлённый');
   assert.equal(updatedHero.paradoxPhilosophy, 'Новая философия вкуса');
-  assert.equal(updatedHero.voicePitch, 0.85);
-  assert.equal(updatedHero.voiceRate, 1.1);
+  assert.equal(updatedHero.guildRank, 'MASTER');
+
+  // Non-master cannot change guildRank; Master/Admin can change guildRank with chronology comment
+  await assert.rejects(
+    () =>
+      heroesService.updateHero(
+        'actor-easy',
+        { guildRank: 'ADEPT', rankComment: 'Попытка без прав' },
+        { profileId: 'non-master-profile', isAdmin: false },
+      ),
+    /Мастер башни/i,
+  );
+  const promotedEasy = await heroesService.updateHero(
+    'actor-easy',
+    { guildRank: 'ADEPT', rankComment: 'Успешно закрыла первые задачи Башни Воздуха' },
+    { isAdmin: true },
+  );
+  assert.equal(promotedEasy.guildRank, 'ADEPT');
+  assert.equal(promotedEasy.rankLabel, 'Адепт');
 
   const cardFromMediaId = await cardsService.createCard({
     heroId: 'actor-baron',
@@ -264,6 +280,33 @@ test('TowersService, CardsService handle resolution, and HeroesService full upda
   assert.equal(cardFromMediaId.prompt, 'Baron cyberpunk portrait');
 
   const socialService = new SocialService(db, heroesService, mediaSeasons, createMockBus());
+  const projector = new FeedProjectorService(createMockBus(), socialService);
+  await (projector as any).handleEnvelope({
+    eventId: 'ev-rank-1',
+    seq: 1,
+    topic: 'heroes.hero.rank_changed',
+    projectSlug: 'lemon-heroes',
+    domain: 'hero',
+    event: 'rank_changed',
+    sourceApp: 'lemon-heroes',
+    timestamp: new Date().toISOString(),
+    payload: {
+      heroId: 'actor-easy',
+      name: 'Easy (Изи)',
+      tower: 'AIR',
+      fromRank: 'INITIATE',
+      toRank: 'ADEPT',
+      fromRankLabel: 'Начинающий',
+      toRankLabel: 'Адепт',
+      comment: 'Разобрала контракты шины событий',
+    },
+  });
+  const easyPathway = await socialService.getHeroPathway('actor-easy');
+  assert.ok(
+    easyPathway.some(
+      (ev) => ev.eventType === 'RANK_CHANGED' && ev.description?.includes('Разобрала контракты шины событий'),
+    ),
+  );
   const showcaseService = new ShowcaseService(db, heroesService, mediaSeasons, cardsService, socialService);
   const uploadedAsset = await showcaseService.addAsset('actor-baron', {
     slot: 'GALLERY',
@@ -384,4 +427,157 @@ test('Deleting showcase assets removes or prunes auto-announcements while keepin
   } finally {
     projector.onModuleDestroy();
   }
+});
+
+test('SocialService.updatePost and deletePost support pinning, unpinning, and deleting posts from showcase', async () => {
+  const db = createOfflineDb();
+  const heroesService = new HeroesService(db);
+  const mediaSeasons = createMockMediaSeasons();
+  const cardsService = new CardsService(db, heroesService, mediaSeasons);
+  const bus = new HeroesBusService(db);
+  const socialService = new SocialService(db, heroesService, mediaSeasons, bus);
+  const showcaseService = new ShowcaseService(
+    db,
+    heroesService,
+    mediaSeasons,
+    cardsService,
+    socialService,
+    bus,
+  );
+
+  const pinnedOlder = await socialService.createPost({
+    heroId: 'actor-ansy',
+    title: 'Закреплённый взгляд Анси',
+    text: 'Базовый ориентир для тестов закрепления.',
+    isPinned: true,
+  });
+
+  await new Promise((resolve) => setTimeout(resolve, 5));
+
+  const created = await socialService.createPost({
+    heroId: 'actor-ansy',
+    title: 'Свежий пост Анси',
+    text: 'Проверяем порядок и закрепление.',
+    isPinned: false,
+  });
+
+  // Retired seed news is absent and pinned post comes before newer unpinned posts
+  let showcase = await showcaseService.getShowcase('actor-ansy');
+  assert.equal(
+    showcase.views.some((v) => v.id === 'seed-post-ansy-cyber-city'),
+    false,
+  );
+  assert.equal(showcase.views[0]?.id, pinnedOlder.post.id);
+  assert.equal(showcase.views[0]?.isPinnedToHero, true);
+
+  // Unpinning the older post moves the newer post ahead of it
+  const unpinned = await socialService.updatePost(pinnedOlder.post.id, { isPinned: false });
+  assert.equal(unpinned.isPinned, false);
+
+  showcase = await showcaseService.getShowcase('actor-ansy');
+  assert.equal(showcase.views[0]?.id, created.post.id);
+  assert.equal(
+    showcase.views.find((v) => v.id === pinnedOlder.post.id)?.isPinnedToHero,
+    false,
+  );
+
+  // Pinning the new post keeps it on top
+  const pinnedNew = await socialService.updatePost(created.post.id, { isPinned: true });
+  assert.equal(pinnedNew.isPinned, true);
+
+  // Deleting the post removes it without deleting hero cards
+  const delPost = await socialService.deletePost(pinnedOlder.post.id);
+  assert.deepEqual(delPost, { deleted: true, id: pinnedOlder.post.id });
+
+  showcase = await showcaseService.getShowcase('actor-ansy');
+  assert.equal(
+    showcase.views.some((v) => v.id === pinnedOlder.post.id),
+    false,
+  );
+  assert.ok(showcase.cards.some((c) => c.id === 'card-ansy-cyber-city'));
+
+  await assert.rejects(() => socialService.deletePost(pinnedOlder.post.id), /не найден/i);
+  await assert.rejects(() => socialService.updatePost('missing-post-id', { isPinned: true }), /не найден/i);
+});
+
+test('ShowcaseService.deleteAsset deletes Media Hub assets and persists tombstones across restarts', async () => {
+  const deletedRows = new Set<string>();
+  const hubItems = [
+    {
+      id: 'ansy-main',
+      title: 'Анси · Главная картина',
+      url: '/api/media/ansy-main/file/full',
+      thumbnailUrl: '/api/media/ansy-main/file/thumb',
+      filename: 'ansy-main.webp',
+      mimeType: 'image/webp',
+      tags: ['character:actor-ansy', 'slot:gallery'],
+      visibility: 'PUBLIC',
+      isFavorite: true,
+      usageCount: 0,
+      createdAt: '2026-12-10T19:00:00.000Z',
+    },
+    {
+      id: 'ansy-extra-hub',
+      title: 'Лишний баннер',
+      url: '/api/media/ansy-extra-hub/file/full',
+      thumbnailUrl: '/api/media/ansy-extra-hub/file/thumb',
+      filename: 'extra.webp',
+      mimeType: 'image/webp',
+      tags: ['character:actor-ansy', 'slot:hero_banner'],
+      visibility: 'PUBLIC',
+      isFavorite: false,
+      usageCount: 0,
+      createdAt: '2026-12-10T19:01:00.000Z',
+    },
+  ];
+  const deletedInHub: string[] = [];
+
+  const db = {
+    ensureSchema: async () => true,
+    query: async (sql: string, params: unknown[] = []) => {
+      if (sql.includes('FROM hero_deleted_hub_assets')) {
+        const heroId = String(params[0] || '');
+        const rows = Array.from(deletedRows)
+          .filter((k) => k.startsWith(`${heroId}:`))
+          .map((k) => ({ mediaAssetId: k.slice(heroId.length + 1) }));
+        return { rows };
+      }
+      if (sql.includes('INSERT INTO hero_deleted_hub_assets')) {
+        deletedRows.add(`${params[0]}:${params[1]}`);
+        return { rows: [] };
+      }
+      if (sql.includes('DELETE FROM hero_deleted_hub_assets')) {
+        deletedRows.delete(`${params[0]}:${params[1]}`);
+        return { rows: [] };
+      }
+      throw new Error('Other tables offline in unit test');
+    },
+  } as any;
+
+  const heroesService = new HeroesService(db);
+  const mediaSeasons = {
+    ...createMockMediaSeasons(),
+    queryHeroMediaHubAssets: async () => hubItems.filter((item) => !deletedInHub.includes(item.id)),
+    deleteMediaHubAsset: async (id: string) => {
+      deletedInHub.push(id);
+      return true;
+    },
+  } as any;
+  const cardsService = new CardsService(db, heroesService, mediaSeasons);
+  const bus = new HeroesBusService(db);
+  const socialService = new SocialService(db, heroesService, mediaSeasons, bus);
+
+  const firstInstance = new ShowcaseService(db, heroesService, mediaSeasons, cardsService, socialService, bus);
+  const before = await firstInstance.getShowcase('actor-ansy');
+  assert.equal(before.assets.length, 2);
+
+  const delRes = await firstInstance.deleteAsset('actor-ansy', 'hub-ansy-extra-hub');
+  assert.equal(delRes.deleted, true);
+  assert.deepEqual(deletedInHub, ['ansy-extra-hub']);
+
+  // New ShowcaseService instance (simulating server restart) must still exclude the deleted asset
+  const secondInstance = new ShowcaseService(db, heroesService, mediaSeasons, cardsService, socialService, bus);
+  const afterRestart = await secondInstance.getShowcase('actor-ansy');
+  assert.equal(afterRestart.assets.length, 1);
+  assert.equal(afterRestart.assets[0]?.mediaAssetId, 'ansy-main');
 });

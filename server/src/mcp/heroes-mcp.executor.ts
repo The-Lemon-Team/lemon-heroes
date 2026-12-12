@@ -2,6 +2,7 @@ export interface HeroesMcpBackend {
   listHeroes(query?: {
     category?: string;
     tower?: string;
+    guildRank?: string;
     skill?: string;
     search?: string;
     isLead?: string;
@@ -51,6 +52,7 @@ export async function executeHeroesMcpTool(
       const heroes = await backend.listHeroes({
         category: args.category ? String(args.category) : undefined,
         tower: args.tower ? String(args.tower) : undefined,
+        guildRank: args.guildRank ? String(args.guildRank) : undefined,
         skill: args.skill ? String(args.skill) : undefined,
         search: args.search ? String(args.search) : undefined,
         isLead: args.isLead !== undefined ? String(Boolean(args.isLead)) : undefined,
@@ -63,6 +65,8 @@ export async function executeHeroesMcpTool(
         title: h.title,
         category: h.category,
         tower: h.tower ?? null,
+        guildRank: h.guildRank ?? 'INITIATE',
+        rankLabel: h.rankLabel ?? null,
         avatarIcon: h.avatarIcon,
         avatarImageUrl: h.avatarImageUrl ?? null,
         accentColor: h.accentColor,
