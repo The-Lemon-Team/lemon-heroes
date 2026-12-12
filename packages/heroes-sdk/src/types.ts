@@ -112,7 +112,6 @@ export interface CharacterShowcaseAssetDto {
   prompt: string | null;
   tags: string[];
   visibility: 'PUBLIC' | 'PRIVATE';
-  isFeatured: boolean;
   sortOrder: number;
   usageCount: number;
   source: 'SHOWCASE_DB' | 'MEDIA_HUB' | 'SEED';
@@ -198,7 +197,6 @@ export interface CollectibleHeroCardDto {
   tags: string[];
   stats: Record<string, unknown>;
   visibility: 'PUBLIC' | 'PRIVATE';
-  isFeatured: boolean;
   createdByProfileId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -294,7 +292,6 @@ export interface TowerAssetDto {
   actorId: string | null;
   tags: string[];
   visibility: 'PUBLIC' | 'PRIVATE';
-  isFeatured: boolean;
   sortOrder: number;
   createdAt: string;
 }
@@ -332,7 +329,6 @@ export interface AttachTowerAssetInput {
   actorId?: string;
   tags?: string[];
   visibility?: 'PUBLIC' | 'PRIVATE';
-  isFeatured?: boolean;
   sortOrder?: number;
 }
 
@@ -408,7 +404,6 @@ export interface StudioPromptEntryDto {
   resultUrl: string | null;
   resultThumbnailUrl: string | null;
   resultMimeType: string | null;
-  isFeatured: boolean;
   usageCount: number;
   source: 'SHOWCASE_ASSET' | 'HERO_CARD' | 'PROMPT_LIBRARY';
   createdAt: string;

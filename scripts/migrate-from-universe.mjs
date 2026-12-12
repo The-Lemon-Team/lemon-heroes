@@ -87,7 +87,7 @@ async function main() {
       SELECT
         id, actor_id, media_asset_id, slot, intent, vector_tag,
         title, caption, url, thumbnail_url, filename, mime_type,
-        source_asset_id, style, prompt, tags, visibility, is_featured,
+        source_asset_id, style, prompt, tags, visibility,
         sort_order, usage_count, created_at
       FROM character_showcase_assets
     `);
@@ -99,13 +99,13 @@ async function main() {
           INSERT INTO hero_showcase_assets (
             id, hero_id, media_asset_id, slot, intent, vector_tag,
             title, caption, url, thumbnail_url, filename, mime_type,
-            source_asset_id, style, prompt, tags, visibility, is_featured,
+            source_asset_id, style, prompt, tags, visibility,
             sort_order, usage_count, created_at
           ) VALUES (
             $1, $2, $3, $4, $5, $6,
             $7, $8, $9, $10, $11, $12,
-            $13, $14, $15, $16, $17, $18,
-            $19, $20, $21
+            $13, $14, $15, $16, $17,
+            $18, $19, $20
           )
           ON CONFLICT (id) DO NOTHING
         `,
@@ -127,7 +127,6 @@ async function main() {
           s.prompt,
           s.tags || [],
           s.visibility || 'PUBLIC',
-          Boolean(s.is_featured),
           s.sort_order ?? 0,
           s.usage_count ?? 0,
           s.created_at || new Date(),

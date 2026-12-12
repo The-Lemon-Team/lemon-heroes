@@ -184,12 +184,10 @@ export class HeroesApiClient {
 
   async listStudioPrompts(opts?: {
     heroId?: string;
-    featuredOnly?: boolean;
     search?: string;
   }): Promise<StudioPromptEntryDto[]> {
     const params = new URLSearchParams();
     if (opts?.heroId) params.set('heroId', opts.heroId);
-    if (opts?.featuredOnly) params.set('featuredOnly', 'true');
     if (opts?.search) params.set('search', opts.search);
     const qs = params.toString();
     return this.requestJson<StudioPromptEntryDto[]>(`/studio/prompts${qs ? `?${qs}` : ''}`);

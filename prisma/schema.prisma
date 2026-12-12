@@ -133,7 +133,6 @@ model HeroShowcaseAsset {
   prompt        String?
   tags          String[] @default([])
   visibility    String   @default("PUBLIC")
-  isFeatured    Boolean  @default(false) @map("is_featured")
   sortOrder     Int      @default(0) @map("sort_order")
   usageCount    Int      @default(0) @map("usage_count")
   createdAt     DateTime @default(now()) @map("created_at")
@@ -141,7 +140,6 @@ model HeroShowcaseAsset {
   hero Hero @relation(fields: [heroId], references: [id], onDelete: Cascade)
 
   @@index([heroId, slot])
-  @@index([heroId, isFeatured])
   @@map("hero_showcase_assets")
 }
 
@@ -165,7 +163,6 @@ model HeroCard {
   tags             String[]       @default([])
   stats            Json           @default("{}")
   visibility       String         @default("PUBLIC")
-  isFeatured       Boolean        @default(false) @map("is_featured")
   createdByProfile String?        @map("created_by_profile_id") @db.Uuid
   createdAt        DateTime       @default(now()) @map("created_at")
   updatedAt        DateTime       @updatedAt @map("updated_at")
