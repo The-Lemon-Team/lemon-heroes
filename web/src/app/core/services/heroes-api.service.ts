@@ -17,6 +17,7 @@ import {
   registerRealHeroAvatars,
   ShowcaseAssetIntent,
   StudioPromptEntryDto,
+  StudioPromptsPageDto,
   TowerAchievementDto,
   TowerAssetDto,
   TowerDetailDto,
@@ -329,12 +330,32 @@ export class HeroesApiService {
   listStudioPrompts(query?: {
     heroId?: string;
     search?: string;
+    limit?: number;
+    offset?: number;
   }): Promise<StudioPromptEntryDto[]> {
     let params = new HttpParams();
     if (query?.heroId && query.heroId !== 'all') params = params.set('heroId', query.heroId);
     if (query?.search?.trim()) params = params.set('search', query.search.trim());
+    if (query?.limit !== undefined) params = params.set('limit', String(query.limit));
+    if (query?.offset !== undefined) params = params.set('offset', String(query.offset));
     return firstValueFrom(
       this.http.get<StudioPromptEntryDto[]>(`${this.base}/studio/prompts`, { params }),
+    );
+  }
+
+  listStudioPromptsPage(query?: {
+    heroId?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<StudioPromptsPageDto> {
+    let params = new HttpParams();
+    if (query?.heroId && query.heroId !== 'all') params = params.set('heroId', query.heroId);
+    if (query?.search?.trim()) params = params.set('search', query.search.trim());
+    if (query?.limit !== undefined) params = params.set('limit', String(query.limit));
+    if (query?.offset !== undefined) params = params.set('offset', String(query.offset));
+    return firstValueFrom(
+      this.http.get<StudioPromptsPageDto>(`${this.base}/studio/prompts/page`, { params }),
     );
   }
 

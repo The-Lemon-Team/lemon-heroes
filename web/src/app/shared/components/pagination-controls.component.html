@@ -1,0 +1,75 @@
+@if (totalItems() > 0) {
+  <nav
+    aria-label="Пагинация"
+    data-testid="pagination-controls"
+    class="pt-3 mt-1 border-t border-outline-variant/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+  >
+    <div class="font-label-code-sm text-[11px] text-on-surface-variant">
+      Показано {{ rangeStart() }}–{{ rangeEnd() }} из {{ totalItems() }}
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <label class="inline-flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+        <span>На странице:</span>
+        <select
+          [ngModel]="pageSize()"
+          (ngModelChange)="onPageSizeSelect($event)"
+          [disabled]="loading()"
+          aria-label="Элементов на странице"
+          data-testid="pagination-page-size"
+          class="px-2 py-1 rounded-lg bg-surface-container-low border border-outline-variant/30 text-on-surface text-[11px] font-semibold"
+        >
+          @for (size of pageSizeOptions(); track size) {
+            <option [ngValue]="size">{{ size }}</option>
+          }
+        </select>
+      </label>
+
+      @if (totalPages() > 1) {
+        <div class="inline-flex items-center gap-1">
+          <button
+            type="button"
+            (click)="selectPage(currentPage() - 1)"
+            [disabled]="loading() || currentPage() <= 1"
+            data-testid="pagination-prev"
+            aria-label="Предыдущая страница"
+            class="px-2.5 py-1 rounded-lg bg-surface-container-low border border-outline-variant/30 hover:bg-primary/15 text-on-surface font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
+          >
+            ← Назад
+          </button>
+
+          @for (token of pageTokens(); track token) {
+            @if (token === 'ellipsis-left' || token === 'ellipsis-right') {
+              <span class="px-1.5 text-on-surface-variant select-none">…</span>
+            } @else {
+              <button
+                type="button"
+                (click)="selectPage(token)"
+                [disabled]="loading()"
+                [attr.aria-current]="token === currentPage() ? 'page' : null"
+                [attr.data-testid]="'pagination-page-' + token"
+                class="min-w-[2rem] px-2 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-60"
+                [class]="token === currentPage()
+                  ? 'bg-primary text-on-primary border-primary'
+                  : 'bg-surface-container-low border-outline-variant/30 text-on-surface hover:bg-primary/15'"
+              >
+                {{ token }}
+              </button>
+            }
+          }
+
+          <button
+            type="button"
+            (click)="selectPage(currentPage() + 1)"
+            [disabled]="loading() || currentPage() >= totalPages()"
+            data-testid="pagination-next"
+            aria-label="Следующая страница"
+            class="px-2.5 py-1 rounded-lg bg-surface-container-low border border-outline-variant/30 hover:bg-primary/15 text-on-surface font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
+          >
+            Вперёд →
+          </button>
+        </div>
+      }
+    </div>
+  </nav>
+}

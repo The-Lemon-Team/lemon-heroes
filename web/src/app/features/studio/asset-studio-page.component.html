@@ -93,10 +93,22 @@
           </div>
         }
       </div>
+
+      <app-pagination-controls
+        [currentPage]="currentPage()"
+        [totalItems]="totalPrompts()"
+        [pageSize]="pageSize()"
+        [loading]="loadingPrompts()"
+        (pageChange)="goToPage($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
     }
   </section>
 
-  <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+  <section
+    #promptsSection
+    class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3"
+  >
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 flex-wrap">
       <div>
         <h2 class="font-headline-sm text-base font-bold text-on-surface">
@@ -108,9 +120,16 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap text-xs">
+        <span
+          data-testid="studio-prompts-total"
+          class="font-label-code-sm text-[11px] px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant/30 text-on-surface-variant"
+        >
+          Всего: {{ totalPrompts() }}
+        </span>
+
         <select
           [(ngModel)]="promptFilterHeroId"
-          (ngModelChange)="loadPrompts()"
+          (ngModelChange)="onFilterChange()"
           aria-label="Фильтр промптов по герою"
           class="px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
         >
@@ -123,7 +142,7 @@
         <input
           type="search"
           [(ngModel)]="promptSearch"
-          (keyup.enter)="loadPrompts()"
+          (keyup.enter)="onFilterChange()"
           placeholder="Поиск по промптам..."
           class="px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface w-48"
         />
@@ -231,6 +250,15 @@
           </article>
         }
       </div>
+
+      <app-pagination-controls
+        [currentPage]="currentPage()"
+        [totalItems]="totalPrompts()"
+        [pageSize]="pageSize()"
+        [loading]="loadingPrompts()"
+        (pageChange)="goToPage($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
     }
   </section>
 
