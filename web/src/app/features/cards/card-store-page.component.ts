@@ -8,6 +8,7 @@ import {
   getCardOverlayRarityBadgeClass,
   getCardStatEntries,
   getHeroCardTypeMeta,
+  getLoreLegendarityLabel,
   HERO_CARD_TYPE_TABS,
   TOWER_META,
 } from '../../core/utils/hero-ui.utils';
@@ -28,6 +29,7 @@ export class CardStorePageComponent implements OnInit {
   protected readonly towerMeta = TOWER_META;
   protected readonly cardTypeTabs = HERO_CARD_TYPE_TABS;
   protected readonly getHeroCardTypeMeta = getHeroCardTypeMeta;
+  protected readonly getLoreLegendarityLabel = getLoreLegendarityLabel;
   protected readonly rarityBadgeClass = getCardOverlayRarityBadgeClass;
   protected readonly getCardStatEntries = getCardStatEntries;
 
@@ -43,8 +45,8 @@ export class CardStorePageComponent implements OnInit {
     const selected = this.selectedType();
     const q = this.searchQuery().trim().toLowerCase();
     return this.cards().filter((c) => {
-      if (selected === 'SKIN') {
-        if (c.cardType !== 'SKIN' && c.cardType !== 'ERA') return false;
+      if (selected === 'ERA') {
+        if (c.cardType !== 'ERA' && c.cardType !== 'SKIN') return false;
       } else if (selected !== 'ALL' && c.cardType !== selected) {
         return false;
       }
@@ -103,8 +105,7 @@ export class CardStorePageComponent implements OnInit {
       const selected = this.selectedType();
       const list = await this.heroesApi.listCards({
         heroId: this.filterHeroId() || undefined,
-        // SKIN tab unifies both SKIN and legacy ERA cards client-side.
-        cardType: selected === 'ALL' || selected === 'SKIN' ? undefined : selected,
+        cardType: selected === 'ALL' || selected === 'ERA' ? undefined : selected,
         search: this.searchQuery().trim() || undefined,
       });
       this.cards.set(list);

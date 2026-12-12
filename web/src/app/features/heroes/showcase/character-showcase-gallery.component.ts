@@ -37,6 +37,7 @@ export class CharacterShowcaseGalleryComponent {
   readonly editAsset = output<CharacterShowcaseAsset>();
   readonly removeAsset = output<CharacterShowcaseAsset>();
   readonly setAsAvatar = output<CharacterShowcaseAsset>();
+  readonly addToPortfolio = output<CharacterShowcaseAsset>();
 
   readonly activeSlot = signal<'ALL' | ShowcaseAssetSlot>('ALL');
   readonly openMenuAssetId = signal<string | null>(null);
@@ -93,6 +94,11 @@ export class CharacterShowcaseGalleryComponent {
   onMenuPreview(asset: CharacterShowcaseAsset): void {
     this.closeAssetMenu();
     this.previewAsset.emit(asset);
+  }
+
+  onMenuAddToPortfolio(asset: CharacterShowcaseAsset): void {
+    this.closeAssetMenu();
+    this.addToPortfolio.emit(asset);
   }
 
   onMenuRemove(asset: CharacterShowcaseAsset): void {

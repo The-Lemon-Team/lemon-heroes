@@ -18,7 +18,8 @@ describe('Lemon Heroes AppComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Lemon Heroes');
     expect(el.textContent).toContain('Лента Героев');
-    expect(el.textContent).toContain('Хранилище Карточек');
+    expect(el.textContent).toContain('Портфолио');
+    expect(el.textContent).toContain('Лор-карточки');
   });
 
   it('should align header, navigation rail, notifications container, and main on max-w-7xl grid', () => {

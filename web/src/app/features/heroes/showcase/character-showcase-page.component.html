@@ -17,9 +17,13 @@
         <span class="material-symbols-rounded text-base text-primary">dynamic_feed</span>
         <span>Лента героя</span>
       </a>
+      <a [routerLink]="['/portfolio']" [queryParams]="{ heroId: actorId() }" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold no-underline">
+        <span class="material-symbols-rounded text-base text-violet-500">work_history</span>
+        <span>Портфолио</span>
+      </a>
       <a [routerLink]="['/cards']" [queryParams]="{ heroId: actorId() }" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold no-underline">
-        <span class="material-symbols-rounded text-base text-amber-500">style</span>
-        <span>Карточки</span>
+        <span class="material-symbols-rounded text-base text-amber-500">auto_stories</span>
+        <span>Лор</span>
       </a>
       <a [routerLink]="['/heroes', actorId(), 'edit']" data-testid="hero-showcase-edit-link" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary font-label-ui text-xs font-semibold no-underline transition-colors">
         <span class="material-symbols-rounded text-base text-primary">tune</span>
@@ -46,6 +50,7 @@
       [actor]="data.actor"
       [summaryPromptHint]="data.agentBrief.summaryPromptHint"
       [followersCount]="data.relations.followersCount"
+      [portfolioCount]="(data.portfolio ?? []).length"
       [cardsCount]="data.cards.length"
       [assetsCount]="data.assets.length"
       [isOwnHero]="profile.activeHeroId() === data.actor.id"
@@ -65,14 +70,19 @@
     />
 
     <app-character-skills-panel
+      [actorId]="data.actor.id"
       [actorName]="data.actor.name"
       [skills]="data.actor.skills ?? []"
+      [portfolio]="data.portfolio ?? []"
       [engineeringRole]="data.actor.engineeringRole"
       [everydayRole]="data.actor.everydayRole"
       [workConditions]="data.actor.workConditions ?? []"
       [submitting]="showcaseService.submitting()"
       (saveSkill)="handleSaveSkill($event)"
       (removeSkill)="handleRemoveSkill($event)"
+      (createWork)="openCreatePortfolioModal($event)"
+      (editWork)="openEditPortfolioModal($event)"
+      (deleteWork)="handleDeletePortfolioWork($event)"
     />
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
@@ -90,6 +100,7 @@
           (editAsset)="assetBeingEdited.set($event)"
           (removeAsset)="assetPendingDelete.set($event)"
           (setAsAvatar)="handleSetAssetAsAvatar($event)"
+          (addToPortfolio)="openCreatePortfolioFromAsset($event)"
         />
       </div>
 
@@ -113,13 +124,15 @@
       </div>
     </div>
 
-    <app-character-cards-shelf
-      [actorId]="data.actor.id"
-      [actorName]="data.actor.name"
-      [actorAvatarIcon]="data.actor.avatarIcon"
-      [actorAvatarImageUrl]="data.actor.avatarImageUrl"
-      [cards]="data.cards"
-    />
+    @if (data.cards.length > 0) {
+      <app-character-cards-shelf
+        [actorId]="data.actor.id"
+        [actorName]="data.actor.name"
+        [actorAvatarIcon]="data.actor.avatarIcon"
+        [actorAvatarImageUrl]="data.actor.avatarImageUrl"
+        [cards]="data.cards"
+      />
+    }
 
     <app-character-relations-panel
       [actorId]="data.actor.id"
@@ -198,6 +211,20 @@
       [avatarIcon]="data.actor.avatarIcon"
       [imageUrl]="data.actor.avatarImageUrl"
       (close)="avatarPreviewOpen.set(false)"
+    />
+
+    <app-portfolio-item-modal
+      [isOpen]="portfolioModalOpen()"
+      [heroes]="allHeroesList()"
+      [lockedHeroId]="data.actor.id"
+      [heroSkills]="data.actor.skills ?? []"
+      [heroAssets]="data.assets"
+      [editingItem]="editingPortfolioItem()"
+      [initialSkillIds]="prefillPortfolioSkillIds()"
+      [initialAsset]="prefillPortfolioAsset()"
+      [saving]="showcaseService.submitting()"
+      (close)="closePortfolioModal()"
+      (save)="handleSavePortfolioWork($event)"
     />
     }
   }

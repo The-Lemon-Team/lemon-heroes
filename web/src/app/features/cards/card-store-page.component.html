@@ -2,10 +2,10 @@
   <header class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
       <h1 class="font-headline-sm text-xl font-bold text-on-surface">
-        Хранилище Карточек ({{ visibleCards().length }})
+        Лор-карточки · Истории эпох ({{ visibleCards().length }})
       </h1>
       <p class="font-body-sm text-xs text-on-surface-variant">
-        Фирменные принципы героев (DECISION), скины и образы эпох (SKIN) и быстрая публикация в Ленту
+        Мифические истории персонажей и проекта в момент эпохи с системой Легендарности (примеры работ и скиллы живут в разделе «Портфолио»)
       </p>
     </div>
 
@@ -14,7 +14,7 @@
       (click)="createModalOpen.set(true)"
       class="px-4 py-2 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold shadow-xs cursor-pointer self-start sm:self-auto"
     >
-      + Сохранить карточку
+      + Новая лор-карточка
     </button>
   </header>
 
@@ -66,8 +66,8 @@
         [ngModel]="searchQuery()"
         (ngModelChange)="searchQuery.set($event)"
         (keyup.enter)="loadCards()"
-        placeholder="Поиск по принципам, скинам, героям..."
-        aria-label="Поиск карточек"
+        placeholder="Поиск по историям, эпохам, героям..."
+        aria-label="Поиск лор-карточек"
         class="flex-1 min-w-0 bg-transparent border-0 outline-none text-xs text-on-surface"
       />
       @if (searchQuery().trim()) {
@@ -114,15 +114,19 @@
                   containerClass="w-24 h-24 rounded-2xl shadow-md ring-2 ring-primary/20"
                 />
               }
-              <span class="absolute top-2.5 left-2.5 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold backdrop-blur-sm" [class]="rarityBadgeClass(card.rarity)">
-                {{ card.rarity }}
+              <span
+                class="absolute top-2.5 left-2.5 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold backdrop-blur-sm"
+                [class]="rarityBadgeClass(card.rarity)"
+                [title]="'Легендарность: ' + card.rarity"
+              >
+                ★ {{ getLoreLegendarityLabel(card.rarity) }} · {{ card.rarity }}
               </span>
               <span
                 class="absolute top-2.5 right-2.5 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold inline-flex items-center gap-1 backdrop-blur-sm"
                 [class]="getHeroCardTypeMeta(card.cardType).overlayClass"
               >
                 <span class="material-symbols-rounded text-[12px] leading-none">{{ getHeroCardTypeMeta(card.cardType).icon }}</span>
-                <span>{{ card.cardType === 'ERA' ? 'SKIN · ERA' : card.cardType }}</span>
+                <span>{{ getHeroCardTypeMeta(card.cardType).shortLabel }}</span>
               </span>
             </div>
 
@@ -153,7 +157,7 @@
                 <p class="font-body-sm text-[11px] font-semibold text-on-surface-variant">{{ card.subtitle }}</p>
               }
               @if (card.description) {
-                <p class="font-body-sm text-xs text-on-surface-variant">{{ card.description }}</p>
+                <p class="font-body-sm text-xs text-on-surface-variant leading-relaxed whitespace-pre-line">{{ card.description }}</p>
               }
               @if (getCardStatEntries(card.stats); as statList) {
                 @if (statList.length > 0) {
@@ -182,7 +186,7 @@
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-ui font-bold no-underline transition-colors"
             >
               <span class="material-symbols-rounded text-sm leading-none">dynamic_feed</span>
-              <span>Пост с карточкой</span>
+              <span>Пост с историей</span>
             </a>
             <a [routerLink]="['/heroes', card.heroId]" class="font-label-ui font-semibold text-on-surface-variant hover:text-primary no-underline hover:underline">
               Витрина →

@@ -30,6 +30,7 @@ export class CharacterShowcaseHeroHeaderComponent {
   readonly actor = input.required<CharacterShowcaseResponseDto['actor']>();
   readonly summaryPromptHint = input.required<string>();
   readonly followersCount = input.required<number>();
+  readonly portfolioCount = input<number>(0);
   readonly cardsCount = input.required<number>();
   readonly assetsCount = input.required<number>();
   readonly isOwnHero = input.required<boolean>();

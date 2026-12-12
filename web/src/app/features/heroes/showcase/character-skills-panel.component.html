@@ -4,10 +4,13 @@
       <div class="flex items-center gap-2 flex-wrap">
         <span class="material-symbols-rounded text-base text-primary">workspace_premium</span>
         <h2 class="font-headline-sm text-sm font-bold text-on-surface">
-          Портфолио и Скиллы · {{ actorName() }}
+          Скиллы и Портфолио · {{ actorName() }}
         </h2>
         <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
-          {{ skills().length }} навыков
+          {{ skills().length }} скиллов
+        </span>
+        <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-violet-500/12 text-violet-700 dark:text-violet-300 font-bold">
+          {{ portfolio().length }} работ
         </span>
       </div>
       @if (engineeringRole() || everydayRole()) {
@@ -22,18 +25,6 @@
             <span>{{ everydayRole() }}</span>
           }
         </p>
-      }
-      @if (workConditions().length > 0) {
-        <div class="flex items-center gap-1.5 flex-wrap mt-2">
-          <span class="text-[10px] font-label-code-sm text-on-surface-variant uppercase font-bold">
-            Условия работы:
-          </span>
-          @for (cond of workConditions(); track cond) {
-            <span class="text-[10px] px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/30 text-on-surface max-w-full break-words">
-              {{ cond }}
-            </span>
-          }
-        </div>
       }
     </div>
 
@@ -57,7 +48,7 @@
         [(ngModel)]="draftName"
         name="draftName"
         required
-        placeholder="Название навыка (напр. Реактивные потоки RxJS)"
+        placeholder="Название навыка (напр. Композиция в фото)"
         class="md:col-span-5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs text-on-surface"
       />
       <select
@@ -89,13 +80,13 @@
         type="text"
         [(ngModel)]="draftTagsText"
         name="draftTagsText"
-        placeholder="Теги для матчинга (через запятую: rxjs, ui, acceptance)"
+        placeholder="Теги для матчинга (через запятую: композиция, цвет, ui)"
         class="md:col-span-6 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs text-on-surface"
       />
       <div class="md:col-span-12 flex items-center justify-between gap-2 flex-wrap">
         <label class="inline-flex items-center gap-1.5 text-xs text-on-surface cursor-pointer">
           <input type="checkbox" [(ngModel)]="draftIsPrimary" name="draftIsPrimary" />
-          <span>Ключевой (Signature) навык для агентов и карточек</span>
+          <span>Ключевой (Signature) навык для агентов и портфолио</span>
         </label>
         <div class="flex items-center gap-2">
           <button
@@ -110,7 +101,7 @@
             [disabled]="submitting()"
             class="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold cursor-pointer disabled:opacity-50"
           >
-            {{ editingSkillId() ? 'Сохранить изменения' : 'Добавить в портфолио' }}
+            {{ editingSkillId() ? 'Сохранить изменения' : 'Добавить скилл' }}
           </button>
         </div>
       </div>
@@ -120,6 +111,10 @@
   <app-character-skills-gallery
     [actorName]="actorName()"
     [skills]="filteredSkills()"
+    [selectedSkillId]="selectedSkillId()"
+    [portfolioCountBySkill]="portfolioCountBySkill()"
+    (selectSkill)="toggleSkillSelection($event)"
+    (addWork)="createWork.emit($event.id)"
     (editSkill)="openEditForm($event)"
     (removeSkill)="removeSkill.emit($event)"
   >
@@ -155,4 +150,16 @@
       </div>
     }
   </app-character-skills-gallery>
+
+  <app-character-portfolio-section
+    [actorId]="actorId()"
+    [actorName]="actorName()"
+    [skills]="skills()"
+    [portfolio]="portfolio()"
+    [selectedSkillId]="selectedSkillId()"
+    (selectSkillId)="selectedSkillId.set($event)"
+    (createWork)="createWork.emit($event)"
+    (editWork)="editWork.emit($event)"
+    (deleteWork)="deleteWork.emit($event)"
+  />
 </section>

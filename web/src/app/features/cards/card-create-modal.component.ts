@@ -44,13 +44,13 @@ export class CardCreateModalComponent {
 
   readonly errorMsg = signal<string | null>(null);
 
-  heroId = 'actor-alisa';
+  heroId = 'actor-easy';
   title = '';
   subtitle = '';
   description = '';
-  cardType: HeroCardType = 'SKIN';
-  rarity: HeroCardRarity = 'RARE';
-  era = '';
+  cardType: HeroCardType = 'ERA';
+  rarity: HeroCardRarity = 'EPIC';
+  era = 'cyberpunk';
   intent: ShowcaseAssetIntent = 'showcase';
   tower: '' | ArenaTower = '';
   artworkUrl = '';

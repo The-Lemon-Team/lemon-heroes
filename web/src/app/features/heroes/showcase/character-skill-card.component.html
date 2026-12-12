@@ -1,6 +1,18 @@
 <article
   data-testid="hero-skill-card"
-  class="h-full min-w-0 overflow-hidden rounded-xl bg-surface-container-low/75 border border-outline-variant/25 p-2.5 flex flex-col justify-between gap-1.5"
+  [attr.data-selected]="selected() ? 'true' : null"
+  (click)="onCardClick()"
+  (keydown.enter)="onCardClick()"
+  (keydown.space)="$event.preventDefault(); onCardClick()"
+  tabindex="0"
+  role="button"
+  [attr.aria-pressed]="selected()"
+  class="h-full min-w-0 overflow-hidden rounded-xl border p-2.5 flex flex-col justify-between gap-1.5 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-primary"
+  [class]="
+    selected()
+      ? 'bg-primary/10 border-primary ring-1 ring-primary/40 shadow-xs'
+      : 'bg-surface-container-low/75 border-outline-variant/25 hover:border-primary/45 hover:bg-surface-container-low'
+  "
 >
   <div class="flex flex-col gap-1 min-w-0">
     <div class="flex items-center justify-between gap-1.5 min-w-0">
@@ -12,15 +24,24 @@
         <span class="truncate">{{ categoryMeta[skill().category].label }}</span>
       </span>
 
-      <div class="flex items-center gap-1 shrink-0">
+      <div class="flex items-center gap-0.5 shrink-0">
         @if (skill().isPrimary) {
           <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
-            ★ Ключевой
+            ★
           </span>
         }
         <button
           type="button"
-          (click)="editSkill.emit(skill())"
+          (click)="onAddWorkClick($event)"
+          class="p-0.5 rounded text-on-surface-variant hover:text-primary cursor-pointer"
+          title="Добавить работу к этому скиллу"
+          aria-label="Добавить работу к этому скиллу"
+        >
+          <span class="material-symbols-rounded text-sm leading-none">add_circle</span>
+        </button>
+        <button
+          type="button"
+          (click)="onEditClick($event)"
           class="p-0.5 rounded text-on-surface-variant hover:text-primary cursor-pointer"
           title="Редактировать навык"
           aria-label="Редактировать навык"
@@ -29,7 +50,7 @@
         </button>
         <button
           type="button"
-          (click)="removeSkill.emit(skill().id)"
+          (click)="onRemoveClick($event)"
           class="p-0.5 rounded text-on-surface-variant hover:text-rose-500 cursor-pointer"
           title="Удалить навык"
           aria-label="Удалить навык"
@@ -60,26 +81,37 @@
       <div class="flex items-center gap-1 shrink-0">
         @for (step of levelSteps; track step) {
           <span
-            class="w-3 h-1.5 rounded-full"
+            class="w-2.5 h-1.5 rounded-full"
             [class]="step <= skill().level ? 'bg-primary' : 'bg-surface-container-highest'"
           ></span>
         }
+        <span class="font-label-code-sm text-[10px] font-bold text-primary ml-0.5">
+          {{ skill().level }}/5
+        </span>
       </div>
-      <span class="font-label-code-sm text-[10px] font-bold text-primary truncate">
-        {{ skill().level }}/5 · {{ levelLabels[skill().level] }}
+      <span
+        data-testid="skill-portfolio-count"
+        class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-md font-bold truncate"
+        [class]="
+          portfolioCount() > 0
+            ? 'bg-primary/12 text-primary'
+            : 'bg-surface-container text-on-surface-variant'
+        "
+      >
+        {{ worksLabel() }}
       </span>
     </div>
 
     @if (skillTags().length > 0) {
       <div class="flex items-center gap-1 flex-wrap min-w-0">
-        @for (tag of skillTags().slice(0, 4); track tag) {
+        @for (tag of skillTags().slice(0, 3); track tag) {
           <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant max-w-full truncate">
             #{{ tag }}
           </span>
         }
-        @if (skillTags().length > 4) {
+        @if (skillTags().length > 3) {
           <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-semibold">
-            +{{ skillTags().length - 4 }}
+            +{{ skillTags().length - 3 }}
           </span>
         }
       </div>

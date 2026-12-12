@@ -48,10 +48,18 @@ export const routes: Routes = [
     title: 'Профиль башни | Lemon Heroes',
   },
   {
+    path: 'portfolio',
+    loadComponent: () =>
+      import('./features/portfolio/portfolio-catalog-page.component').then(
+        (m) => m.PortfolioCatalogPageComponent,
+      ),
+    title: 'Портфолио Героев | Lemon Heroes',
+  },
+  {
     path: 'cards',
     loadComponent: () =>
       import('./features/cards/card-store-page.component').then((m) => m.CardStorePageComponent),
-    title: 'Хранилище Карточек | Lemon Heroes',
+    title: 'Лор-карточки и Истории | Lemon Heroes',
   },  {
     path: 'studio',
     loadComponent: () =>

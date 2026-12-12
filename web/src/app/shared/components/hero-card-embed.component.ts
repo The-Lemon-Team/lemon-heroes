@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import type { CollectibleHeroCardDto } from '@lemon/heroes-sdk';
 import { SmoothImageDirective } from '../../core/directives/smooth-image.directive';
-import { getCardRarityBadgeClass, getHeroCardTypeMeta } from '../../core/utils/hero-ui.utils';
+import {
+  getCardRarityBadgeClass,
+  getHeroCardTypeMeta,
+  getLoreLegendarityLabel,
+} from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from './actor-avatar.component';
 
 @Component({
@@ -21,4 +25,5 @@ export class HeroCardEmbedComponent {
 
   readonly typeMeta = computed(() => getHeroCardTypeMeta(this.card().cardType));
   readonly rarityClass = computed(() => getCardRarityBadgeClass(this.card().rarity));
+  readonly legendarityLabel = computed(() => getLoreLegendarityLabel(this.card().rarity));
 }

@@ -93,9 +93,9 @@ describe('CardStorePageComponent', () => {
     fixture.detectChanges();
   });
 
-  it('renders stats and a Post with Card link carrying cardId and intent queryParams', () => {
+  it('renders stats and a Post with Story link carrying cardId and intent queryParams', () => {
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.textContent).toContain('Принципы (DECISION)');
+    expect(el.textContent).toContain('Мифы и пути (MYTH)');
     expect(el.textContent).toContain('analytical: 98');
     expect(el.textContent).toContain('invariants: 100');
 
@@ -105,11 +105,11 @@ describe('CardStorePageComponent', () => {
     expect(postBtn?.getAttribute('href')).toContain('intent=counter');
   });
 
-  it('filters visibleCards live via searchQuery signal and unifies ERA under SKIN tab', () => {
+  it('filters visibleCards live via searchQuery signal and filters ERA lore stories', () => {
     const comp = fixture.componentInstance;
     expect(comp.visibleCards().length).toBe(2);
 
-    comp.selectedType.set('SKIN');
+    comp.selectedType.set('ERA');
     fixture.detectChanges();
     expect(comp.visibleCards().map((c) => c.id)).toEqual(['card-easy-cyberpunk-era']);
 

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { ActorSkill } from '../../../core/models/showcase.models';
 import { CharacterSkillsPanelComponent } from './character-skills-panel.component';
 
@@ -21,10 +22,12 @@ describe('CharacterSkillsPanelComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CharacterSkillsPanelComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CharacterSkillsPanelComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('actorId', 'actor-yunosha');
     fixture.componentRef.setInput('actorName', 'Юноша');
   });
 
@@ -104,5 +107,79 @@ describe('CharacterSkillsPanelComponent', () => {
     expect(el.querySelectorAll('[data-testid="skills-carousel-slide"]').length).toBe(1);
     expect(el.querySelector('[data-testid="skills-slide-counter"]')).toBeNull();
     expect(el.querySelectorAll('[data-testid="hero-skill-card"]').length).toBe(2);
+  });
+
+  it('filters portfolio works when clicking a skill card and shows multi-skill synergy', () => {
+    const s1 = makeSkill(1, 'DESIGN');
+    const s2 = makeSkill(2, 'CRAFT');
+    fixture.componentRef.setInput('skills', [s1, s2]);
+    fixture.componentRef.setInput('portfolio', [
+      {
+        id: 'p1',
+        heroId: 'actor-yunosha',
+        slug: 'colossal-head',
+        title: 'Колоссальная голова',
+        subtitle: null,
+        description: 'Монументальный портрет',
+        workType: 'EXAMPLE',
+        skillIds: [s1.id],
+        assetIds: [],
+        coverUrl: null,
+        thumbnailUrl: null,
+        mediaAssetId: null,
+        era: null,
+        style: null,
+        prompt: null,
+        resultUrl: null,
+        tags: [],
+        metrics: {},
+        isFeatured: true,
+        sortOrder: 1,
+        visibility: 'PUBLIC',
+        createdByProfileId: null,
+        createdAt: '2026-12-12T00:00:00.000Z',
+        updatedAt: '2026-12-12T00:00:00.000Z',
+      },
+      {
+        id: 'p2',
+        heroId: 'actor-yunosha',
+        slug: 'character-synergy',
+        title: 'Персонаж',
+        subtitle: null,
+        description: 'Синергия композиции и стиля',
+        workType: 'SYNERGY',
+        skillIds: [s1.id, s2.id],
+        assetIds: [],
+        coverUrl: null,
+        thumbnailUrl: null,
+        mediaAssetId: null,
+        era: null,
+        style: null,
+        prompt: null,
+        resultUrl: null,
+        tags: [],
+        metrics: {},
+        isFeatured: false,
+        sortOrder: 2,
+        visibility: 'PUBLIC',
+        createdByProfileId: null,
+        createdAt: '2026-12-12T00:00:00.000Z',
+        updatedAt: '2026-12-12T00:00:00.000Z',
+      },
+    ]);
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('[data-testid="hero-portfolio-card"]').length).toBe(2);
+
+    const skillCards = el.querySelectorAll('[data-testid="hero-skill-card"]');
+    // s2 has higher level (3 > 2), so filteredSkills places s2 at index 0
+    (skillCards[0] as HTMLElement).click();
+    fixture.detectChanges();
+
+    const filteredCards = el.querySelectorAll('[data-testid="hero-portfolio-card"]');
+    expect(filteredCards.length).toBe(1);
+    expect(filteredCards[0].textContent).toContain('Персонаж');
+    expect(filteredCards[0].textContent).toContain('Синергия');
   });
 });

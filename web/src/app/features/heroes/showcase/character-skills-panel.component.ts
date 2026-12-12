@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import type { HeroPortfolioItemDto } from '@lemon/heroes-sdk';
 import {
   ActorSkill,
   ActorSkillCategory,
@@ -19,6 +20,7 @@ import {
   SKILL_CATEGORY_META,
   SKILL_LEVEL_LABELS,
 } from '../../../core/utils/hero-ui.utils';
+import { CharacterPortfolioSectionComponent } from './character-portfolio-section.component';
 import { CharacterSkillsGalleryComponent } from './character-skills-gallery.component';
 
 const ALL_CATEGORIES: ActorSkillCategory[] = [
@@ -34,13 +36,15 @@ const ALL_CATEGORIES: ActorSkillCategory[] = [
 @Component({
   selector: 'app-character-skills-panel',
   standalone: true,
-  imports: [FormsModule, CharacterSkillsGalleryComponent],
+  imports: [FormsModule, CharacterSkillsGalleryComponent, CharacterPortfolioSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-skills-panel.component.html',
 })
 export class CharacterSkillsPanelComponent {
+  readonly actorId = input<string>('');
   readonly actorName = input.required<string>();
   readonly skills = input<ActorSkill[]>([]);
+  readonly portfolio = input<HeroPortfolioItemDto[]>([]);
   readonly engineeringRole = input<string | undefined>(undefined);
   readonly everydayRole = input<string | undefined>(undefined);
   readonly workConditions = input<string[]>([]);
@@ -48,6 +52,9 @@ export class CharacterSkillsPanelComponent {
 
   readonly saveSkill = output<UpsertActorSkillRequest>();
   readonly removeSkill = output<string>();
+  readonly createWork = output<string | null>();
+  readonly editWork = output<HeroPortfolioItemDto>();
+  readonly deleteWork = output<HeroPortfolioItemDto>();
 
   protected readonly categoryMeta = SKILL_CATEGORY_META;
   protected readonly levelLabels = SKILL_LEVEL_LABELS;
@@ -55,6 +62,7 @@ export class CharacterSkillsPanelComponent {
   protected readonly levelSteps: ActorSkillLevel[] = [1, 2, 3, 4, 5];
 
   readonly selectedCategory = signal<'ALL' | ActorSkillCategory>('ALL');
+  readonly selectedSkillId = signal<string | null>(null);
   readonly formOpen = signal<boolean>(false);
   readonly editingSkillId = signal<string | null>(null);
 
@@ -72,6 +80,16 @@ export class CharacterSkillsPanelComponent {
     return ALL_CATEGORIES.filter((cat) => present.has(cat));
   });
 
+  readonly portfolioCountBySkill = computed<Record<string, number>>(() => {
+    const counts: Record<string, number> = {};
+    for (const work of this.portfolio()) {
+      for (const skillId of work.skillIds) {
+        counts[skillId] = (counts[skillId] ?? 0) + 1;
+      }
+    }
+    return counts;
+  });
+
   readonly filteredSkills = computed(() => {
     const cat = this.selectedCategory();
     const sorted = [...this.skills()].sort(
@@ -84,6 +102,10 @@ export class CharacterSkillsPanelComponent {
   selectCategory(category: 'ALL' | ActorSkillCategory): void {
     this.selectedCategory.set(category);
     this.galleryRef()?.resetToStart();
+  }
+
+  toggleSkillSelection(skill: ActorSkill): void {
+    this.selectedSkillId.update((current) => (current === skill.id ? null : skill.id));
   }
 
   openCreateForm(): void {

@@ -6,6 +6,7 @@ import type {
   CollectibleHeroCardDto,
   HeroFeedEventCategory,
   HeroMediaAttachmentDto,
+  HeroPortfolioItemDto,
   HeroPostDto,
   ShowcaseAssetIntent,
 } from '@lemon/heroes-sdk';
@@ -22,6 +23,7 @@ import {
 } from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
 import { HeroCardEmbedComponent } from '../../shared/components/hero-card-embed.component';
+import { HeroPortfolioEmbedComponent } from '../../shared/components/hero-portfolio-embed.component';
 
 interface FeedQueuedMedia {
   id: string;
@@ -36,7 +38,14 @@ interface FeedQueuedMedia {
 @Component({
   selector: 'app-hero-feed-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, ActorAvatarComponent, HeroCardEmbedComponent, SmoothImageDirective],
+  imports: [
+    FormsModule,
+    RouterLink,
+    ActorAvatarComponent,
+    HeroCardEmbedComponent,
+    HeroPortfolioEmbedComponent,
+    SmoothImageDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hero-feed-page.component.html',
 })
@@ -53,6 +62,7 @@ export class HeroFeedPageComponent implements OnInit {
 
   readonly posts = signal<HeroPostDto[]>([]);
   readonly cards = signal<CollectibleHeroCardDto[]>([]);
+  readonly portfolioItems = signal<HeroPortfolioItemDto[]>([]);
   readonly loading = signal<boolean>(false);
   readonly submitting = signal<boolean>(false);
   readonly selectedTower = signal<'ALL' | ArenaTower>('ALL');
@@ -70,6 +80,7 @@ export class HeroFeedPageComponent implements OnInit {
   draftMood = '✨';
   draftVectorTag = '';
   readonly draftCardId = signal<string>('');
+  readonly draftPortfolioItemId = signal<string>('');
   replyDraft = '';
 
   readonly quickEmojis = ['❤️', '🔥', '⚡', '🧠', '🌿'];
@@ -101,14 +112,35 @@ export class HeroFeedPageComponent implements OnInit {
     return this.cards().find((c) => c.id === id) ?? null;
   });
 
+  readonly selectedDraftPortfolio = computed<HeroPortfolioItemDto | null>(() => {
+    const id = this.draftPortfolioItemId().trim();
+    if (!id) return null;
+    return this.portfolioItems().find((p) => p.id === id) ?? null;
+  });
+
+  readonly skillNameMap = computed<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    for (const hero of this.heroesApi.heroes()) {
+      for (const s of hero.skills ?? []) {
+        map[s.id] = s.name;
+      }
+    }
+    return map;
+  });
+
   ngOnInit(): void {
     void this.heroesApi.loadHeroes();
-    void this.heroesApi.listCards().then((c) => this.cards.set(c)).catch(() => undefined);
+    void this.heroesApi.listCards?.().then((c) => this.cards.set(c)).catch(() => undefined);
+    void this.heroesApi.listPortfolio?.().then((p) => this.portfolioItems.set(p)).catch(() => undefined);
     this.route.queryParamMap.subscribe((params) => {
       this.filterHeroId.set(params.get('heroId') || '');
       const cardId = params.get('cardId')?.trim();
       if (cardId) {
         this.draftCardId.set(cardId);
+      }
+      const portfolioId = params.get('portfolioItemId')?.trim();
+      if (portfolioId) {
+        this.draftPortfolioItemId.set(portfolioId);
       }
       const intentParam = params.get('intent')?.trim() as ShowcaseAssetIntent | undefined;
       if (
@@ -188,7 +220,8 @@ export class HeroFeedPageComponent implements OnInit {
     const queued = this.queuedMedia();
     const rawText = this.draftText.trim();
     const cardId = this.draftCardId().trim();
-    if (!rawText && queued.length === 0 && !cardId) return;
+    const portfolioItemId = this.draftPortfolioItemId().trim();
+    if (!rawText && queued.length === 0 && !cardId && !portfolioItemId) return;
 
     this.submitting.set(true);
     try {
@@ -214,11 +247,14 @@ export class HeroFeedPageComponent implements OnInit {
       }
 
       const cardTitle = cardId ? this.resolveCardTitle(cardId) : '';
-      const fallbackText = cardId
-        ? `🃏 Делюсь карточкой: ${cardTitle}`
-        : queued.some((q) => q.isAudio)
-          ? `🎵 Новый трек в ленте: ${queued.map((q) => q.filename).join(', ')}`
-          : `🖼️ Новые медиа в ленте: ${queued.map((q) => q.filename).join(', ')}`;
+      const portfolioTitle = portfolioItemId ? this.resolvePortfolioTitle(portfolioItemId) : '';
+      const fallbackText = portfolioItemId
+        ? `🗂️ Делюсь работой из портфолио: ${portfolioTitle}`
+        : cardId
+          ? `📜 Делюсь лор-историей: ${cardTitle}`
+          : queued.some((q) => q.isAudio)
+            ? `🎵 Новый трек в ленте: ${queued.map((q) => q.filename).join(', ')}`
+            : `🖼️ Новые медиа в ленте: ${queued.map((q) => q.filename).join(', ')}`;
 
       await this.heroesApi.createPost({
         heroId,
@@ -231,11 +267,13 @@ export class HeroFeedPageComponent implements OnInit {
         mediaAssetIds: mediaAssetIds.length > 0 ? mediaAssetIds : undefined,
         mediaAttachments: uploadedAttachments.length > 0 ? uploadedAttachments : undefined,
         cardId: cardId || undefined,
+        portfolioItemId: portfolioItemId || undefined,
       });
       this.draftTitle = '';
       this.draftText = '';
       this.draftVectorTag = '';
       this.draftCardId.set('');
+      this.draftPortfolioItemId.set('');
       this.queuedMedia.set([]);
       await this.refreshFeed();
     } finally {
@@ -276,5 +314,15 @@ export class HeroFeedPageComponent implements OnInit {
   resolveCardTitle(cardId?: string | null): string {
     if (!cardId) return '';
     return this.resolveCard(cardId)?.title ?? cardId;
+  }
+
+  resolvePortfolio(itemId?: string | null): HeroPortfolioItemDto | null {
+    if (!itemId) return null;
+    return this.portfolioItems().find((p) => p.id === itemId) ?? null;
+  }
+
+  resolvePortfolioTitle(itemId?: string | null): string {
+    if (!itemId) return '';
+    return this.resolvePortfolio(itemId)?.title ?? itemId;
   }
 }

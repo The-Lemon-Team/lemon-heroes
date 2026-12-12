@@ -6,6 +6,7 @@ import {
   getCardOverlayRarityBadgeClass,
   getCardStatEntries,
   getHeroCardTypeMeta,
+  getLoreLegendarityLabel,
 } from '../../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
 
@@ -19,6 +20,7 @@ import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.co
 export class CharacterCardsShelfComponent {
   protected readonly rarityBadgeClass = getCardOverlayRarityBadgeClass;
   protected readonly getHeroCardTypeMeta = getHeroCardTypeMeta;
+  protected readonly getLoreLegendarityLabel = getLoreLegendarityLabel;
   protected readonly getCardStatEntries = getCardStatEntries;
 
   readonly actorId = input.required<string>();

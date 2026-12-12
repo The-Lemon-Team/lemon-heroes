@@ -6,14 +6,17 @@ import {
   ArenaActorCardDto,
   ArenaTower,
   CollectibleHeroCardDto,
+  CreatePortfolioItemInput,
   HeroCardProfileDto,
   HeroFeedEventCategory,
   HeroFeedEventKind,
   HeroMediaAttachmentDto,
   HeroPathwayEventDto,
+  HeroPortfolioItemDto,
   HeroPostDto,
   HeroRelationDto,
   HeroRelationType,
+  ListPortfolioQuery,
   registerRealHeroAvatars,
   ShowcaseAssetIntent,
   StudioPromptEntryDto,
@@ -22,6 +25,7 @@ import {
   TowerAssetDto,
   TowerDetailDto,
   TowerDto,
+  UpdatePortfolioItemInput,
 } from '@lemon/heroes-sdk';
 import { environment } from '../../../environments/environment';
 import { registerRealHeroAvatar } from '../../shared/components/actor-avatar.component';
@@ -257,6 +261,51 @@ export class HeroesApiService {
     );
   }
 
+  async listPortfolio(query?: ListPortfolioQuery): Promise<HeroPortfolioItemDto[]> {
+    let params = new HttpParams();
+    if (query?.heroId) params = params.set('heroId', query.heroId);
+    if (query?.skillId) params = params.set('skillId', query.skillId);
+    if (query?.workType && query.workType !== 'ALL') params = params.set('workType', query.workType);
+    if (query?.tower && query.tower !== 'ALL') params = params.set('tower', query.tower);
+    if (query?.era) params = params.set('era', query.era);
+    if (query?.featured) params = params.set('featured', 'true');
+    if (query?.synergyOnly) params = params.set('synergyOnly', 'true');
+    if (query?.search) params = params.set('search', query.search);
+    return firstValueFrom(
+      this.http.get<HeroPortfolioItemDto[]>(`${this.base}/portfolio`, { params }),
+    );
+  }
+
+  async createPortfolioItem(payload: CreatePortfolioItemInput): Promise<HeroPortfolioItemDto> {
+    return firstValueFrom(
+      this.http.post<HeroPortfolioItemDto>(`${this.base}/portfolio`, payload, {
+        headers: this.profile.authHeaders(),
+      }),
+    );
+  }
+
+  async updatePortfolioItem(
+    itemId: string,
+    payload: UpdatePortfolioItemInput,
+  ): Promise<HeroPortfolioItemDto> {
+    return firstValueFrom(
+      this.http.patch<HeroPortfolioItemDto>(
+        `${this.base}/portfolio/${encodeURIComponent(itemId)}`,
+        payload,
+        { headers: this.profile.authHeaders() },
+      ),
+    );
+  }
+
+  async deletePortfolioItem(itemId: string): Promise<{ ok: boolean; id: string }> {
+    return firstValueFrom(
+      this.http.delete<{ ok: boolean; id: string }>(
+        `${this.base}/portfolio/${encodeURIComponent(itemId)}`,
+        { headers: this.profile.authHeaders() },
+      ),
+    );
+  }
+
   async listFeed(query?: {
     tower?: string;
     heroId?: string;
@@ -291,6 +340,7 @@ export class HeroesApiService {
     mediaAssetIds?: string[];
     mediaAttachments?: HeroMediaAttachmentDto[];
     cardId?: string;
+    portfolioItemId?: string;
     isPinned?: boolean;
   }): Promise<{ post: HeroPostDto }> {
     return firstValueFrom(

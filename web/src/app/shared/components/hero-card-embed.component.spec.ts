@@ -46,7 +46,8 @@ describe('HeroCardEmbedComponent & HeroFeedPageComponent cardId flow', () => {
     embedFixture.detectChanges();
 
     const el: HTMLElement = embedFixture.nativeElement;
-    expect(el.textContent).toContain('DECISION');
+    expect(el.textContent).toContain('Миф · Путь');
+    expect(el.textContent).toContain('Эпическая');
     expect(el.textContent).toContain(decisionCard.title);
     expect(el.textContent).toContain('Проверка архитектурной чистоты');
 
@@ -65,6 +66,7 @@ describe('HeroCardEmbedComponent & HeroFeedPageComponent cardId flow', () => {
       heroes: () => [],
       loadHeroes: jasmine.createSpy('loadHeroes').and.resolveTo([]),
       listCards: jasmine.createSpy('listCards').and.resolveTo([decisionCard]),
+      listPortfolio: jasmine.createSpy('listPortfolio').and.resolveTo([]),
       listFeed: jasmine.createSpy('listFeed').and.resolveTo([
         {
           id: 'post-1',

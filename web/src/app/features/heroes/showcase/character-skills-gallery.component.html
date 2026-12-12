@@ -69,6 +69,10 @@
           @for (skill of slide; track skill.id) {
             <app-character-skill-card
               [skill]="skill"
+              [selected]="selectedSkillId() === skill.id"
+              [portfolioCount]="portfolioCountBySkill()[skill.id] || 0"
+              (selectSkill)="selectSkill.emit($event)"
+              (addWork)="addWork.emit($event)"
               (editSkill)="editSkill.emit($event)"
               (removeSkill)="removeSkill.emit($event)"
             />

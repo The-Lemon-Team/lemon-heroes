@@ -7,9 +7,12 @@ import {
   CharacterShowcaseResponseDto,
   CharacterViewNoteDto,
   CollectibleHeroCardDto,
+  CreatePortfolioItemInput,
+  HeroPortfolioItemDto,
   HeroRelationDto,
   ShowcaseAssetIntent,
   ShowcaseAssetSlot,
+  UpdatePortfolioItemInput,
 } from '@lemon/heroes-sdk';
 import { environment } from '../../../environments/environment';
 import { registerRealHeroAvatar } from '../../shared/components/actor-avatar.component';
@@ -18,6 +21,7 @@ import { ProfileService } from './profile.service';
 
 export interface HeroShowcaseExtendedPayload extends CharacterShowcaseResponseDto {
   cards: CollectibleHeroCardDto[];
+  portfolio?: HeroPortfolioItemDto[];
   relations: {
     outgoing: HeroRelationDto[];
     incoming: HeroRelationDto[];
@@ -360,6 +364,45 @@ export class CharacterShowcaseService {
       );
       await this.loadShowcase(heroIdOrHandle);
       return res.skills;
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  async createPortfolioWork(
+    heroIdOrHandle: string,
+    payload: CreatePortfolioItemInput,
+  ): Promise<HeroPortfolioItemDto> {
+    this.submitting.set(true);
+    try {
+      const created = await this.api.createPortfolioItem(payload);
+      await this.loadShowcase(heroIdOrHandle);
+      return created;
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  async updatePortfolioWork(
+    heroIdOrHandle: string,
+    itemId: string,
+    payload: UpdatePortfolioItemInput,
+  ): Promise<HeroPortfolioItemDto> {
+    this.submitting.set(true);
+    try {
+      const updated = await this.api.updatePortfolioItem(itemId, payload);
+      await this.loadShowcase(heroIdOrHandle);
+      return updated;
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  async deletePortfolioWork(heroIdOrHandle: string, itemId: string): Promise<void> {
+    this.submitting.set(true);
+    try {
+      await this.api.deletePortfolioItem(itemId);
+      await this.loadShowcase(heroIdOrHandle);
     } finally {
       this.submitting.set(false);
     }

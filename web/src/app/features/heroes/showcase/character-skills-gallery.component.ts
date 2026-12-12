@@ -29,7 +29,11 @@ export class CharacterSkillsGalleryComponent {
 
   readonly actorName = input.required<string>();
   readonly skills = input<ActorSkill[]>([]);
+  readonly selectedSkillId = input<string | null>(null);
+  readonly portfolioCountBySkill = input<Record<string, number>>({});
 
+  readonly selectSkill = output<ActorSkill>();
+  readonly addWork = output<ActorSkill>();
   readonly editSkill = output<ActorSkill>();
   readonly removeSkill = output<string>();
 

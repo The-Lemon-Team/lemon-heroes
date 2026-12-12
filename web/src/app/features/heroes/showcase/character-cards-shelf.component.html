@@ -5,13 +5,13 @@
   <div class="flex items-center justify-between gap-2 flex-wrap">
     <div>
       <div class="flex items-center gap-2">
-        <span class="material-symbols-rounded text-amber-500 text-lg">style</span>
+        <span class="material-symbols-rounded text-amber-500 text-lg">auto_stories</span>
         <h2 class="font-headline-sm text-base font-bold text-on-surface">
-          Коллекционные карточки · {{ actorName() }} ({{ cards().length }})
+          Лор-истории · {{ actorName() }} ({{ cards().length }})
         </h2>
       </div>
       <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
-        Образы эпох (Cyberpunk, Lemon Team) и Decision-карты персонажа.
+        Мифические главы и хроники эпох персонажа с уровнем Легендарности.
       </p>
     </div>
 
@@ -39,7 +39,7 @@
         [queryParams]="{ heroId: actorId() }"
         class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-surface-container-high text-on-surface hover:text-primary font-label-ui text-xs font-semibold no-underline"
       >
-        <span>Хранилище карточек</span>
+        <span>Все лор-карточки</span>
         <span class="material-symbols-rounded text-sm">arrow_forward</span>
       </a>
     </div>
@@ -79,14 +79,14 @@
                 class="absolute top-2 left-2 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold backdrop-blur-xs"
                 [class]="rarityBadgeClass(card.rarity)"
               >
-                {{ card.rarity }}
+                ★ {{ getLoreLegendarityLabel(card.rarity) }}
               </span>
               <span
                 class="absolute top-2 right-2 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold inline-flex items-center gap-1 backdrop-blur-xs"
                 [class]="getHeroCardTypeMeta(card.cardType).overlayClass"
               >
                 <span class="material-symbols-rounded text-[12px] leading-none">{{ getHeroCardTypeMeta(card.cardType).icon }}</span>
-                <span>{{ card.cardType === 'ERA' ? 'SKIN · ERA' : card.cardType }}</span>
+                <span>{{ getHeroCardTypeMeta(card.cardType).shortLabel }}</span>
               </span>
             </div>
 
@@ -134,7 +134,7 @@
               class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-ui font-bold no-underline transition-colors"
             >
               <span class="material-symbols-rounded text-sm leading-none">dynamic_feed</span>
-              <span>Пост с карточкой</span>
+              <span>В ленту</span>
             </a>
             <a
               [routerLink]="['/cards']"

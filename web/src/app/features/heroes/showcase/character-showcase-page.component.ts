@@ -1,7 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import type { HeroMediaAttachmentDto, HeroPathwayEventDto, HeroRelationType, TowerAchievementDto } from '@lemon/heroes-sdk';
+import type {
+  HeroMediaAttachmentDto,
+  HeroPathwayEventDto,
+  HeroPortfolioItemDto,
+  HeroRelationType,
+  TowerAchievementDto,
+} from '@lemon/heroes-sdk';
 import {
   CharacterShowcaseAsset,
   CharacterViewNote,
@@ -13,6 +19,10 @@ import {
 import { CharacterShowcaseService } from '../../../core/services/character-showcase.service';
 import { HeroesApiService } from '../../../core/services/heroes-api.service';
 import { ProfileService } from '../../../core/services/profile.service';
+import {
+  PortfolioItemModalComponent,
+  PortfolioItemModalSavePayload,
+} from '../../portfolio/portfolio-item-modal.component';
 import { CharacterAssetDeleteModalComponent } from './character-asset-delete-modal.component';
 import { CharacterAssetEditModalComponent } from './character-asset-edit-modal.component';
 import { CharacterAssetPreviewModalComponent } from './character-asset-preview-modal.component';
@@ -52,6 +62,7 @@ import { CharacterViewsStreamComponent } from './character-views-stream.componen
     CharacterAssetDeleteModalComponent,
     CharacterAssetEditModalComponent,
     CharacterAssetPreviewModalComponent,
+    PortfolioItemModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-showcase-page.component.html',
@@ -75,6 +86,10 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   readonly adHocPreviewAsset = signal<CharacterShowcaseAsset | null>(null);
   readonly viewPendingDelete = signal<CharacterViewNote | null>(null);
   readonly avatarPreviewOpen = signal<boolean>(false);
+  readonly portfolioModalOpen = signal<boolean>(false);
+  readonly editingPortfolioItem = signal<HeroPortfolioItemDto | null>(null);
+  readonly prefillPortfolioSkillIds = signal<string[]>([]);
+  readonly prefillPortfolioAsset = signal<CharacterShowcaseAsset | null>(null);
   readonly pathwayEvents = signal<HeroPathwayEventDto[]>([]);
   readonly heroAchievements = signal<TowerAchievementDto[]>([]);
 
@@ -119,6 +134,10 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
         this.adHocPreviewAsset.set(null);
         this.viewPendingDelete.set(null);
         this.avatarPreviewOpen.set(false);
+        this.portfolioModalOpen.set(false);
+        this.editingPortfolioItem.set(null);
+        this.prefillPortfolioSkillIds.set([]);
+        this.prefillPortfolioAsset.set(null);
         this.closeCropModal();
         void this.showcaseService.loadShowcase(id, { includeSeasons: true });
         void this.loadHeroProgress(id);
@@ -240,6 +259,47 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
 
   async handleRemoveSkill(skillId: string): Promise<void> {
     await this.showcaseService.deleteSkill(this.actorId(), skillId);
+  }
+
+  openCreatePortfolioModal(skillId: string | null): void {
+    this.editingPortfolioItem.set(null);
+    this.prefillPortfolioAsset.set(null);
+    this.prefillPortfolioSkillIds.set(skillId ? [skillId] : []);
+    this.portfolioModalOpen.set(true);
+  }
+
+  openCreatePortfolioFromAsset(asset: CharacterShowcaseAsset): void {
+    this.editingPortfolioItem.set(null);
+    this.prefillPortfolioSkillIds.set([]);
+    this.prefillPortfolioAsset.set(asset);
+    this.portfolioModalOpen.set(true);
+  }
+
+  openEditPortfolioModal(item: HeroPortfolioItemDto): void {
+    this.prefillPortfolioAsset.set(null);
+    this.prefillPortfolioSkillIds.set([]);
+    this.editingPortfolioItem.set(item);
+    this.portfolioModalOpen.set(true);
+  }
+
+  closePortfolioModal(): void {
+    this.portfolioModalOpen.set(false);
+    this.editingPortfolioItem.set(null);
+    this.prefillPortfolioSkillIds.set([]);
+    this.prefillPortfolioAsset.set(null);
+  }
+
+  async handleSavePortfolioWork(payload: PortfolioItemModalSavePayload): Promise<void> {
+    if (payload.editingId) {
+      await this.showcaseService.updatePortfolioWork(this.actorId(), payload.editingId, payload.data);
+    } else {
+      await this.showcaseService.createPortfolioWork(this.actorId(), payload.data);
+    }
+    this.closePortfolioModal();
+  }
+
+  async handleDeletePortfolioWork(item: HeroPortfolioItemDto): Promise<void> {
+    await this.showcaseService.deletePortfolioWork(this.actorId(), item.id);
   }
 
   async handleAddRelation(relationType: 'FOLLOW' | 'ALLY' | 'RIVAL'): Promise<void> {

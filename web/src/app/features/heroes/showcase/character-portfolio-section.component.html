@@ -1,0 +1,226 @@
+<div
+  class="flex flex-col gap-3 pt-3 border-t border-outline-variant/25"
+  data-testid="hero-portfolio-section"
+>
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="material-symbols-rounded text-base text-violet-600 dark:text-violet-300">work_history</span>
+        <h3 class="font-headline-sm text-sm font-bold text-on-surface">
+          @if (activeSkill(); as sk) {
+            Работы по скиллу «{{ sk.name }}» ({{ visibleWorks().length }})
+          } @else {
+            Портфолио героя ({{ visibleWorks().length }})
+          }
+        </h3>
+        @if (activeSkill()) {
+          <button
+            type="button"
+            (click)="selectSkillId.emit(null)"
+            class="px-2 py-0.5 rounded-full bg-surface-container-high hover:bg-primary/15 text-[10px] font-label-ui font-bold text-on-surface-variant hover:text-primary cursor-pointer"
+          >
+            Показать все ({{ portfolio().length }}) ✕
+          </button>
+        }
+      </div>
+      <p class="font-body-sm text-[11px] text-on-surface-variant mt-0.5">
+        @if (activeSkill(); as sk) {
+          {{ sk.description || 'Примеры работ и кейсов, подтверждающих этот навык.' }}
+        } @else {
+          Нажмите на любой скилл выше, чтобы отфильтровать его примеры, или сочетайте несколько скиллов в одной работе.
+        }
+      </p>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-wrap">
+      @if (synergyCount() > 0) {
+        <button
+          type="button"
+          (click)="synergyOnly.set(!synergyOnly())"
+          data-testid="portfolio-synergy-toggle"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-label-ui font-bold border cursor-pointer transition-colors"
+          [class]="
+            synergyOnly()
+              ? 'bg-violet-500/20 text-violet-800 dark:text-violet-200 border-violet-500/40'
+              : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30 hover:text-on-surface'
+          "
+        >
+          <span class="material-symbols-rounded text-xs">hub</span>
+          <span>Синергия ({{ synergyCount() }})</span>
+        </button>
+      }
+      <button
+        type="button"
+        (click)="createWork.emit(selectedSkillId())"
+        data-testid="hero-portfolio-add-btn"
+        class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary text-on-primary font-label-ui text-xs font-bold shadow-xs cursor-pointer"
+      >
+        <span class="material-symbols-rounded text-sm">add</span>
+        <span>Добавить работу</span>
+      </button>
+      <a
+        [routerLink]="['/portfolio']"
+        [queryParams]="{ heroId: actorId() }"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface-container-high text-on-surface hover:text-primary font-label-ui text-xs font-semibold no-underline"
+      >
+        <span>Каталог</span>
+        <span class="material-symbols-rounded text-sm">arrow_forward</span>
+      </a>
+    </div>
+  </div>
+
+  @if (visibleWorks().length === 0) {
+    <div class="rounded-xl border border-dashed border-outline-variant/45 bg-surface-container-low/60 p-5 text-center flex flex-col items-center gap-2">
+      <span class="material-symbols-rounded text-2xl text-on-surface-variant/70">folder_open</span>
+      <p class="font-body-sm text-xs text-on-surface-variant">
+        @if (activeSkill(); as sk) {
+          Для скилла «{{ sk.name }}» пока нет примеров работ. Добавьте первую работу или привяжите существующий ассет!
+        } @else {
+          У {{ actorName() }} пока нет работ в портфолио по текущему фильтру.
+        }
+      </p>
+      <button
+        type="button"
+        (click)="createWork.emit(selectedSkillId())"
+        class="px-3 py-1.5 rounded-xl bg-primary/15 hover:bg-primary/25 text-primary text-xs font-bold cursor-pointer"
+      >
+        + Добавить работу в портфолио
+      </button>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      @for (work of visibleWorks(); track work.id) {
+        <article
+          data-testid="hero-portfolio-card"
+          class="rounded-xl overflow-hidden bg-surface-container-low/80 border border-outline-variant/30 flex flex-col justify-between transition-colors hover:border-primary/40"
+        >
+          <div>
+            @if (work.thumbnailUrl || work.coverUrl) {
+              <div class="h-36 relative overflow-hidden bg-surface-container-high">
+                <img
+                  appSmoothImage
+                  [src]="work.thumbnailUrl || work.coverUrl"
+                  [alt]="work.title"
+                  loading="lazy"
+                  class="w-full h-full object-cover"
+                />
+                <span
+                  class="absolute top-2 left-2 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold backdrop-blur-sm bg-slate-950/75 text-white border-white/20 inline-flex items-center gap-1"
+                >
+                  <span class="material-symbols-rounded text-[12px] leading-none">{{ workTypeMeta[work.workType].icon }}</span>
+                  <span>{{ workTypeMeta[work.workType].shortLabel }}</span>
+                </span>
+                @if (work.skillIds.length >= 2) {
+                  <span class="absolute top-2 right-2 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-violet-600/90 text-white font-bold backdrop-blur-sm">
+                    ⚡ {{ work.skillIds.length }} скилла
+                  </span>
+                }
+              </div>
+            } @else {
+              <div class="px-3 pt-2.5 flex items-center justify-between gap-1.5 flex-wrap">
+                <span
+                  class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold inline-flex items-center gap-1"
+                  [class]="workTypeMeta[work.workType].badgeClass"
+                >
+                  <span class="material-symbols-rounded text-[12px] leading-none">{{ workTypeMeta[work.workType].icon }}</span>
+                  <span>{{ workTypeMeta[work.workType].shortLabel }}</span>
+                </span>
+                <div class="flex items-center gap-1">
+                  @if (work.skillIds.length >= 2) {
+                    <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-800 dark:text-violet-200 border border-violet-500/30 font-bold">
+                      ⚡ Синергия ({{ work.skillIds.length }})
+                    </span>
+                  }
+                  @if (work.isFeatured) {
+                    <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">
+                      ★
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="p-3 flex flex-col gap-1.5">
+              <h4 class="font-headline-sm text-sm font-bold text-on-surface leading-snug">
+                {{ work.title }}
+              </h4>
+              @if (work.subtitle) {
+                <p class="font-body-sm text-[11px] font-semibold text-on-surface-variant">
+                  {{ work.subtitle }}
+                </p>
+              }
+              @if (work.description) {
+                <p class="font-body-sm text-xs text-on-surface-variant line-clamp-3 leading-relaxed">
+                  {{ work.description }}
+                </p>
+              }
+
+              @if (work.skillIds.length > 0) {
+                <div class="flex items-center gap-1 flex-wrap pt-1">
+                  @for (skId of work.skillIds; track skId) {
+                    <button
+                      type="button"
+                      (click)="toggleSkillFilter(skId)"
+                      class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-md border cursor-pointer transition-colors"
+                      [class]="
+                        selectedSkillId() === skId
+                          ? 'bg-primary text-on-primary border-primary font-bold'
+                          : 'bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 font-semibold'
+                      "
+                    >
+                      {{ skillLabel(skId) }}
+                    </button>
+                  }
+                </div>
+              }
+
+              @if (getMetricEntries(work.metrics, 3); as metrics) {
+                @if (metrics.length > 0) {
+                  <div class="flex items-center gap-1 flex-wrap pt-0.5">
+                    @for (m of metrics; track m.key) {
+                      <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
+                        {{ m.key }}: <strong class="text-on-surface">{{ m.value }}</strong>
+                      </span>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          </div>
+
+          <footer class="px-3 py-2 border-t border-outline-variant/20 flex items-center justify-between gap-2 text-[11px]">
+            <a
+              [routerLink]="['/feed']"
+              [queryParams]="{ portfolioItemId: work.id, intent: 'showcase' }"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-ui font-bold no-underline transition-colors"
+            >
+              <span class="material-symbols-rounded text-sm leading-none">dynamic_feed</span>
+              <span>В ленту</span>
+            </a>
+
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                (click)="editWork.emit(work)"
+                class="p-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-primary cursor-pointer"
+                title="Редактировать работу"
+                aria-label="Редактировать работу"
+              >
+                <span class="material-symbols-rounded text-sm leading-none">edit</span>
+              </button>
+              <button
+                type="button"
+                (click)="deleteWork.emit(work)"
+                class="p-1 rounded-lg hover:bg-rose-500/15 text-on-surface-variant hover:text-rose-600 cursor-pointer"
+                title="Удалить работу"
+                aria-label="Удалить работу"
+              >
+                <span class="material-symbols-rounded text-sm leading-none">delete</span>
+              </button>
+            </div>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>

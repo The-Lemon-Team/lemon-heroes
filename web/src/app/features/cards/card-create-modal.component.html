@@ -11,7 +11,7 @@
     <div class="w-full max-w-xl rounded-2xl bg-surface border border-outline-variant/40 shadow-2xl overflow-hidden">
       <header class="px-5 py-4 border-b border-outline-variant/25 flex items-center justify-between">
         <h2 id="create-card-modal-title" class="font-headline-sm text-base font-bold text-on-surface">
-          Сохранить новую карточку героя
+          Создать лор-карточку (историю эпохи)
         </h2>
         <button
           type="button"
@@ -40,27 +40,27 @@
             </select>
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-semibold text-on-surface-variant">Название карточки *</span>
-            <input type="text" [(ngModel)]="title" placeholder="Напр. Алиса · Кибер-Образ" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+            <span class="font-semibold text-on-surface-variant">Название истории *</span>
+            <input type="text" [(ngModel)]="title" placeholder="Напр. Миллиардер · Большой куш в Киберпанке" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
           </label>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <label class="flex flex-col gap-1">
-            <span class="font-semibold text-on-surface-variant">Тип</span>
+            <span class="font-semibold text-on-surface-variant">Формат истории</span>
             <select [(ngModel)]="cardType" class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
-              <option value="SKIN">SKIN (Скин / Образ)</option>
-              <option value="DECISION">DECISION (Принцип)</option>
-              <option value="IDENTITY">IDENTITY (Профиль)</option>
+              <option value="ERA">Хроника эпохи (ERA)</option>
+              <option value="DECISION">Миф / Путь героя (DECISION)</option>
+              <option value="IDENTITY">Легенда героя (IDENTITY)</option>
             </select>
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-semibold text-on-surface-variant">Редкость</span>
+            <span class="font-semibold text-on-surface-variant">Легендарность</span>
             <select [(ngModel)]="rarity" class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface">
-              <option value="COMMON">COMMON</option>
-              <option value="RARE">RARE</option>
-              <option value="EPIC">EPIC</option>
-              <option value="MYTHIC">MYTHIC</option>
+              <option value="COMMON">Обычная (COMMON)</option>
+              <option value="RARE">Памятная (RARE)</option>
+              <option value="EPIC">Эпическая (EPIC)</option>
+              <option value="MYTHIC">Мифическая (MYTHIC)</option>
             </select>
           </label>
           <label class="flex flex-col gap-1">
@@ -109,12 +109,12 @@
 
         <label class="flex flex-col gap-1">
           <span class="font-semibold text-on-surface-variant">
-            {{ cardType === 'DECISION' ? 'Принцип героя и когда применять' : 'Описание / Назначение карточки' }}
+            История / лор (что произошло в эту эпоху и как герой достиг результата)
           </span>
           <textarea
-            rows="2"
+            rows="4"
             [(ngModel)]="description"
-            [placeholder]="cardType === 'DECISION' ? 'Какое правило или подход предлагает герой при решении задачи' : 'Описание образа, стиля или контекста карточки'"
+            placeholder="Расскажите историю героя в момент эпохи — например, как Миллиардер сорвал куш в мире киберпанка..."
             class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
           ></textarea>
         </label>
