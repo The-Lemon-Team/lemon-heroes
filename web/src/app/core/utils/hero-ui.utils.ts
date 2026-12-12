@@ -8,6 +8,8 @@ import {
   type HeroCardRarity,
   type HeroCardType,
   type HeroFeedEventKind,
+  type HeroPhraseKind,
+  type HeroPortfolioWorkType,
   type ShowcaseAssetSlot,
 } from '@lemon/heroes-sdk';
 
@@ -92,9 +94,16 @@ export function getFeedEventKindMeta(
     case 'card_created':
     case 'card_updated':
       return {
-        label: kind === 'card_created' ? 'Новая карточка' : 'Обновление карточки',
-        icon: 'style',
+        label: kind === 'card_created' ? 'Новая лор-карточка' : 'Обновление лор-карточки',
+        icon: 'auto_stories',
         badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-500/30',
+      };
+    case 'portfolio_created':
+    case 'portfolio_updated':
+      return {
+        label: kind === 'portfolio_created' ? 'Работа в портфолио' : 'Обновление портфолио',
+        icon: 'work_history',
+        badgeClass: 'bg-violet-500/15 text-violet-800 dark:text-violet-200 border border-violet-500/30',
       };
     case 'tower_changed':
       return {
@@ -138,6 +147,7 @@ export const SHOWCASE_SLOT_TABS: Array<{
   icon: string;
 }> = [
   { id: 'ALL', label: 'Все ассеты', icon: 'collections' },
+  { id: 'SKIN_ERA', label: 'Скины и Эпохи', icon: 'palette' },
   { id: 'HERO_BANNER', label: 'Баннеры', icon: 'panorama' },
   { id: 'ATTENTION_HOOK', label: 'Внимание', icon: 'campaign' },
   { id: 'DECISION_CARD', label: 'Для ИИ-решений', icon: 'psychology' },
@@ -263,37 +273,115 @@ export const HERO_CARD_TYPE_TABS: Array<{
 }> = [
   {
     id: 'ALL',
-    label: 'Все карточки',
+    label: 'Все лор-истории',
     shortLabel: 'Все',
-    icon: 'style',
+    icon: 'auto_stories',
     badgeClass: 'bg-surface-container-high text-on-surface border-outline-variant/30',
     overlayClass: 'bg-slate-950/80 text-slate-100 border-white/20',
   },
   {
+    id: 'ERA',
+    label: 'Хроники эпох (ERA)',
+    shortLabel: 'Хроника эпохи',
+    icon: 'history_edu',
+    badgeClass: 'bg-violet-500/20 text-violet-800 dark:text-violet-200 border-violet-500/40',
+    overlayClass: 'bg-slate-950/85 text-violet-200 border-violet-400/50',
+  },
+  {
     id: 'DECISION',
-    label: 'Принципы (DECISION)',
-    shortLabel: 'Принцип',
+    label: 'Мифы и пути (MYTH)',
+    shortLabel: 'Миф · Путь',
     icon: 'psychology',
     badgeClass: 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-500/40',
     overlayClass: 'bg-slate-950/85 text-amber-300 border-amber-400/50',
   },
   {
-    id: 'SKIN',
-    label: 'Скины и образы (SKIN)',
-    shortLabel: 'Скин',
-    icon: 'palette',
-    badgeClass: 'bg-violet-500/20 text-violet-800 dark:text-violet-200 border-violet-500/40',
-    overlayClass: 'bg-slate-950/85 text-violet-200 border-violet-400/50',
-  },
-  {
     id: 'IDENTITY',
-    label: 'Профиль (IDENTITY)',
-    shortLabel: 'Идентичность',
+    label: 'Легенды героя',
+    shortLabel: 'Легенда',
     icon: 'badge',
     badgeClass: 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border-emerald-500/40',
     overlayClass: 'bg-slate-950/85 text-emerald-300 border-emerald-400/50',
   },
 ];
+
+export const LORE_LEGENDARITY_META: Record<
+  HeroCardRarity,
+  { label: string; shortLabel: string; subtitle: string }
+> = {
+  COMMON: { label: 'Обычная (COMMON)', shortLabel: 'Обычная', subtitle: 'Повседневная заметка эпохи' },
+  RARE: { label: 'Памятная (RARE)', shortLabel: 'Памятная', subtitle: 'Заметный поворот в истории' },
+  EPIC: { label: 'Эпическая (EPIC)', shortLabel: 'Эпическая', subtitle: 'Ключевая глава эпохи' },
+  MYTHIC: { label: 'Мифическая (MYTHIC)', shortLabel: 'Мифическая', subtitle: 'Легендарное событие, ставшее мифом' },
+};
+
+export function getLoreLegendarityLabel(rarity: HeroCardRarity): string {
+  return LORE_LEGENDARITY_META[rarity]?.shortLabel ?? rarity;
+}
+
+export const PORTFOLIO_WORK_TYPE_META: Record<
+  HeroPortfolioWorkType,
+  { label: string; shortLabel: string; icon: string; badgeClass: string }
+> = {
+  EXAMPLE: {
+    label: 'Пример приёма',
+    shortLabel: 'Пример',
+    icon: 'auto_awesome',
+    badgeClass: 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 border-cyan-500/35',
+  },
+  CASE: {
+    label: 'Кейс / Работа',
+    shortLabel: 'Кейс',
+    icon: 'work_history',
+    badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/35',
+  },
+  CONCEPT: {
+    label: 'Концепт / Метод',
+    shortLabel: 'Концепт',
+    icon: 'lightbulb',
+    badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/35',
+  },
+  SYNERGY: {
+    label: 'Синергия скиллов',
+    shortLabel: 'Синергия',
+    icon: 'hub',
+    badgeClass: 'bg-violet-500/15 text-violet-800 dark:text-violet-200 border-violet-500/35',
+  },
+};
+
+export const HERO_PHRASE_KIND_META: Record<
+  HeroPhraseKind,
+  { label: string; icon: string; cardClass: string; badgeClass: string; quoteClass: string }
+> = {
+  paradox: {
+    label: 'Парадокс',
+    icon: 'all_inclusive',
+    cardClass: 'bg-violet-500/[0.06] border-violet-500/25',
+    badgeClass: 'bg-violet-500/15 text-violet-800 dark:text-violet-200 border-violet-500/30',
+    quoteClass: 'border-violet-500/60',
+  },
+  quote: {
+    label: 'Цитата',
+    icon: 'format_quote',
+    cardClass: 'bg-amber-500/[0.06] border-amber-500/25',
+    badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30',
+    quoteClass: 'border-amber-500/60',
+  },
+  support: {
+    label: 'Поддержка',
+    icon: 'handshake',
+    cardClass: 'bg-emerald-500/[0.06] border-emerald-500/25',
+    badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30',
+    quoteClass: 'border-emerald-500/60',
+  },
+  counter: {
+    label: 'Возражение',
+    icon: 'bolt',
+    cardClass: 'bg-rose-500/[0.06] border-rose-500/25',
+    badgeClass: 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border-rose-500/30',
+    quoteClass: 'border-rose-500/60',
+  },
+};
 
 export function getHeroCardTypeMeta(cardType: HeroCardType): {
   label: string;
@@ -302,8 +390,8 @@ export function getHeroCardTypeMeta(cardType: HeroCardType): {
   badgeClass: string;
   overlayClass: string;
 } {
-  if (cardType === 'ERA') {
-    return HERO_CARD_TYPE_TABS.find((t) => t.id === 'SKIN')!;
+  if (cardType === 'SKIN') {
+    return HERO_CARD_TYPE_TABS.find((t) => t.id === 'ERA')!;
   }
   return HERO_CARD_TYPE_TABS.find((t) => t.id === cardType) ?? HERO_CARD_TYPE_TABS[0];
 }

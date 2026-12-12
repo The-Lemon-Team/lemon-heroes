@@ -93,6 +93,20 @@
             «{{ hero.quote }}»
           </p>
 
+          @if (hero.affinities.length > 0) {
+            <div class="flex items-center gap-1 flex-wrap" data-testid="hero-directory-tags">
+              @for (tag of hero.affinities.slice(0, 5); track tag) {
+                <button
+                  type="button"
+                  (click)="searchQuery.set(tag)"
+                  class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary cursor-pointer border-0"
+                >
+                  #{{ tag }}
+                </button>
+              }
+            </div>
+          }
+
           @if ((hero.skills ?? []).length > 0) {
             <div class="flex items-center gap-1 flex-wrap">
               @for (s of (hero.skills ?? []).slice(0, 3); track s.id) {

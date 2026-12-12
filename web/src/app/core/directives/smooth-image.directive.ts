@@ -45,6 +45,7 @@ export class SmoothImageDirective implements OnInit {
     const img = this.elRef.nativeElement;
     const finish = () => {
       this.ready = true;
+      this.renderer.setStyle(img, 'opacity', '1');
       if (img.parentElement) {
         this.renderer.removeClass(img.parentElement, 'lemon-media-shimmer');
       }
@@ -62,6 +63,7 @@ export class SmoothImageDirective implements OnInit {
   onError(): void {
     const img = this.elRef.nativeElement;
     this.ready = true;
+    this.renderer.setStyle(img, 'opacity', '1');
     if (img.parentElement) {
       this.renderer.removeClass(img.parentElement, 'lemon-media-shimmer');
     }

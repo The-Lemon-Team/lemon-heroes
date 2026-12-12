@@ -158,40 +158,47 @@
         <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
           <h2 class="font-headline-sm text-base font-bold text-on-surface flex items-center gap-2">
             <span class="material-symbols-rounded text-primary text-lg">auto_stories</span>
-            <span>Описание, Философия и Роли</span>
+            <span>О персонаже, Теги и Роли</span>
           </h2>
 
           <div class="grid grid-cols-1 gap-3 text-xs">
             <label class="flex flex-col gap-1">
-              <span class="font-semibold text-on-surface-variant">Цитата (quote)</span>
+              <span class="font-semibold text-on-surface-variant">Главная цитата в шапке</span>
               <textarea rows="2" [(ngModel)]="draft.quote" name="editQuote" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"></textarea>
             </label>
             <label class="flex flex-col gap-1">
-              <span class="font-semibold text-on-surface-variant">Описание и философия (paradoxPhilosophy)</span>
-              <textarea rows="3" [(ngModel)]="draft.paradoxPhilosophy" name="editPhilosophy" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"></textarea>
+              <span class="font-semibold text-on-surface-variant">Описание персонажа (суть, подход и когда включается в дело)</span>
+              <textarea rows="4" [(ngModel)]="draft.paradoxPhilosophy" name="editPhilosophy" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"></textarea>
             </label>
             <label class="flex flex-col gap-1">
-              <span class="font-semibold text-on-surface-variant">Главная цель / желание (favoriteDesire)</span>
-              <input type="text" [(ngModel)]="draft.favoriteDesire" name="editDesire" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
+              <span class="font-semibold text-on-surface-variant">Теги персонажа (деятельность и темы, через запятую)</span>
+              <input type="text" [(ngModel)]="draft.affinitiesText" name="editAffinities" placeholder="композиция, vibe-roomer, киберпанк, ui" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
             </label>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <label class="flex flex-col gap-1">
-                <span class="font-semibold text-on-surface-variant">Инженерная роль (engineeringRole)</span>
+                <span class="font-semibold text-on-surface-variant">Инженерная роль</span>
                 <input type="text" [(ngModel)]="draft.engineeringRole" name="editEngRole" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
               </label>
               <label class="flex flex-col gap-1">
-                <span class="font-semibold text-on-surface-variant">Роль в мире (everydayRole)</span>
+                <span class="font-semibold text-on-surface-variant">Роль в мире</span>
                 <input type="text" [(ngModel)]="draft.everydayRole" name="editEverydayRole" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
               </label>
             </div>
-            <label class="flex flex-col gap-1">
-              <span class="font-semibold text-on-surface-variant">Интересы / теги (через запятую)</span>
-              <input type="text" [(ngModel)]="draft.affinitiesText" name="editAffinities" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
-            </label>
-            <label class="flex flex-col gap-1">
-              <span class="font-semibold text-on-surface-variant">Условия работы (по одному на строке)</span>
-              <textarea rows="3" [(ngModel)]="draft.workConditionsText" name="editWorkConditions" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"></textarea>
-            </label>
+            <details class="rounded-xl bg-surface-container-low/60 border border-outline-variant/25 p-3">
+              <summary class="cursor-pointer font-label-ui text-xs font-semibold text-on-surface-variant select-none">
+                Дополнительно для ИИ-матчинга (драйвер и условия включения)
+              </summary>
+              <div class="grid grid-cols-1 gap-3 mt-3">
+                <label class="flex flex-col gap-1">
+                  <span class="font-semibold text-on-surface-variant">Драйвер / желание (опционально)</span>
+                  <input type="text" [(ngModel)]="draft.favoriteDesire" name="editDesire" class="px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface" />
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="font-semibold text-on-surface-variant">Условия включения в задачи (по одному на строке)</span>
+                  <textarea rows="2" [(ngModel)]="draft.workConditionsText" name="editWorkConditions" class="px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface"></textarea>
+                </label>
+              </div>
+            </details>
           </div>
         </section>
 

@@ -1,119 +1,90 @@
-<section class="flex flex-col gap-space-lg" data-testid="hero-profile-insights">
-  <!-- Work Principles, Desire & Affinities -->
-  <div class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
-    <div>
-      <div class="flex items-center gap-2">
-        <span class="material-symbols-rounded text-primary text-lg">psychology_alt</span>
-        <h2 class="font-headline-sm text-base font-bold text-on-surface">
-          Принципы работы &amp; Интересы · {{ actorName() }}
-        </h2>
-      </div>
-      <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
-        Позиция персонажа, условия включения в задачи и интересы для команды и ИИ-агентов.
-      </p>
+<section
+  class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3.5"
+  data-testid="hero-profile-insights"
+>
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-rounded text-primary text-lg">auto_stories</span>
+      <h2 class="font-headline-sm text-base font-bold text-on-surface">
+        О персонаже · {{ actorName() }}
+      </h2>
     </div>
-
-    @if (paradoxPhilosophy()) {
-      <div class="rounded-xl p-3 bg-surface-container-low border-l-2 border-primary">
-        <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-primary font-bold block">
-          Принцип работы (paradoxPhilosophy)
-        </span>
-        <p class="font-body-sm text-xs text-on-surface mt-1 leading-relaxed">
-          {{ paradoxPhilosophy() }}
-        </p>
-      </div>
+    @if (normalizedTags().length > 0) {
+      <span class="font-label-code-sm text-[10px] text-on-surface-variant">
+        {{ normalizedTags().length }} тегов · {{ phraseCards().length }} фраз
+      </span>
     }
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      @if (favoriteDesire() || affinities().length > 0) {
-        <div class="rounded-xl p-3 bg-surface-container-low border border-outline-variant/25 flex flex-col gap-2">
-          @if (favoriteDesire()) {
-            <div>
-              <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant font-bold block">
-                Драйвер &amp; Желание
-              </span>
-              <p class="font-body-sm text-xs text-on-surface mt-0.5 leading-snug">
-                {{ favoriteDesire() }}
-              </p>
-            </div>
-          }
-          @if (affinities().length > 0) {
-            <div>
-              <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant font-bold block mb-1">
-                Интересы
-              </span>
-              <div class="flex flex-wrap gap-1">
-                @for (tag of affinities(); track tag) {
-                  <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface">
-                    #{{ tag }}
-                  </span>
-                }
-              </div>
-            </div>
-          }
-        </div>
-      }
-
-      @if (workConditions().length > 0) {
-        <div class="rounded-xl p-3 bg-surface-container-low border border-outline-variant/25 flex flex-col gap-1.5">
-          <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">
-            Когда включается в дело
-          </span>
-          <ul class="flex flex-col gap-1.5 m-0 p-0 list-none">
-            @for (cond of workConditions(); track cond) {
-              <li class="flex items-start gap-1.5 font-body-sm text-xs text-on-surface leading-snug">
-                <span class="text-primary font-bold">•</span>
-                <span>{{ cond }}</span>
-              </li>
-            }
-          </ul>
-        </div>
-      }
-    </div>
   </div>
 
-  <!-- Character Reaction Lines: Support / Counter / Paradox -->
-  @if (voiceCards().length > 0) {
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md" data-testid="hero-voice-cards">
-      @for (card of voiceCards(); track card.key) {
-        <article
-          [attr.data-testid]="'hero-voice-card-' + card.key"
-          class="rounded-2xl p-space-md border shadow-xs flex flex-col gap-3 transition-colors"
-          [class]="card.cardClass"
+  @if (unifiedDescriptionParagraphs().length > 0) {
+    <div
+      data-testid="hero-unified-description"
+      class="rounded-xl p-3.5 bg-surface-container-low/80 border border-outline-variant/25 flex flex-col gap-2"
+    >
+      @for (paragraph of unifiedDescriptionParagraphs(); track $index) {
+        <p
+          class="font-body-sm text-xs leading-relaxed m-0"
+          [class]="$index === 0 ? 'text-on-surface font-medium' : 'text-on-surface-variant'"
         >
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span
-                class="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
-                [class]="card.iconBoxClass"
-              >
-                <span class="material-symbols-rounded text-base">{{ card.icon }}</span>
-              </span>
-              <div class="min-w-0">
-                <h3 class="font-headline-sm text-sm font-bold text-on-surface leading-tight">
-                  {{ card.label }}
-                </h3>
-                <p class="font-body-sm text-[11px] text-on-surface-variant leading-snug mt-0.5">
-                  {{ card.subtitle }}
-                </p>
-              </div>
-            </div>
-            <span
-              class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold uppercase shrink-0"
-              [class]="card.badgeClass"
-            >
-              {{ card.badge }}
-            </span>
-          </div>
-
-          <blockquote
-            class="rounded-xl p-3 border-l-2 font-body-sm text-xs italic text-on-surface leading-relaxed m-0 flex-1"
-            [class]="card.quoteClass"
-          >
-            «{{ card.text }}»
-          </blockquote>
-        </article>
+          {{ paragraph }}
+        </p>
       }
+    </div>
+  }
+
+  @if (normalizedTags().length > 0) {
+    <div class="flex items-center gap-1.5 flex-wrap" data-testid="hero-profile-tags">
+      <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant font-bold mr-1">
+        Теги:
+      </span>
+      @for (tag of normalizedTags(); track tag) {
+        <a
+          [routerLink]="['/heroes']"
+          [queryParams]="{ search: tag }"
+          class="font-label-code-sm text-[11px] px-2.5 py-0.5 rounded-full bg-surface-container-low hover:bg-primary/15 text-on-surface hover:text-primary border border-outline-variant/30 no-underline transition-colors"
+        >
+          #{{ tag }}
+        </a>
+      }
+    </div>
+  }
+
+  @if (phraseCards().length > 0) {
+    <div class="flex flex-col gap-2 pt-1 border-t border-outline-variant/20">
+      <div class="flex items-center gap-1.5">
+        <span class="material-symbols-rounded text-sm text-primary">format_quote</span>
+        <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">
+          Цитаты и парадоксы
+        </span>
+      </div>
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-2.5"
+        data-testid="hero-voice-cards"
+      >
+        @for (card of phraseCards(); track card.id) {
+          <article
+            [attr.data-testid]="'hero-voice-card-' + card.kind"
+            class="rounded-xl p-3 border flex flex-col gap-2"
+            [class]="card.cardClass"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span
+                class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold inline-flex items-center gap-1"
+                [class]="card.badgeClass"
+              >
+                <span class="material-symbols-rounded text-[12px] leading-none">{{ card.icon }}</span>
+                <span>{{ card.label }}</span>
+              </span>
+            </div>
+            <blockquote
+              class="pl-2.5 border-l-2 font-body-sm text-xs italic text-on-surface leading-relaxed m-0 flex-1"
+              [class]="card.quoteClass"
+            >
+              «{{ card.text }}»
+            </blockquote>
+          </article>
+        }
+      </div>
     </div>
   }
 </section>

@@ -4,6 +4,7 @@ import type {
   ArenaTower,
   GuildRank,
   HeroCardProfileDto,
+  HeroPhraseItemDto,
 } from '@lemon/heroes-sdk';
 
 export interface HeroEditDraft {
@@ -25,6 +26,7 @@ export interface HeroEditDraft {
   everydayRole: string;
   affinitiesText: string;
   workConditionsText: string;
+  phrases: HeroPhraseItemDto[];
   voiceSupport: string;
   voiceCounter: string;
   voiceParadox: string;
@@ -50,6 +52,7 @@ export function createEmptyHeroEditDraft(): HeroEditDraft {
     everydayRole: '',
     affinitiesText: '',
     workConditionsText: '',
+    phrases: [],
     voiceSupport: '',
     voiceCounter: '',
     voiceParadox: '',
@@ -57,6 +60,27 @@ export function createEmptyHeroEditDraft(): HeroEditDraft {
 }
 
 export function heroProfileToEditDraft(hero: HeroCardProfileDto): HeroEditDraft {
+  const sv = hero.sampleVoices;
+  const phrases: HeroPhraseItemDto[] =
+    Array.isArray(sv?.phrases) && sv.phrases.length > 0
+      ? sv.phrases.map((p, idx) => ({
+          id: p.id || `phrase-${idx + 1}`,
+          kind: p.kind || 'paradox',
+          ...(p.label ? { label: p.label } : {}),
+          text: p.text || '',
+        }))
+      : ([
+          sv?.paradox?.trim()
+            ? { id: 'phrase-paradox', kind: 'paradox' as const, text: sv.paradox.trim() }
+            : null,
+          sv?.support?.trim()
+            ? { id: 'phrase-support', kind: 'support' as const, text: sv.support.trim() }
+            : null,
+          sv?.counter?.trim()
+            ? { id: 'phrase-counter', kind: 'counter' as const, text: sv.counter.trim() }
+            : null,
+        ].filter(Boolean) as HeroPhraseItemDto[]);
+
   return {
     name: hero.name ?? '',
     title: hero.title ?? '',
@@ -76,15 +100,34 @@ export function heroProfileToEditDraft(hero: HeroCardProfileDto): HeroEditDraft 
     everydayRole: hero.everydayRole ?? '',
     affinitiesText: (hero.affinities ?? []).join(', '),
     workConditionsText: (hero.workConditions ?? []).join('\n'),
-    voiceSupport: hero.sampleVoices?.support ?? '',
-    voiceCounter: hero.sampleVoices?.counter ?? '',
-    voiceParadox: hero.sampleVoices?.paradox ?? '',
+    phrases,
+    voiceSupport: sv?.support ?? '',
+    voiceCounter: sv?.counter ?? '',
+    voiceParadox: sv?.paradox ?? '',
   };
 }
 
 export function editDraftToUpdatePayload(draft: HeroEditDraft, previousRank?: GuildRank) {
   const rankChanged = previousRank !== undefined && draft.guildRank !== previousRank;
   const rankComment = draft.rankComment.trim();
+  const cleanPhrases: HeroPhraseItemDto[] = (draft.phrases ?? [])
+    .map((p, idx) => ({
+      id: p.id?.trim() || `phrase-${idx + 1}`,
+      kind: p.kind || 'paradox',
+      ...(p.label?.trim() ? { label: p.label.trim() } : {}),
+      text: (p.text ?? '').trim(),
+    }))
+    .filter((p) => p.text.length > 0);
+
+  const supportText =
+    cleanPhrases.find((p) => p.kind === 'support')?.text ?? draft.voiceSupport.trim();
+  const counterText =
+    cleanPhrases.find((p) => p.kind === 'counter')?.text ?? draft.voiceCounter.trim();
+  const paradoxText =
+    cleanPhrases.find((p) => p.kind === 'paradox')?.text ??
+    cleanPhrases[0]?.text ??
+    draft.voiceParadox.trim();
+
   return {
     name: draft.name.trim(),
     title: draft.title.trim(),
@@ -104,16 +147,17 @@ export function editDraftToUpdatePayload(draft: HeroEditDraft, previousRank?: Gu
     everydayRole: draft.everydayRole.trim() || null,
     affinities: draft.affinitiesText
       .split(',')
-      .map((s) => s.trim())
+      .map((s) => s.trim().replace(/^#/, ''))
       .filter(Boolean),
     workConditions: draft.workConditionsText
       .split('\n')
       .map((s) => s.trim())
       .filter(Boolean),
     sampleVoices: {
-      support: draft.voiceSupport.trim(),
-      counter: draft.voiceCounter.trim(),
-      paradox: draft.voiceParadox.trim(),
+      support: supportText,
+      counter: counterText,
+      paradox: paradoxText,
+      phrases: cleanPhrases,
     },
   };
 }

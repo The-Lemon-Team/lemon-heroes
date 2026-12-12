@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ArenaActorCategory,
   ArenaTower,
@@ -21,6 +21,7 @@ import { CreateHeroFormPayload, HeroCreateModalComponent } from './hero-create-m
   templateUrl: './hero-directory-page.component.html',
 })
 export class HeroDirectoryPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   protected readonly heroesApi = inject(HeroesApiService);
   protected readonly profile = inject(ProfileService);
   protected readonly getAccentPillClasses = getAccentPillClasses;
@@ -43,6 +44,12 @@ export class HeroDirectoryPageComponent implements OnInit {
 
   ngOnInit(): void {
     void this.heroesApi.loadHeroes();
+    this.route.queryParamMap.subscribe((params) => {
+      const q = params.get('search')?.trim();
+      if (q) {
+        this.searchQuery.set(q);
+      }
+    });
   }
 
   async handleCreateHero(payload: CreateHeroFormPayload): Promise<void> {
