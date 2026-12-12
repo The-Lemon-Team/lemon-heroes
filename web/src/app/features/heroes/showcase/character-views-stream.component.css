@@ -1,0 +1,5 @@
+.views-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+}

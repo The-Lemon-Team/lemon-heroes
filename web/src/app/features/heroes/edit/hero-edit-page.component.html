@@ -100,10 +100,6 @@
               <input type="text" [(ngModel)]="draft.title" name="editTitle" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
             </label>
             <label class="flex flex-col gap-1">
-              <span class="font-semibold text-on-surface-variant">Ранг (rankLabel)</span>
-              <input type="text" [(ngModel)]="draft.rankLabel" name="editRank" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
-            </label>
-            <label class="flex flex-col gap-1">
               <span class="font-semibold text-on-surface-variant">Подпись категории (categoryLabel)</span>
               <input type="text" [(ngModel)]="draft.categoryLabel" name="editCategoryLabel" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
             </label>
@@ -151,12 +147,13 @@
               </select>
             </label>
           </div>
-
-          <label class="inline-flex items-center gap-2 text-xs text-on-surface cursor-pointer pt-1">
-            <input type="checkbox" [(ngModel)]="draft.isLead" name="editIsLead" />
-            <span>Лидер поля (isLead)</span>
-          </label>
         </section>
+
+        <app-hero-edit-rank-section
+          [draft]="draft"
+          [currentRank]="current.guildRank"
+          [canChangeRank]="canChangeRank()"
+        />
 
         <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
           <h2 class="font-headline-sm text-base font-bold text-on-surface flex items-center gap-2">

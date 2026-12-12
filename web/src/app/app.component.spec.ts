@@ -20,4 +20,21 @@ describe('Lemon Heroes AppComponent', () => {
     expect(el.textContent).toContain('Лента Героев');
     expect(el.textContent).toContain('Хранилище Карточек');
   });
+
+  it('should align header, navigation rail, notifications container, and main on max-w-7xl grid', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const headerRow = el.querySelector('header > div:first-child') as HTMLElement;
+    const navWrapper = el.querySelector('header > div:nth-child(2) > div') as HTMLElement;
+    const main = el.querySelector('main') as HTMLElement;
+
+    expect(headerRow.className).toContain('max-w-7xl');
+    expect(headerRow.className).toContain('lg:px-8');
+    expect(navWrapper.className).toContain('max-w-7xl');
+    expect(navWrapper.className).toContain('lg:px-8');
+    expect(main.className).toContain('max-w-7xl');
+    expect(main.className).toContain('lg:px-8');
+    expect(el.innerHTML).not.toContain('max-w-[1380px]');
+  });
 });

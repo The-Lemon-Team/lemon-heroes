@@ -29,7 +29,7 @@
             Условия работы:
           </span>
           @for (cond of workConditions(); track cond) {
-            <span class="text-[10px] px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/30 text-on-surface">
+            <span class="text-[10px] px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/30 text-on-surface max-w-full break-words">
               {{ cond }}
             </span>
           }
@@ -117,116 +117,42 @@
     </form>
   }
 
-  @if (availableCategories().length > 1) {
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <button
-        type="button"
-        (click)="selectedCategory.set('ALL')"
-        class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors"
-        [class]="
-          selectedCategory() === 'ALL'
-            ? 'bg-primary text-on-primary'
-            : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
-        "
-      >
-        Все ({{ skills().length }})
-      </button>
-      @for (cat of availableCategories(); track cat) {
+  <app-character-skills-gallery
+    [actorName]="actorName()"
+    [skills]="filteredSkills()"
+    (editSkill)="openEditForm($event)"
+    (removeSkill)="removeSkill.emit($event)"
+  >
+    @if (availableCategories().length > 1) {
+      <div galleryFilters class="flex items-center gap-1.5 flex-wrap">
         <button
           type="button"
-          (click)="selectedCategory.set(cat)"
-          class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors"
+          (click)="selectCategory('ALL')"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors"
           [class]="
-            selectedCategory() === cat
+            selectedCategory() === 'ALL'
               ? 'bg-primary text-on-primary'
               : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
           "
         >
-          <span class="material-symbols-rounded text-xs">{{ categoryMeta[cat].icon }}</span>
-          <span>{{ categoryMeta[cat].label }}</span>
+          Все ({{ skills().length }})
         </button>
-      }
-    </div>
-  }
-
-  @if (filteredSkills().length === 0) {
-    <div class="rounded-xl bg-surface-container-low p-4 text-center text-xs text-on-surface-variant">
-      Навыки в этой категории пока не добавлены. Нажмите «+ Добавить скилл», чтобы пополнить портфолио героя.
-    </div>
-  } @else {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-      @for (skill of filteredSkills(); track skill.id) {
-        <article class="rounded-xl bg-surface-container-low/75 border border-outline-variant/25 p-3 flex flex-col justify-between gap-2">
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-center justify-between gap-1.5 flex-wrap">
-              <span
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border"
-                [class]="categoryMeta[skill.category].badgeClass"
-              >
-                <span class="material-symbols-rounded text-xs">{{ categoryMeta[skill.category].icon }}</span>
-                <span>{{ categoryMeta[skill.category].label }}</span>
-              </span>
-              <div class="flex items-center gap-1">
-                @if (skill.isPrimary) {
-                  <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
-                    ★ Ключевой
-                  </span>
-                }
-                <button
-                  type="button"
-                  (click)="openEditForm(skill)"
-                  class="p-0.5 rounded text-on-surface-variant hover:text-primary cursor-pointer"
-                  title="Редактировать навык"
-                >
-                  <span class="material-symbols-rounded text-sm">edit</span>
-                </button>
-                <button
-                  type="button"
-                  (click)="removeSkill.emit(skill.id)"
-                  class="p-0.5 rounded text-on-surface-variant hover:text-rose-500 cursor-pointer"
-                  title="Удалить навык"
-                >
-                  <span class="material-symbols-rounded text-sm">delete</span>
-                </button>
-              </div>
-            </div>
-
-            <h3 class="font-label-ui text-xs font-bold text-on-surface leading-snug">
-              {{ skill.name }}
-            </h3>
-            @if (skill.description) {
-              <p class="font-body-sm text-[11px] text-on-surface-variant leading-relaxed">
-                {{ skill.description }}
-              </p>
-            }
-          </div>
-
-          <div class="flex flex-col gap-1.5 pt-1 border-t border-outline-variant/15">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1">
-                @for (step of levelSteps; track step) {
-                  <span
-                    class="w-3.5 h-1.5 rounded-full"
-                    [class]="step <= skill.level ? 'bg-primary' : 'bg-surface-container-highest'"
-                  ></span>
-                }
-              </div>
-              <span class="font-label-code-sm text-[10px] font-bold text-primary">
-                {{ skill.level }}/5 · {{ levelLabels[skill.level] }}
-              </span>
-            </div>
-            @if (skill.tags.length > 0) {
-              <div class="flex items-center gap-1 flex-wrap">
-                @for (tag of skill.tags.slice(0, 5); track tag) {
-                  <span class="font-label-code-sm text-[10px] px-1.5 py-0.2 rounded bg-surface-container text-on-surface-variant">
-                    #{{ tag }}
-                  </span>
-                }
-              </div>
-            }
-          </div>
-        </article>
-      }
-    </div>
-  }
+        @for (cat of availableCategories(); track cat) {
+          <button
+            type="button"
+            (click)="selectCategory(cat)"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors"
+            [class]="
+              selectedCategory() === cat
+                ? 'bg-primary text-on-primary'
+                : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+            "
+          >
+            <span class="material-symbols-rounded text-xs">{{ categoryMeta[cat].icon }}</span>
+            <span>{{ categoryMeta[cat].label }}</span>
+          </button>
+        }
+      </div>
+    }
+  </app-character-skills-gallery>
 </section>

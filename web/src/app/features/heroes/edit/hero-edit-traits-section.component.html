@@ -1,38 +1,12 @@
 <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-4">
   <div>
     <h2 class="font-headline-sm text-base font-bold text-on-surface flex items-center gap-2">
-      <span class="material-symbols-rounded text-primary text-lg">tune</span>
-      <span>Черты характера, Голос и Реплики</span>
+      <span class="material-symbols-rounded text-primary text-lg">chat_bubble</span>
+      <span>Характерные реплики и стиль речи</span>
     </h2>
     <p class="font-body-sm text-xs text-on-surface-variant">
-      Параметры поведения и характерные реплики персонажа для ленты и AI-агентов.
+      Примеры реплик персонажа в разных ситуациях для витрины, ленты и AI-агентов.
     </p>
-  </div>
-
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-    <label class="flex flex-col gap-1">
-      <span class="font-semibold text-on-surface-variant">Харизма: {{ draft().charisma }}</span>
-      <input type="range" min="0" max="100" [(ngModel)]="draft().charisma" name="editCharisma" class="accent-primary" />
-    </label>
-    <label class="flex flex-col gap-1">
-      <span class="font-semibold text-on-surface-variant">Аналитика: {{ draft().analytical }}</span>
-      <input type="range" min="0" max="100" [(ngModel)]="draft().analytical" name="editAnalytical" class="accent-primary" />
-    </label>
-    <label class="flex flex-col gap-1">
-      <span class="font-semibold text-on-surface-variant">Бунтарство: {{ draft().rebelVersus }}</span>
-      <input type="range" min="0" max="100" [(ngModel)]="draft().rebelVersus" name="editRebel" class="accent-primary" />
-    </label>
-  </div>
-
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-    <label class="flex flex-col gap-1">
-      <span class="font-semibold text-on-surface-variant">Тон голоса (Pitch: {{ draft().voicePitch }})</span>
-      <input type="number" step="0.05" min="0.5" max="2.0" [(ngModel)]="draft().voicePitch" name="editVoicePitch" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
-    </label>
-    <label class="flex flex-col gap-1">
-      <span class="font-semibold text-on-surface-variant">Темп речи (Rate: {{ draft().voiceRate }})</span>
-      <input type="number" step="0.05" min="0.5" max="2.0" [(ngModel)]="draft().voiceRate" name="editVoiceRate" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
-    </label>
   </div>
 
   <div class="grid grid-cols-1 gap-3 text-xs">

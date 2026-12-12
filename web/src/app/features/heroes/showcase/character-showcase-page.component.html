@@ -42,103 +42,18 @@
     </div>
   } @else {
     @if (activeShowcase(); as data) {
-    <section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
-        <div class="flex items-start md:items-center gap-space-md">
-          <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
-            <button
-              type="button"
-              (click)="openAvatarPreview($event)"
-              data-testid="avatar-preview-trigger"
-              [attr.aria-label]="'Открыть превью аватара ' + data.actor.name"
-              title="Открыть превью аватара"
-              class="group relative inline-flex items-center justify-center w-24 h-24 p-0 m-0 border-0 leading-none rounded-2xl shrink-0 cursor-pointer transition-transform hover:scale-[1.02] outline-none focus:outline-none focus-visible:outline-none"
-            >
-              <app-actor-avatar
-                [avatar]="data.actor.avatarIcon"
-                [imageUrl]="data.actor.avatarImageUrl"
-                loading="eager"
-                fetchPriority="high"
-                containerClass="w-24 h-24 rounded-2xl shadow-md ring-2 ring-primary/25 group-hover:ring-primary/60 group-focus-visible:ring-primary/60 transition-all flex-shrink-0"
-              />
-              <span
-                class="pointer-events-none absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <span class="material-symbols-rounded text-sm">zoom_in</span>
-              </span>
-            </button>
-            <div class="flex items-center gap-1">
-              <label
-                class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary font-label-ui text-[10px] font-bold transition-colors"
-                title="Загрузить и обрезать реальный аватар (PNG/JPG, >620KB)"
-              >
-                <span class="material-symbols-rounded text-xs">photo_camera</span>
-                <span>PNG / JPG</span>
-                <input
-                  type="file"
-                  accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-                  (change)="onAvatarFileSelected($event)"
-                  class="hidden"
-                />
-              </label>
-              @if (data.actor.avatarImageUrl; as avatarImg) {
-                <button
-                  type="button"
-                  (click)="openExistingAvatarCrop(avatarImg)"
-                  class="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary font-label-ui text-[10px] font-bold transition-colors"
-                  title="Обрезать текущий аватар"
-                >
-                  <span class="material-symbols-rounded text-xs">crop</span>
-                </button>
-              }
-            </div>
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span
-                class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-bold uppercase"
-                [class]="getAccentPillClasses(data.actor.accentColor)"
-              >
-                {{ data.actor.categoryLabel }}
-              </span>
-              @if (data.actor.tower) {
-                <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
-                  Tower: {{ data.actor.tower }}
-                </span>
-              }
-            </div>
-            <h1 class="font-headline-sm text-xl font-bold text-on-surface mt-1">
-              {{ data.actor.name }} · Character Showcase
-            </h1>
-            <p class="font-body-sm text-xs text-on-surface-variant">{{ data.actor.title }}</p>
-            <blockquote class="mt-2 p-2.5 rounded-xl bg-surface-container-low border-l-2 border-primary font-body-sm text-xs italic text-on-surface">
-              «{{ data.actor.quote }}»
-            </blockquote>
-          </div>
-        </div>
-
-        <div class="rounded-xl bg-surface-container-low p-3 text-xs flex flex-col gap-1 md:max-w-xs border border-outline-variant/20">
-          <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-primary font-bold">
-            AI Agent Brief (MCP: get_character_showcase)
-          </span>
-          <p class="font-body-sm text-[11px] text-on-surface-variant">
-            {{ data.agentBrief.summaryPromptHint }}
-          </p>
-          <span class="font-label-code-sm text-[10px] text-on-surface">
-            Подписчиков: <strong>{{ data.relations.followersCount }}</strong> ·
-            Карточек: <strong>{{ data.cards.length }}</strong> ·
-            Ассетов: <strong>{{ data.assets.length }}</strong>
-          </span>
-          @if (profile.activeHeroId() !== data.actor.id) {
-            <div class="flex items-center gap-1.5 pt-1 flex-wrap">
-              <button type="button" (click)="handleAddRelation('FOLLOW')" class="px-2.5 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-bold cursor-pointer">+ Подписаться</button>
-              <button type="button" (click)="handleAddRelation('ALLY')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30 text-[11px] font-bold cursor-pointer">Союзник</button>
-              <button type="button" (click)="handleAddRelation('RIVAL')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-800 dark:text-rose-200 border border-rose-500/30 text-[11px] font-bold cursor-pointer">Соперник</button>
-            </div>
-          }
-        </div>
-      </div>
-    </section>
+    <app-character-showcase-hero-header
+      [actor]="data.actor"
+      [summaryPromptHint]="data.agentBrief.summaryPromptHint"
+      [followersCount]="data.relations.followersCount"
+      [cardsCount]="data.cards.length"
+      [assetsCount]="data.assets.length"
+      [isOwnHero]="profile.activeHeroId() === data.actor.id"
+      (previewAvatar)="openAvatarPreview($event)"
+      (avatarFileSelected)="onAvatarFileSelected($event)"
+      (cropAvatar)="openExistingAvatarCrop($event)"
+      (addRelation)="handleAddRelation($event)"
+    />
 
     <app-character-profile-insights
       [actorName]="data.actor.name"
@@ -189,9 +104,12 @@
           [assets]="data.assets"
           [selectedVector]="selectedVector()"
           [submitting]="showcaseService.submitting()"
+          [busyPostId]="showcaseService.busyViewId()"
           (selectVector)="selectedVector.set($event)"
           (publishView)="handlePublishView($event)"
           (previewMedia)="openViewMediaPreview($event)"
+          (togglePin)="handleTogglePinView($event)"
+          (deleteNote)="viewPendingDelete.set($event)"
         />
       </div>
     </div>
@@ -260,6 +178,13 @@
       [isCurrentAvatar]="isAssetCurrentAvatar(assetPendingDelete())"
       (close)="assetPendingDelete.set(null)"
       (confirm)="handleConfirmDeleteAsset($event)"
+    />
+
+    <app-character-view-delete-modal
+      [note]="viewPendingDelete()"
+      [deleting]="showcaseService.busyViewId() === viewPendingDelete()?.id"
+      (close)="viewPendingDelete.set(null)"
+      (confirm)="handleConfirmDeleteView($event)"
     />
 
     <app-character-asset-edit-modal

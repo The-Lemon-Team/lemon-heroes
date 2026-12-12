@@ -9,7 +9,7 @@ import {
 } from '@lemon/heroes-sdk';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
 import { ProfileService } from '../../core/services/profile.service';
-import { getAccentPillClasses, TOWER_META } from '../../core/utils/hero-ui.utils';
+import { getAccentPillClasses, getHeroRankBadge, TOWER_META } from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
 import { CreateHeroFormPayload, HeroCreateModalComponent } from './hero-create-modal.component';
 
@@ -24,6 +24,7 @@ export class HeroDirectoryPageComponent implements OnInit {
   protected readonly heroesApi = inject(HeroesApiService);
   protected readonly profile = inject(ProfileService);
   protected readonly getAccentPillClasses = getAccentPillClasses;
+  protected readonly getHeroRankBadge = getHeroRankBadge;
   protected readonly towerMeta = TOWER_META;
 
   readonly selectedTower = signal<'ALL' | ArenaTower>('ALL');

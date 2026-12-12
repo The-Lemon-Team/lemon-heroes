@@ -2,13 +2,15 @@ import type {
   ArenaAccentColor,
   ArenaActorCategory,
   ArenaTower,
+  GuildRank,
   HeroCardProfileDto,
 } from '@lemon/heroes-sdk';
 
 export interface HeroEditDraft {
   name: string;
   title: string;
-  rankLabel: string;
+  guildRank: GuildRank;
+  rankComment: string;
   category: ArenaActorCategory;
   categoryLabel: string;
   tower: '' | ArenaTower;
@@ -16,7 +18,6 @@ export interface HeroEditDraft {
   accentColor: ArenaAccentColor;
   avatarIcon: string;
   visibility: 'PUBLIC' | 'PRIVATE';
-  isLead: boolean;
   quote: string;
   paradoxPhilosophy: string;
   favoriteDesire: string;
@@ -24,11 +25,6 @@ export interface HeroEditDraft {
   everydayRole: string;
   affinitiesText: string;
   workConditionsText: string;
-  charisma: number;
-  analytical: number;
-  rebelVersus: number;
-  voicePitch: number;
-  voiceRate: number;
   voiceSupport: string;
   voiceCounter: string;
   voiceParadox: string;
@@ -38,7 +34,8 @@ export function createEmptyHeroEditDraft(): HeroEditDraft {
   return {
     name: '',
     title: '',
-    rankLabel: '',
+    guildRank: 'INITIATE',
+    rankComment: '',
     category: 'HUMAN',
     categoryLabel: '',
     tower: '',
@@ -46,7 +43,6 @@ export function createEmptyHeroEditDraft(): HeroEditDraft {
     accentColor: 'violet',
     avatarIcon: 'alexey',
     visibility: 'PUBLIC',
-    isLead: false,
     quote: '',
     paradoxPhilosophy: '',
     favoriteDesire: '',
@@ -54,11 +50,6 @@ export function createEmptyHeroEditDraft(): HeroEditDraft {
     everydayRole: '',
     affinitiesText: '',
     workConditionsText: '',
-    charisma: 85,
-    analytical: 85,
-    rebelVersus: 60,
-    voicePitch: 1.0,
-    voiceRate: 1.0,
     voiceSupport: '',
     voiceCounter: '',
     voiceParadox: '',
@@ -69,7 +60,8 @@ export function heroProfileToEditDraft(hero: HeroCardProfileDto): HeroEditDraft 
   return {
     name: hero.name ?? '',
     title: hero.title ?? '',
-    rankLabel: hero.rankLabel ?? '',
+    guildRank: hero.guildRank ?? (hero.isLead ? 'MASTER' : 'INITIATE'),
+    rankComment: '',
     category: hero.category ?? 'HUMAN',
     categoryLabel: hero.categoryLabel ?? '',
     tower: hero.tower ?? '',
@@ -77,7 +69,6 @@ export function heroProfileToEditDraft(hero: HeroCardProfileDto): HeroEditDraft 
     accentColor: hero.accentColor ?? 'violet',
     avatarIcon: hero.avatarIcon ?? 'alexey',
     visibility: hero.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
-    isLead: Boolean(hero.isLead),
     quote: hero.quote ?? '',
     paradoxPhilosophy: hero.paradoxPhilosophy ?? '',
     favoriteDesire: hero.favoriteDesire ?? '',
@@ -85,22 +76,18 @@ export function heroProfileToEditDraft(hero: HeroCardProfileDto): HeroEditDraft 
     everydayRole: hero.everydayRole ?? '',
     affinitiesText: (hero.affinities ?? []).join(', '),
     workConditionsText: (hero.workConditions ?? []).join('\n'),
-    charisma: Number(hero.traits?.charisma ?? 85),
-    analytical: Number(hero.traits?.analytical ?? 85),
-    rebelVersus: Number(hero.traits?.rebelVersus ?? 60),
-    voicePitch: Number(hero.voicePitch ?? 1.0),
-    voiceRate: Number(hero.voiceRate ?? 1.0),
     voiceSupport: hero.sampleVoices?.support ?? '',
     voiceCounter: hero.sampleVoices?.counter ?? '',
     voiceParadox: hero.sampleVoices?.paradox ?? '',
   };
 }
 
-export function editDraftToUpdatePayload(draft: HeroEditDraft) {
+export function editDraftToUpdatePayload(draft: HeroEditDraft, previousRank?: GuildRank) {
+  const rankChanged = previousRank !== undefined && draft.guildRank !== previousRank;
+  const rankComment = draft.rankComment.trim();
   return {
     name: draft.name.trim(),
     title: draft.title.trim(),
-    rankLabel: draft.rankLabel.trim(),
     category: draft.category,
     categoryLabel: draft.categoryLabel.trim(),
     tower: draft.tower || null,
@@ -108,7 +95,8 @@ export function editDraftToUpdatePayload(draft: HeroEditDraft) {
     accentColor: draft.accentColor,
     avatarIcon: draft.avatarIcon.trim() || 'alexey',
     visibility: draft.visibility,
-    isLead: draft.isLead,
+    ...(rankChanged || previousRank === undefined ? { guildRank: draft.guildRank } : {}),
+    ...(rankChanged && rankComment ? { rankComment } : {}),
     quote: draft.quote.trim(),
     paradoxPhilosophy: draft.paradoxPhilosophy.trim(),
     favoriteDesire: draft.favoriteDesire.trim(),
@@ -122,13 +110,6 @@ export function editDraftToUpdatePayload(draft: HeroEditDraft) {
       .split('\n')
       .map((s) => s.trim())
       .filter(Boolean),
-    traits: {
-      charisma: Math.min(100, Math.max(0, Number(draft.charisma) || 0)),
-      analytical: Math.min(100, Math.max(0, Number(draft.analytical) || 0)),
-      rebelVersus: Math.min(100, Math.max(0, Number(draft.rebelVersus) || 0)),
-    },
-    voicePitch: Math.min(2, Math.max(0.5, Number(draft.voicePitch) || 1.0)),
-    voiceRate: Math.min(2, Math.max(0.5, Number(draft.voiceRate) || 1.0)),
     sampleVoices: {
       support: draft.voiceSupport.trim(),
       counter: draft.voiceCounter.trim(),

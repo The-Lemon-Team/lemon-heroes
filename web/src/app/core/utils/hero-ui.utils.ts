@@ -1,13 +1,22 @@
-import type {
-  ActorSkillCategory,
-  ActorSkillLevel,
-  ArenaAccentColor,
-  ArenaTower,
-  HeroCardRarity,
-  HeroCardType,
-  HeroFeedEventKind,
-  ShowcaseAssetSlot,
+import {
+  GUILD_RANK_META,
+  type ActorSkillCategory,
+  type ActorSkillLevel,
+  type ArenaAccentColor,
+  type ArenaTower,
+  type GuildRank,
+  type HeroCardRarity,
+  type HeroCardType,
+  type HeroFeedEventKind,
+  type ShowcaseAssetSlot,
 } from '@lemon/heroes-sdk';
+
+export function getHeroRankBadge(rank?: GuildRank | null, fallbackLabel?: string | null): string {
+  if (rank && GUILD_RANK_META[rank]) {
+    return GUILD_RANK_META[rank].badge;
+  }
+  return fallbackLabel || GUILD_RANK_META.INITIATE.badge;
+}
 
 const AUDIO_EXT_RE = /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus)(\?.*)?$/i;
 const VIDEO_EXT_RE = /\.(mp4|webm|mov|mkv|avi|m4v)(\?.*)?$/i;
@@ -92,6 +101,12 @@ export function getFeedEventKindMeta(
         label: 'Башня',
         icon: 'castle',
         badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30',
+      };
+    case 'rank_changed':
+      return {
+        label: 'Звание',
+        icon: 'workspace_premium',
+        badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-500/30',
       };
     case 'waypoint_updated':
       return {
@@ -182,6 +197,20 @@ export const SKILL_LEVEL_LABELS: Record<ActorSkillLevel, string> = {
   4: 'Эксперт',
   5: 'Мастер',
 };
+
+/** Normalizes skill tag arrays or delimited strings into trimmed unique tokens. */
+export function normalizeSkillTags(tags: string[] | string | null | undefined): string[] {
+  if (Array.isArray(tags)) {
+    return tags.map((t) => String(t).trim()).filter(Boolean);
+  }
+  if (typeof tags === 'string') {
+    return tags
+      .split(/[\s,]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
 
 export const TOWER_META: Record<ArenaTower, { label: string; icon: string; badgeClass: string }> = {
   FIRE: {

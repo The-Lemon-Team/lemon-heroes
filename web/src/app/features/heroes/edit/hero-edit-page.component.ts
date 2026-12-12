@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -10,6 +10,7 @@ import {
   type HeroCardProfileDto,
 } from '@lemon/heroes-sdk';
 import { HeroesApiService } from '../../../core/services/heroes-api.service';
+import { ProfileService } from '../../../core/services/profile.service';
 import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
 import {
   createEmptyHeroEditDraft,
@@ -17,12 +18,19 @@ import {
   type HeroEditDraft,
   heroProfileToEditDraft,
 } from './hero-edit.models';
+import { HeroEditRankSectionComponent } from './hero-edit-rank-section.component';
 import { HeroEditTraitsSectionComponent } from './hero-edit-traits-section.component';
 
 @Component({
   selector: 'app-hero-edit-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, ActorAvatarComponent, HeroEditTraitsSectionComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    ActorAvatarComponent,
+    HeroEditRankSectionComponent,
+    HeroEditTraitsSectionComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hero-edit-page.component.html',
 })
@@ -30,6 +38,7 @@ export class HeroEditPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly heroesApi = inject(HeroesApiService);
+  private readonly profile = inject(ProfileService);
 
   readonly actorId = signal<string>('');
   readonly hero = signal<HeroCardProfileDto | null>(null);
@@ -37,6 +46,23 @@ export class HeroEditPageComponent implements OnInit {
   readonly saving = signal<boolean>(false);
   readonly errorMsg = signal<string | null>(null);
   readonly savedBanner = signal<string | null>(null);
+
+  readonly canChangeRank = computed(() => {
+    const target = this.hero();
+    if (!target) return false;
+    const pid = this.profile.activeProfileId();
+    const activeProfile = this.profile.profiles().find((p) => p.id === pid);
+    if (activeProfile?.isAdmin) return true;
+    if (!pid) return false;
+    return this.heroesApi
+      .heroes()
+      .some(
+        (h) =>
+          h.ownerProfileId === pid &&
+          (h.guildRank === 'MASTER' || h.isLead) &&
+          (!h.tower || h.tower === target.tower),
+      );
+  });
 
   draft: HeroEditDraft = createEmptyHeroEditDraft();
 
@@ -100,7 +126,7 @@ export class HeroEditPageComponent implements OnInit {
     try {
       const updated = await this.heroesApi.updateHero(
         current.id,
-        editDraftToUpdatePayload(this.draft),
+        editDraftToUpdatePayload(this.draft, current.guildRank),
       );
       this.hero.set(updated);
       this.draft = heroProfileToEditDraft(updated);

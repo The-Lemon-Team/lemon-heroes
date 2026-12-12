@@ -5,6 +5,7 @@ import {
   ActorSkillDto,
   CharacterShowcaseAssetDto,
   CharacterShowcaseResponseDto,
+  CharacterViewNoteDto,
   CollectibleHeroCardDto,
   HeroRelationDto,
   ShowcaseAssetIntent,
@@ -66,6 +67,7 @@ export class CharacterShowcaseService {
   readonly submitting = signal<boolean>(false);
   readonly deletingAssetId = signal<string | null>(null);
   readonly updatingAssetId = signal<string | null>(null);
+  readonly busyViewId = signal<string | null>(null);
   readonly settingAvatarUrl = signal<string | null>(null);
   readonly uploadProgress = signal<{ done: number; total: number } | null>(null);
   private activeRequestSeq = 0;
@@ -279,6 +281,26 @@ export class CharacterShowcaseService {
       await this.loadShowcase(heroIdOrHandle, { includeSeasons: true });
     } finally {
       this.submitting.set(false);
+    }
+  }
+
+  async togglePinViewNote(heroIdOrHandle: string, note: CharacterViewNoteDto): Promise<void> {
+    this.busyViewId.set(note.id);
+    try {
+      await this.api.updatePost(note.id, { isPinned: !note.isPinnedToHero });
+      await this.loadShowcase(heroIdOrHandle, { includeSeasons: true });
+    } finally {
+      this.busyViewId.set(null);
+    }
+  }
+
+  async deleteViewNote(heroIdOrHandle: string, postId: string): Promise<void> {
+    this.busyViewId.set(postId);
+    try {
+      await this.api.deletePost(postId);
+      await this.loadShowcase(heroIdOrHandle, { includeSeasons: true });
+    } finally {
+      this.busyViewId.set(null);
     }
   }
 

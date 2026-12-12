@@ -1,0 +1,106 @@
+<div
+  role="region"
+  aria-roledescription="carousel"
+  [attr.aria-label]="'Галерея навыков · ' + actorName()"
+  class="flex flex-col gap-2"
+>
+  <div class="flex items-center justify-between gap-2 flex-wrap empty:hidden">
+    <ng-content select="[galleryFilters]" />
+
+    @if (skillSlides().length > 1) {
+      <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+        <span
+          class="font-label-code-sm text-[11px] font-bold text-on-surface-variant mr-1"
+          data-testid="skills-slide-counter"
+        >
+          Слайд {{ activeSlideIndex() + 1 }} / {{ skillSlides().length }}
+        </span>
+        <button
+          #prevSlideBtn
+          type="button"
+          data-testid="skills-prev-slide-btn"
+          [disabled]="!canGoPrevious()"
+          (click)="goToPreviousSlide()"
+          aria-label="Предыдущий слайд навыков"
+          title="Предыдущие 6 навыков"
+          class="w-7 h-7 rounded-lg bg-surface-container-low border border-outline-variant/30 text-on-surface hover:bg-primary/15 hover:text-primary inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <span class="material-symbols-rounded text-base leading-none">chevron_left</span>
+        </button>
+        <button
+          #nextSlideBtn
+          type="button"
+          data-testid="skills-next-slide-btn"
+          [disabled]="!canGoNext()"
+          (click)="goToNextSlide()"
+          aria-label="Следующий слайд навыков"
+          title="Следующие 6 навыков"
+          class="w-7 h-7 rounded-lg bg-surface-container-low border border-outline-variant/30 text-on-surface hover:bg-primary/15 hover:text-primary inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <span class="material-symbols-rounded text-base leading-none">chevron_right</span>
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (skills().length === 0) {
+    <div class="rounded-xl bg-surface-container-low p-4 text-center text-xs text-on-surface-variant">
+      Навыки в этой категории пока не добавлены. Нажмите «+ Добавить скилл», чтобы пополнить портфолио героя.
+    </div>
+  } @else {
+    <div
+      #skillsTrack
+      data-testid="skills-carousel-track"
+      tabindex="0"
+      role="group"
+      aria-label="Слайды навыков"
+      (scroll)="onTrackScroll()"
+      (scrollend)="onTrackScrollEnd()"
+      class="skills-carousel-track relative flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar focus-visible:outline-2 focus-visible:outline-primary rounded-xl"
+    >
+      @for (slide of skillSlides(); track $index; let slideIdx = $index) {
+        <div
+          role="group"
+          aria-roledescription="slide"
+          data-testid="skills-carousel-slide"
+          [attr.aria-label]="(slideIdx + 1) + ' из ' + skillSlides().length"
+          class="w-full shrink-0 snap-center grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 content-start"
+        >
+          @for (skill of slide; track skill.id) {
+            <app-character-skill-card
+              [skill]="skill"
+              (editSkill)="editSkill.emit($event)"
+              (removeSkill)="removeSkill.emit($event)"
+            />
+          }
+        </div>
+      }
+    </div>
+
+    <p class="sr-only" role="status" aria-live="polite">{{ statusAnnouncement() }}</p>
+
+    @if (skillSlides().length > 1) {
+      <nav aria-label="Выбор слайда навыков" class="flex items-center justify-center gap-1">
+        @for (slide of skillSlides(); track $index; let slideIdx = $index) {
+          <button
+            type="button"
+            data-testid="skills-slide-dot"
+            (click)="goToSlide(slideIdx)"
+            [attr.aria-current]="activeSlideIndex() === slideIdx ? 'true' : null"
+            [attr.aria-label]="'Перейти к слайду ' + (slideIdx + 1) + ' из ' + skillSlides().length"
+            class="min-w-6 min-h-6 inline-flex items-center justify-center cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <span
+              class="h-1.5 rounded-full transition-all"
+              [class]="
+                activeSlideIndex() === slideIdx
+                  ? 'w-5 bg-primary'
+                  : 'w-1.5 bg-outline-variant/50 hover:bg-on-surface-variant/60'
+              "
+            ></span>
+          </button>
+        }
+      </nav>
+    }
+  }
+</div>

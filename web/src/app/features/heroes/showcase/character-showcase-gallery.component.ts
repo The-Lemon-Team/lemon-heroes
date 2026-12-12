@@ -15,6 +15,10 @@ import {
   imports: [SmoothImageDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-showcase-gallery.component.html',
+  host: {
+    '(document:click)': 'closeAssetMenu()',
+    '(document:keydown.escape)': 'closeAssetMenu()',
+  },
 })
 export class CharacterShowcaseGalleryComponent {
   protected readonly isAudioMedia = isAudioMedia;
@@ -36,6 +40,7 @@ export class CharacterShowcaseGalleryComponent {
   readonly setAsAvatar = output<CharacterShowcaseAsset>();
 
   readonly activeSlot = signal<'ALL' | ShowcaseAssetSlot>('ALL');
+  readonly openMenuAssetId = signal<string | null>(null);
   readonly slotTabs = SHOWCASE_SLOT_TABS;
 
   readonly heroBanner = computed(() => {
@@ -80,6 +85,25 @@ export class CharacterShowcaseGalleryComponent {
   isSettingAvatar(asset: CharacterShowcaseAsset): boolean {
     const pending = this.settingAvatarUrl()?.trim();
     return Boolean(pending && pending === asset.url.trim());
+  }
+
+  toggleAssetMenu(assetId: string, event: Event): void {
+    event.stopPropagation();
+    this.openMenuAssetId.update((current) => (current === assetId ? null : assetId));
+  }
+
+  closeAssetMenu(): void {
+    this.openMenuAssetId.set(null);
+  }
+
+  onMenuPreview(asset: CharacterShowcaseAsset): void {
+    this.closeAssetMenu();
+    this.previewAsset.emit(asset);
+  }
+
+  onMenuRemove(asset: CharacterShowcaseAsset): void {
+    this.closeAssetMenu();
+    this.removeAsset.emit(asset);
   }
 
   getSlotTabClasses(tabId: 'ALL' | ShowcaseAssetSlot): string {

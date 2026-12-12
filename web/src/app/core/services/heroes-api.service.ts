@@ -300,6 +300,25 @@ export class HeroesApiService {
     );
   }
 
+  async updatePost(postId: string, payload: { isPinned?: boolean }): Promise<HeroPostDto> {
+    return firstValueFrom(
+      this.http.patch<HeroPostDto>(
+        `${this.base}/social/posts/${encodeURIComponent(postId)}`,
+        payload,
+        { headers: this.profile.authHeaders() },
+      ),
+    );
+  }
+
+  async deletePost(postId: string): Promise<{ deleted: boolean; id: string }> {
+    return firstValueFrom(
+      this.http.delete<{ deleted: boolean; id: string }>(
+        `${this.base}/social/posts/${encodeURIComponent(postId)}`,
+        { headers: this.profile.authHeaders() },
+      ),
+    );
+  }
+
   getHeroPathway(idOrHandle: string): Promise<HeroPathwayEventDto[]> {
     return firstValueFrom(
       this.http.get<HeroPathwayEventDto[]>(

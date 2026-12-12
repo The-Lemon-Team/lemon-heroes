@@ -1,0 +1,173 @@
+<section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-md items-stretch">
+    <div class="lg:col-span-7 xl:col-span-8 flex items-start sm:items-center gap-space-md min-w-0">
+      <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+        <button
+          type="button"
+          (click)="previewAvatar.emit($event)"
+          data-testid="avatar-preview-trigger"
+          [attr.aria-label]="'Открыть превью аватара ' + actor().name"
+          title="Открыть превью аватара"
+          class="group relative inline-flex items-center justify-center w-24 h-24 p-0 m-0 border-0 leading-none rounded-2xl shrink-0 cursor-pointer transition-transform hover:scale-[1.02] outline-none focus:outline-none focus-visible:outline-none"
+        >
+          <app-actor-avatar
+            [avatar]="actor().avatarIcon"
+            [imageUrl]="actor().avatarImageUrl"
+            loading="eager"
+            fetchPriority="high"
+            containerClass="w-24 h-24 rounded-2xl shadow-md ring-2 ring-primary/25 group-hover:ring-primary/60 group-focus-visible:ring-primary/60 transition-all flex-shrink-0"
+          />
+          <span
+            class="pointer-events-none absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+          >
+            <span class="material-symbols-rounded text-sm">zoom_in</span>
+          </span>
+        </button>
+        <div class="flex items-center gap-1">
+          <label
+            class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary font-label-ui text-[10px] font-bold transition-colors"
+            title="Загрузить и обрезать реальный аватар (PNG/JPG, >620KB)"
+          >
+            <span class="material-symbols-rounded text-xs">photo_camera</span>
+            <span>PNG / JPG</span>
+            <input
+              type="file"
+              accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+              (change)="avatarFileSelected.emit($event)"
+              class="hidden"
+            />
+          </label>
+          @if (actor().avatarImageUrl; as avatarImg) {
+            <button
+              type="button"
+              (click)="cropAvatar.emit(avatarImg)"
+              class="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary font-label-ui text-[10px] font-bold transition-colors"
+              title="Обрезать текущий аватар"
+            >
+              <span class="material-symbols-rounded text-xs">crop</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span
+            class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-bold uppercase"
+            [class]="getAccentPillClasses(actor().accentColor)"
+          >
+            {{ actor().categoryLabel }}
+          </span>
+          @if (actor().tower) {
+            <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
+              Tower: {{ actor().tower }}
+            </span>
+          }
+          <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold">
+            {{ getHeroRankBadge(actor().guildRank, actor().rankLabel) }}
+          </span>
+        </div>
+        <h1 class="font-headline-sm text-xl font-bold text-on-surface mt-1">
+          {{ actor().name }} · Character Showcase
+        </h1>
+        <p class="font-body-sm text-xs text-on-surface-variant">{{ actor().title }}</p>
+        <blockquote class="mt-2 p-2.5 rounded-xl bg-surface-container-low border-l-2 border-primary font-body-sm text-xs italic text-on-surface">
+          «{{ actor().quote }}»
+        </blockquote>
+      </div>
+    </div>
+
+    <div #briefWrapper class="lg:col-span-5 xl:col-span-4 relative min-w-0">
+      <div class="h-full rounded-xl bg-surface-container-low p-3 text-xs flex flex-col justify-between gap-1.5 border border-outline-variant/20">
+        <div
+          class="flex flex-col gap-1 min-w-0"
+          (mouseenter)="onBriefMouseEnter()"
+          (mouseleave)="onBriefMouseLeave()"
+        >
+          <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-primary font-bold">
+            AI Agent Brief (MCP: get_character_showcase)
+          </span>
+          <p
+            data-testid="agent-brief-summary"
+            class="font-body-sm text-[11px] leading-snug text-on-surface-variant break-words lg:line-clamp-3"
+            [class.line-clamp-3]="!briefExpanded()"
+          >
+            {{ summaryPromptHint() }}
+          </p>
+          @if (isBriefTruncatable()) {
+            <button
+              type="button"
+              (click)="toggleBriefPinned()"
+              data-testid="agent-brief-toggle"
+              [attr.aria-expanded]="briefExpanded()"
+              class="self-start font-label-ui text-[10px] font-bold text-primary hover:underline cursor-pointer bg-transparent border-0 p-0"
+            >
+              {{ briefPinned() ? 'Свернуть' : 'Развернуть' }}
+            </button>
+          }
+        </div>
+
+        <ng-container *ngTemplateOutlet="briefFooter" />
+      </div>
+
+      @if (isBriefTruncatable() && briefExpanded()) {
+        <div
+          data-testid="agent-brief-popover"
+          role="region"
+          aria-label="Полный AI Agent Brief"
+          (mouseenter)="onBriefMouseEnter()"
+          (mouseleave)="onBriefMouseLeave()"
+          class="hidden lg:flex flex-col gap-2 absolute inset-x-0 top-0 z-30 rounded-xl bg-surface-container-lowest p-3 text-xs border border-primary/30 shadow-xl ring-1 ring-primary/10"
+        >
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-primary font-bold">
+                AI Agent Brief (MCP: get_character_showcase)
+              </span>
+              @if (briefPinned()) {
+                <button
+                  type="button"
+                  (click)="closeBrief()"
+                  aria-label="Свернуть AI Agent Brief"
+                  class="w-5 h-5 rounded-md hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface inline-flex items-center justify-center cursor-pointer bg-transparent border-0 p-0"
+                >
+                  <span class="material-symbols-rounded text-sm">close</span>
+                </button>
+              }
+            </div>
+            <p class="font-body-sm text-[11px] leading-snug text-on-surface-variant break-words max-h-72 overflow-y-auto pr-0.5">
+              {{ summaryPromptHint() }}
+            </p>
+            <button
+              type="button"
+              (click)="toggleBriefPinned()"
+              data-testid="agent-brief-popover-toggle"
+              class="self-start font-label-ui text-[10px] font-bold text-primary hover:underline cursor-pointer bg-transparent border-0 p-0"
+            >
+              {{ briefPinned() ? 'Свернуть' : 'Закрепить' }}
+            </button>
+          </div>
+
+          <ng-container *ngTemplateOutlet="briefFooter" />
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<ng-template #briefFooter>
+  <div class="flex flex-col gap-1.5 pt-1.5 border-t border-outline-variant/15">
+    <span class="font-label-code-sm text-[10px] text-on-surface">
+      Подписчиков: <strong>{{ followersCount() }}</strong> ·
+      Карточек: <strong>{{ cardsCount() }}</strong> ·
+      Ассетов: <strong>{{ assetsCount() }}</strong>
+    </span>
+    @if (!isOwnHero()) {
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" (click)="addRelation.emit('FOLLOW')" class="px-2.5 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-bold cursor-pointer">+ Подписаться</button>
+        <button type="button" (click)="addRelation.emit('ALLY')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30 text-[11px] font-bold cursor-pointer">Союзник</button>
+        <button type="button" (click)="addRelation.emit('RIVAL')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-800 dark:text-rose-200 border border-rose-500/30 text-[11px] font-bold cursor-pointer">Соперник</button>
+      </div>
+    }
+  </div>
+</ng-template>

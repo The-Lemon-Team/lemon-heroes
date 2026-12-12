@@ -1,0 +1,59 @@
+<section class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div>
+      <h2 class="font-headline-sm text-base font-bold text-on-surface flex items-center gap-2">
+        <span class="material-symbols-rounded text-primary text-lg">workspace_premium</span>
+        <span>Звание в башне / гильдии</span>
+      </h2>
+      <p class="font-body-sm text-xs text-on-surface-variant">
+        Иерархия званий (Начинающий → Мастер). Повышать или изменять звание может только Мастер башни.
+      </p>
+    </div>
+    <span class="font-label-code-sm text-xs px-2.5 py-1 rounded-full bg-primary/15 text-primary font-bold">
+      {{ currentMeta().badge }}
+    </span>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+    <label class="flex flex-col gap-1">
+      <span class="font-semibold text-on-surface-variant">Ступень звания (guildRank)</span>
+      <select
+        [(ngModel)]="draft().guildRank"
+        name="editGuildRank"
+        [disabled]="!canChangeRank()"
+        data-testid="hero-edit-guild-rank"
+        class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        @for (rank of ranks; track rank.id) {
+          <option [value]="rank.id">{{ rank.badge }} — {{ rank.description }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="rounded-xl p-3 bg-surface-container-low border border-outline-variant/25 flex flex-col justify-center gap-0.5">
+      <span class="font-semibold text-on-surface">{{ selectedMeta().badge }}</span>
+      <span class="text-on-surface-variant">{{ selectedMeta().description }}</span>
+      @if (!canChangeRank()) {
+        <span class="text-[11px] text-amber-700 dark:text-amber-300 font-semibold mt-1">
+          Только Мастер башни (MASTER) или администратор может изменять звание.
+        </span>
+      }
+    </div>
+  </div>
+
+  @if (canChangeRank() && draft().guildRank !== currentRank()) {
+    <label class="flex flex-col gap-1 text-xs">
+      <span class="font-semibold text-on-surface-variant">
+        Комментарий мастера к изменению звания (попадёт в хронологию героя)
+      </span>
+      <textarea
+        rows="2"
+        [(ngModel)]="draft().rankComment"
+        name="editRankComment"
+        data-testid="hero-edit-rank-comment"
+        placeholder="Например: Успешно провёл рефакторинг контрактов и помог команде Башни Воздуха"
+        class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
+      ></textarea>
+    </label>
+  }
+</section>

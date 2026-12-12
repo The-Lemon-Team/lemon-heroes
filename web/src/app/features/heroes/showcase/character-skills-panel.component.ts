@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   ActorSkill,
@@ -7,9 +15,11 @@ import {
   UpsertActorSkillRequest,
 } from '../../../core/models/showcase.models';
 import {
+  normalizeSkillTags,
   SKILL_CATEGORY_META,
   SKILL_LEVEL_LABELS,
 } from '../../../core/utils/hero-ui.utils';
+import { CharacterSkillsGalleryComponent } from './character-skills-gallery.component';
 
 const ALL_CATEGORIES: ActorSkillCategory[] = [
   'ENGINEERING',
@@ -24,7 +34,7 @@ const ALL_CATEGORIES: ActorSkillCategory[] = [
 @Component({
   selector: 'app-character-skills-panel',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, CharacterSkillsGalleryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-skills-panel.component.html',
 })
@@ -48,6 +58,8 @@ export class CharacterSkillsPanelComponent {
   readonly formOpen = signal<boolean>(false);
   readonly editingSkillId = signal<string | null>(null);
 
+  private readonly galleryRef = viewChild(CharacterSkillsGalleryComponent);
+
   draftName = '';
   draftCategory: ActorSkillCategory = 'ENGINEERING';
   draftLevel: ActorSkillLevel = 4;
@@ -69,6 +81,11 @@ export class CharacterSkillsPanelComponent {
     return sorted.filter((s) => s.category === cat);
   });
 
+  selectCategory(category: 'ALL' | ActorSkillCategory): void {
+    this.selectedCategory.set(category);
+    this.galleryRef()?.resetToStart();
+  }
+
   openCreateForm(): void {
     this.resetDraft();
     this.editingSkillId.set(null);
@@ -81,7 +98,7 @@ export class CharacterSkillsPanelComponent {
     this.draftCategory = skill.category;
     this.draftLevel = skill.level;
     this.draftDescription = skill.description ?? '';
-    this.draftTagsText = (skill.tags ?? []).join(', ');
+    this.draftTagsText = normalizeSkillTags(skill.tags as string[] | string | undefined).join(', ');
     this.draftIsPrimary = Boolean(skill.isPrimary);
     this.formOpen.set(true);
   }
@@ -122,4 +139,3 @@ export class CharacterSkillsPanelComponent {
     this.draftIsPrimary = false;
   }
 }
-

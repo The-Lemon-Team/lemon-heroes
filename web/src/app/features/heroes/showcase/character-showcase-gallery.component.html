@@ -225,24 +225,63 @@
                   </button>
                 }
                 @if (asset.source !== 'SEED') {
-                  <button
-                    type="button"
-                    (click)="editAsset.emit(asset)"
-                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-label-ui text-[11px] font-semibold"
-                    title="Редактировать название, описание, промпт, слот и намерение"
-                  >
-                    <span class="material-symbols-rounded text-sm text-primary">tune</span>
-                    <span>Ред.</span>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="removeAsset.emit(asset)"
-                    [disabled]="deletingAssetId() === asset.id"
-                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-rose-500/10 text-rose-600 font-label-ui text-[11px] font-semibold ml-auto disabled:opacity-40"
-                    title="Удалить ассет из витрины"
-                  >
-                    <span class="material-symbols-rounded text-sm">delete</span>
-                  </button>
+                  <div class="relative inline-flex items-center gap-1 ml-auto shrink-0">
+                    <button
+                      type="button"
+                      (click)="editAsset.emit(asset)"
+                      class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-label-ui text-[11px] font-semibold cursor-pointer"
+                      title="Редактировать название, описание, промпт, слот и намерение"
+                    >
+                      <span class="material-symbols-rounded text-sm text-primary">tune</span>
+                      <span>Ред.</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="asset-more-actions-btn"
+                      (click)="toggleAssetMenu(asset.id, $event)"
+                      [attr.aria-expanded]="openMenuAssetId() === asset.id"
+                      aria-haspopup="menu"
+                      aria-label="Дополнительные действия"
+                      title="Дополнительные действия"
+                      class="inline-flex items-center justify-center px-1.5 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-ui text-[11px] font-semibold cursor-pointer transition-colors"
+                      [class.bg-surface-container-high]="openMenuAssetId() === asset.id"
+                      [class.text-on-surface]="openMenuAssetId() === asset.id"
+                    >
+                      <span class="material-symbols-rounded text-sm">more_vert</span>
+                    </button>
+
+                    @if (openMenuAssetId() === asset.id) {
+                      <div
+                        role="menu"
+                        data-testid="asset-more-actions-menu"
+                        (click)="$event.stopPropagation()"
+                        class="absolute bottom-full right-0 mb-1.5 z-20 min-w-[164px] rounded-xl border border-outline-variant/40 bg-surface-container-lowest shadow-lg py-1 flex flex-col"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          data-testid="asset-menu-preview-btn"
+                          (click)="onMenuPreview(asset)"
+                          class="w-full px-3 py-1.5 text-left inline-flex items-center gap-2 text-[11px] font-label-ui font-semibold text-on-surface hover:bg-surface-container-high cursor-pointer"
+                        >
+                          <span class="material-symbols-rounded text-sm text-on-surface-variant">open_in_full</span>
+                          <span>Открыть превью</span>
+                        </button>
+                        <div class="my-1 border-t border-outline-variant/20"></div>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          data-testid="asset-menu-delete-btn"
+                          (click)="onMenuRemove(asset)"
+                          [disabled]="deletingAssetId() === asset.id"
+                          class="w-full px-3 py-1.5 text-left inline-flex items-center gap-2 text-[11px] font-label-ui font-semibold text-rose-600 hover:bg-rose-500/10 cursor-pointer disabled:opacity-40"
+                        >
+                          <span class="material-symbols-rounded text-sm">delete</span>
+                          <span>Удалить</span>
+                        </button>
+                      </div>
+                    }
+                  </div>
                 }
               </div>
             }

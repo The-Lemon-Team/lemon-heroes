@@ -13,8 +13,6 @@ import {
 import { CharacterShowcaseService } from '../../../core/services/character-showcase.service';
 import { HeroesApiService } from '../../../core/services/heroes-api.service';
 import { ProfileService } from '../../../core/services/profile.service';
-import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
-import { getAccentPillClasses } from '../../../core/utils/hero-ui.utils';
 import { CharacterAssetDeleteModalComponent } from './character-asset-delete-modal.component';
 import { CharacterAssetEditModalComponent } from './character-asset-edit-modal.component';
 import { CharacterAssetPreviewModalComponent } from './character-asset-preview-modal.component';
@@ -29,7 +27,9 @@ import { CharacterPathwayPanelComponent } from './character-pathway-panel.compon
 import { CharacterProfileInsightsComponent } from './character-profile-insights.component';
 import { CharacterRelationsPanelComponent } from './character-relations-panel.component';
 import { CharacterShowcaseGalleryComponent } from './character-showcase-gallery.component';
+import { CharacterShowcaseHeroHeaderComponent } from './character-showcase-hero-header.component';
 import { CharacterSkillsPanelComponent } from './character-skills-panel.component';
+import { CharacterViewDeleteModalComponent } from './character-view-delete-modal.component';
 import { CharacterViewsStreamComponent } from './character-views-stream.component';
 
 @Component({
@@ -37,13 +37,14 @@ import { CharacterViewsStreamComponent } from './character-views-stream.componen
   standalone: true,
   imports: [
     RouterLink,
-    ActorAvatarComponent,
+    CharacterShowcaseHeroHeaderComponent,
     CharacterProfileInsightsComponent,
     CharacterCardsShelfComponent,
     CharacterRelationsPanelComponent,
     CharacterPathwayPanelComponent,
     CharacterShowcaseGalleryComponent,
     CharacterSkillsPanelComponent,
+    CharacterViewDeleteModalComponent,
     CharacterViewsStreamComponent,
     CharacterAssetUploadModalComponent,
     CharacterAvatarCropModalComponent,
@@ -61,7 +62,6 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   protected readonly showcaseService = inject(CharacterShowcaseService);
   protected readonly heroesApi = inject(HeroesApiService);
   protected readonly profile = inject(ProfileService);
-  protected readonly getAccentPillClasses = getAccentPillClasses;
 
   readonly actorId = signal<string>('actor-alisa');
   readonly selectedVector = signal<string | null>(null);
@@ -73,6 +73,7 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   readonly assetBeingEdited = signal<CharacterShowcaseAsset | null>(null);
   readonly assetBeingPreviewedId = signal<string | null>(null);
   readonly adHocPreviewAsset = signal<CharacterShowcaseAsset | null>(null);
+  readonly viewPendingDelete = signal<CharacterViewNote | null>(null);
   readonly avatarPreviewOpen = signal<boolean>(false);
   readonly pathwayEvents = signal<HeroPathwayEventDto[]>([]);
   readonly heroAchievements = signal<TowerAchievementDto[]>([]);
@@ -116,6 +117,7 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
         this.assetBeingEdited.set(null);
         this.assetBeingPreviewedId.set(null);
         this.adHocPreviewAsset.set(null);
+        this.viewPendingDelete.set(null);
         this.avatarPreviewOpen.set(false);
         this.closeCropModal();
         void this.showcaseService.loadShowcase(id, { includeSeasons: true });
@@ -226,6 +228,15 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
 
   async handlePublishView(payload: CreateCharacterViewRequest): Promise<void> {
     await this.showcaseService.publishViewNote(this.actorId(), payload);
+  }
+
+  async handleTogglePinView(note: CharacterViewNote): Promise<void> {
+    await this.showcaseService.togglePinViewNote(this.actorId(), note);
+  }
+
+  async handleConfirmDeleteView(note: CharacterViewNote): Promise<void> {
+    await this.showcaseService.deleteViewNote(this.actorId(), note.id);
+    this.viewPendingDelete.set(null);
   }
 
   async handleSaveSkill(payload: UpsertActorSkillRequest): Promise<void> {

@@ -1,0 +1,80 @@
+@if (note(); as item) {
+  <div
+    appModalOverlay
+    [appModalOverlayDismissable]="!deleting()"
+    (overlayClose)="onCancel()"
+    class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+    aria-labelledby="view-delete-modal-title"
+  >
+    <div
+      (click)="$event.stopPropagation()"
+      class="w-full max-w-md rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl overflow-hidden flex flex-col"
+    >
+      <header class="px-5 py-3.5 border-b border-outline-variant/20 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-rounded text-rose-500">delete_outline</span>
+          <h2 id="view-delete-modal-title" class="font-headline-sm text-base font-bold text-on-surface">
+            Удалить пост из блока?
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="onCancel()"
+          [disabled]="deleting()"
+          aria-label="Закрыть"
+          class="p-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant disabled:opacity-40 cursor-pointer"
+        >
+          <span class="material-symbols-rounded text-lg">close</span>
+        </button>
+      </header>
+
+      <div class="p-5 flex flex-col gap-3">
+        <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label-ui text-xs font-bold text-on-surface line-clamp-1">
+              {{ item.moodEmoji || '✨' }} {{ item.title || 'Заметка без заголовка' }}
+            </span>
+            <span class="font-label-code-sm text-[10px] text-on-surface-variant whitespace-nowrap">
+              {{ item.dateKey }} · {{ item.time }}
+            </span>
+          </div>
+          <p class="font-body-sm text-xs text-on-surface-variant line-clamp-3 whitespace-pre-line">
+            {{ item.text }}
+          </p>
+        </div>
+
+        @if (deleting()) {
+          <div class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-label-ui font-semibold">
+            <span class="material-symbols-rounded text-base animate-spin">progress_activity</span>
+            <span>Удаляем пост из ленты...</span>
+          </div>
+        } @else {
+          <p class="font-body-sm text-xs text-on-surface-variant">
+            Пост и ответы к нему будут удалены из ленты и блока «Взгляды и Векторы Развития». Связанные карточки и ассеты витрины при этом не удаляются.
+          </p>
+        }
+      </div>
+
+      <footer class="px-5 py-3.5 border-t border-outline-variant/20 flex justify-end gap-2">
+        <button
+          type="button"
+          (click)="onCancel()"
+          [disabled]="deleting()"
+          class="px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface font-label-ui text-xs font-semibold disabled:opacity-50 cursor-pointer"
+        >
+          Оставить
+        </button>
+        <button
+          type="button"
+          data-testid="view-delete-confirm-btn"
+          (click)="onConfirm()"
+          [disabled]="deleting()"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-label-ui text-xs font-bold disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <span class="material-symbols-rounded text-base">delete</span>
+          <span>Удалить пост</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+}

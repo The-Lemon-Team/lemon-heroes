@@ -1,0 +1,88 @@
+<article
+  data-testid="hero-skill-card"
+  class="h-full min-w-0 overflow-hidden rounded-xl bg-surface-container-low/75 border border-outline-variant/25 p-2.5 flex flex-col justify-between gap-1.5"
+>
+  <div class="flex flex-col gap-1 min-w-0">
+    <div class="flex items-center justify-between gap-1.5 min-w-0">
+      <span
+        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border min-w-0 max-w-full"
+        [class]="categoryMeta[skill().category].badgeClass"
+      >
+        <span class="material-symbols-rounded text-xs shrink-0">{{ categoryMeta[skill().category].icon }}</span>
+        <span class="truncate">{{ categoryMeta[skill().category].label }}</span>
+      </span>
+
+      <div class="flex items-center gap-1 shrink-0">
+        @if (skill().isPrimary) {
+          <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+            ★ Ключевой
+          </span>
+        }
+        <button
+          type="button"
+          (click)="editSkill.emit(skill())"
+          class="p-0.5 rounded text-on-surface-variant hover:text-primary cursor-pointer"
+          title="Редактировать навык"
+          aria-label="Редактировать навык"
+        >
+          <span class="material-symbols-rounded text-sm leading-none">edit</span>
+        </button>
+        <button
+          type="button"
+          (click)="removeSkill.emit(skill().id)"
+          class="p-0.5 rounded text-on-surface-variant hover:text-rose-500 cursor-pointer"
+          title="Удалить навык"
+          aria-label="Удалить навык"
+        >
+          <span class="material-symbols-rounded text-sm leading-none">delete</span>
+        </button>
+      </div>
+    </div>
+
+    <h3
+      class="font-label-ui text-xs font-bold text-on-surface leading-snug line-clamp-1 break-words"
+      [title]="skill().name"
+    >
+      {{ skill().name }}
+    </h3>
+    @if (skill().description) {
+      <p
+        class="font-body-sm text-[11px] text-on-surface-variant leading-snug line-clamp-2 break-words"
+        [title]="skill().description"
+      >
+        {{ skill().description }}
+      </p>
+    }
+  </div>
+
+  <div class="flex flex-col gap-1 pt-1 border-t border-outline-variant/15 min-w-0">
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <div class="flex items-center gap-1 shrink-0">
+        @for (step of levelSteps; track step) {
+          <span
+            class="w-3 h-1.5 rounded-full"
+            [class]="step <= skill().level ? 'bg-primary' : 'bg-surface-container-highest'"
+          ></span>
+        }
+      </div>
+      <span class="font-label-code-sm text-[10px] font-bold text-primary truncate">
+        {{ skill().level }}/5 · {{ levelLabels[skill().level] }}
+      </span>
+    </div>
+
+    @if (skillTags().length > 0) {
+      <div class="flex items-center gap-1 flex-wrap min-w-0">
+        @for (tag of skillTags().slice(0, 4); track tag) {
+          <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant max-w-full truncate">
+            #{{ tag }}
+          </span>
+        }
+        @if (skillTags().length > 4) {
+          <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-semibold">
+            +{{ skillTags().length - 4 }}
+          </span>
+        }
+      </div>
+    }
+  </div>
+</article>

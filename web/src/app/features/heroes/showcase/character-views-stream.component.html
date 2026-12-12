@@ -1,73 +1,104 @@
 <section
-  class="bg-surface-container-lowest rounded-2xl p-space-md shadow-xs border border-outline-variant/30 flex flex-col gap-space-md"
+  class="bg-surface-container-lowest rounded-2xl p-space-md shadow-xs border border-outline-variant/30 flex flex-col gap-3"
 >
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-    <div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <span class="material-symbols-rounded text-primary text-xl">forum</span>
-        <h2 class="font-headline-sm text-base font-bold text-on-surface">
+  <header class="flex flex-col gap-2">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="material-symbols-rounded text-primary text-lg shrink-0">forum</span>
+        <h2 class="font-headline-sm text-sm sm:text-base font-bold text-on-surface leading-snug">
           Взгляды и Векторы Развития
         </h2>
-        <span
-          class="font-label-code-sm text-[11px] px-2 py-0.5 rounded-full font-semibold"
-          [class]="
-            seasonsConnected()
-              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-              : 'bg-surface-container-high text-on-surface-variant'
-          "
-        >
-          Seasons: {{ seasonsFeedSlug() }}
-        </span>
       </div>
-      <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
+
+      <button
+        type="button"
+        data-testid="views-composer-toggle-btn"
+        (click)="composerOpen.set(!composerOpen())"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-container text-on-primary-container font-label-ui text-[11px] font-bold hover:brightness-105 transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+      >
+        <span class="material-symbols-rounded text-sm leading-none">{{ composerOpen() ? 'close' : 'edit_note' }}</span>
+        <span>{{ composerOpen() ? 'Скрыть форму' : '+ Заметка взглядов' }}</span>
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <p class="font-body-sm text-xs text-on-surface-variant leading-snug flex-1 min-w-[200px]">
         Заметки взглядов {{ actorName() }}, синхронизируемые через &#64;lemon/seasons-neurons как ориентиры для команды и ИИ-агентов.
       </p>
+      <span
+        class="inline-flex items-center gap-1 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0"
+        [class]="
+          seasonsConnected()
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+            : 'bg-surface-container-high text-on-surface-variant'
+        "
+      >
+        <span
+          class="w-1.5 h-1.5 rounded-full shrink-0"
+          [class]="seasonsConnected() ? 'bg-emerald-500' : 'bg-on-surface-variant/50'"
+        ></span>
+        <span>Seasons: {{ seasonsFeedSlug() }}</span>
+      </span>
     </div>
-
-    <button
-      type="button"
-      (click)="composerOpen.set(!composerOpen())"
-      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-container text-on-primary-container font-label-ui text-xs font-bold hover:brightness-105 transition-all self-start"
-    >
-      <span class="material-symbols-rounded text-base">edit_note</span>
-      <span>{{ composerOpen() ? 'Скрыть форму' : '+ Заметка взглядов' }}</span>
-    </button>
-  </div>
+  </header>
 
   <!-- DEVELOPMENT VECTORS & MODE -->
-  <div class="flex items-center justify-between gap-2 flex-wrap">
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <span class="font-label-code-sm text-[11px] text-on-surface-variant mr-1">Векторы:</span>
-      @for (vec of vectors(); track vec.tag) {
-        <button
-          type="button"
-          (click)="toggleVector(vec.tag)"
-          [class]="getVectorChipClasses(vec.tag)"
-        >
-          <span>#{{ vec.label }}</span>
-          @if (vec.notesCount + vec.assetsCount > 0) {
-            <span class="opacity-75">({{ vec.notesCount + vec.assetsCount }})</span>
-          }
-        </button>
-      }
+  <div class="rounded-xl bg-surface-container-low/80 border border-outline-variant/25 p-2 flex flex-col gap-2">
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <span class="font-label-code-sm text-[10px] uppercase tracking-wider font-bold text-on-surface-variant px-1">
+        Поток ({{ filteredViews().length }})
+      </span>
+
+      <div
+        class="inline-flex items-center p-0.5 rounded-lg bg-surface-container-high/80 border border-outline-variant/20 ml-auto"
+        role="tablist"
+        aria-label="Фильтр потока взглядов"
+      >
+        @for (tab of modeTabs; track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="viewMode() === tab.id"
+            (click)="viewMode.set(tab.id)"
+            class="px-2.5 py-1 rounded-md text-[11px] font-label-ui font-semibold cursor-pointer transition-colors"
+            [class]="viewMode() === tab.id
+              ? 'bg-primary text-on-primary shadow-xs'
+              : 'text-on-surface-variant hover:text-on-surface'"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
     </div>
 
-    <div class="flex items-center gap-1" role="tablist" aria-label="Фильтр потока взглядов">
-      @for (tab of modeTabs; track tab.id) {
-        <button
-          type="button"
-          role="tab"
-          [attr.aria-selected]="viewMode() === tab.id"
-          (click)="viewMode.set(tab.id)"
-          class="px-2.5 py-1 rounded-lg text-[11px] font-label-ui font-semibold border cursor-pointer transition-colors"
-          [class]="viewMode() === tab.id
-            ? 'bg-primary text-on-primary border-primary'
-            : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30 hover:text-on-surface'"
-        >
-          {{ tab.label }}
-        </button>
-      }
-    </div>
+    @if (tagVectors().length > 0) {
+      <div
+        class="views-pill-group items-center gap-1.5 pt-2 border-t border-outline-variant/20"
+        data-testid="views-vectors-bar"
+      >
+        <span class="font-label-code-sm text-[10px] uppercase tracking-wider font-bold text-on-surface-variant px-1">
+          Векторы:
+        </span>
+        @for (vec of tagVectors(); track vec.tag) {
+          <button
+            type="button"
+            data-testid="views-vector-chip"
+            [attr.aria-pressed]="selectedVector() === vec.tag"
+            [title]="'#' + vec.label"
+            (click)="toggleVector(vec.tag)"
+            [class]="getVectorChipClasses(vec.tag)"
+          >
+            <span class="max-w-[200px] truncate">#{{ vec.label }}</span>
+            @if (vec.notesCount + vec.assetsCount > 0) {
+              <span class="opacity-75">({{ vec.notesCount + vec.assetsCount }})</span>
+            }
+            @if (selectedVector() === vec.tag) {
+              <span aria-hidden="true" class="opacity-85 leading-none">×</span>
+            }
+          </button>
+        }
+      </div>
+    }
   </div>
 
   <!-- COMPOSER -->
@@ -163,22 +194,36 @@
   <!-- VIEWS LIST -->
   <div class="flex flex-col gap-2.5">
     @for (note of filteredViews(); track note.id) {
-      <article class="rounded-2xl border border-outline-variant/30 bg-surface-container-low p-3.5 flex flex-col gap-2">
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-base">{{ note.moodEmoji || '✨' }}</span>
-            @if (note.title) {
-              <h3 class="font-headline-sm text-sm font-bold text-on-surface">{{ note.title }}</h3>
-            }
-            @if (note.isPinnedToHero) {
-              <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">
-                Закреплено
-              </span>
-            }
-          </div>
-          <span class="font-label-code-sm text-[11px] text-on-surface-variant whitespace-nowrap">
-            {{ note.dateKey }} · {{ note.time }}
+      <article class="rounded-2xl border border-outline-variant/30 bg-surface-container-low p-3 flex flex-col gap-2">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <span
+            class="w-7 h-7 rounded-lg bg-surface-container-high/80 border border-outline-variant/20 flex items-center justify-center text-sm leading-none shrink-0 mt-0.5"
+            aria-hidden="true"
+          >
+            {{ note.moodEmoji || '✨' }}
           </span>
+          <div class="min-w-0 flex-1">
+            @if (note.title) {
+              <h3 class="font-headline-sm text-[13px] font-bold text-on-surface leading-snug">
+                {{ note.title }}
+              </h3>
+            }
+            <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+              <span class="font-label-code-sm text-[10px] text-on-surface-variant whitespace-nowrap">
+                {{ note.dateKey }} · {{ note.time }}
+              </span>
+              @if (note.isPinnedToHero) {
+                <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold leading-none">
+                  Закреплено
+                </span>
+              }
+              @if (note.seasonsNoteId) {
+                <span class="font-label-code-sm text-[10px] text-emerald-600 dark:text-emerald-400 leading-none">
+                  ✓ Seasons sync
+                </span>
+              }
+            </div>
+          </div>
         </div>
 
         <p class="font-body-sm text-xs text-on-surface leading-relaxed whitespace-pre-line">
@@ -186,7 +231,7 @@
         </p>
 
         @if (note.mediaAttachments.length > 0) {
-          <div class="flex flex-wrap gap-2 pt-1">
+          <div class="flex flex-wrap gap-2 pt-0.5">
             @for (media of note.mediaAttachments; track media.url) {
               @if (isAudioMedia(media)) {
                 <div class="w-full rounded-xl p-2 bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-1">
@@ -215,19 +260,49 @@
           </div>
         }
 
-        <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
-          <div class="flex flex-wrap gap-1">
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/20 flex-wrap">
+          <div class="views-pill-group gap-1 min-w-0">
             @for (tag of note.tags; track tag) {
               <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
                 #{{ tag }}
               </span>
             }
           </div>
-          @if (note.seasonsNoteId) {
-            <span class="font-label-code-sm text-[10px] text-emerald-600 dark:text-emerald-400">
-              ✓ Seasons sync
-            </span>
-          }
+          <div class="flex items-center gap-1 ml-auto shrink-0">
+            <button
+              type="button"
+              data-testid="view-toggle-pin-btn"
+              (click)="togglePin.emit(note)"
+              [disabled]="busyPostId() === note.id"
+              [attr.title]="note.isPinnedToHero ? 'Открепить пост' : 'Закрепить пост'"
+              [attr.aria-label]="note.isPinnedToHero ? 'Открепить пост' : 'Закрепить пост'"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-label-ui font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              [class]="
+                note.isPinnedToHero
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
+                  : 'bg-surface-container-high/80 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+              "
+            >
+              <span
+                class="material-symbols-rounded text-xs"
+                [class.animate-spin]="busyPostId() === note.id"
+              >
+                {{ busyPostId() === note.id ? 'progress_activity' : note.isPinnedToHero ? 'keep_off' : 'push_pin' }}
+              </span>
+              <span>{{ note.isPinnedToHero ? 'Открепить' : 'Закрепить' }}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="view-delete-btn"
+              (click)="deleteNote.emit(note)"
+              [disabled]="busyPostId() === note.id"
+              title="Удалить пост из блока"
+              aria-label="Удалить пост"
+              class="inline-flex items-center justify-center p-1 rounded-lg bg-surface-container-high/80 text-on-surface-variant hover:bg-rose-500/15 hover:text-rose-600 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <span class="material-symbols-rounded text-sm">delete_outline</span>
+            </button>
+          </div>
         </div>
       </article>
     } @empty {

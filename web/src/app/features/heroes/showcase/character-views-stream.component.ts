@@ -15,6 +15,7 @@ import { isAudioMedia, isVideoMedia } from '../../../core/utils/hero-ui.utils';
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-views-stream.component.html',
+  styleUrl: './character-views-stream.component.css',
 })
 export class CharacterViewsStreamComponent {
   protected readonly isAudioMedia = isAudioMedia;
@@ -27,10 +28,13 @@ export class CharacterViewsStreamComponent {
   readonly assets = input.required<CharacterShowcaseAsset[]>();
   readonly selectedVector = input<string | null>(null);
   readonly submitting = input<boolean>(false);
+  readonly busyPostId = input<string | null>(null);
 
   readonly selectVector = output<string | null>();
   readonly publishView = output<CreateCharacterViewRequest>();
   readonly previewMedia = output<{ note: CharacterViewNote; media: HeroMediaAttachmentDto }>();
+  readonly togglePin = output<CharacterViewNote>();
+  readonly deleteNote = output<CharacterViewNote>();
 
   readonly composerOpen = signal<boolean>(false);
   readonly viewMode = signal<'all' | 'views' | 'activity'>('all');
@@ -47,6 +51,11 @@ export class CharacterViewsStreamComponent {
     { id: 'views', label: 'Взгляды' },
     { id: 'activity', label: 'События' },
   ];
+
+  /** Keep only tag-shaped vectors (real NOTE/ASSET/AFFINITY tags or WORK_CONDITION with actual items). */
+  readonly tagVectors = computed(() =>
+    this.vectors().filter((v) => v.source !== 'WORK_CONDITION' || v.notesCount + v.assetsCount > 0),
+  );
 
   readonly filteredViews = computed(() => {
     const vec = this.selectedVector();
@@ -74,10 +83,10 @@ export class CharacterViewsStreamComponent {
 
   getVectorChipClasses(tag: string): string {
     const base =
-      'px-2.5 py-1 min-h-[26px] box-border rounded-full border font-label-code-sm text-[11px] font-semibold leading-none transition-colors duration-150 inline-flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+      'px-2 py-0.5 min-h-[24px] box-border rounded-full border font-label-code-sm text-[11px] font-semibold leading-none transition-colors duration-150 inline-flex items-center gap-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
     return this.selectedVector() === tag
       ? `${base} bg-primary text-on-primary border-primary shadow-xs`
-      : `${base} bg-surface-container-low text-on-surface hover:bg-surface-container-high border-outline-variant/30`;
+      : `${base} bg-surface-container-lowest text-on-surface hover:bg-surface-container-high border-outline-variant/35`;
   }
 
   submitDraft(): void {
