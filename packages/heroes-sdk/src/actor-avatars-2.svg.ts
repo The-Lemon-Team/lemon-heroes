@@ -931,6 +931,28 @@ export const ACTOR_AVATARS_PART_2: Record<string, string> = {
     <path d="M38 60 Q50 55 62 60" fill="none" stroke="#7dd3fc" stroke-width="4.5" stroke-linecap="round" />
     <path d="M44 64 Q50 69 56 64" fill="none" stroke="#0c4a6e" stroke-width="2.4" stroke-linecap="round" />
   `,
+  // Гея (Gaea: Богиня Земли и Мастер Башни Земли, венок из золотых листьев, изумрудный свет)
+  gaea: `
+    <rect width="100" height="100" rx="22" fill="#064e3b" />
+    <circle cx="50" cy="50" r="42" fill="#10b981" opacity="0.2" />
+    <path d="M12 86 Q34 74 50 82 T88 86" fill="none" stroke="#34d399" stroke-width="2" opacity="0.45" />
+    <path d="M22 68 C16 42, 24 22, 50 20 C76 22, 84 42, 78 68 Z" fill="#065f46" />
+    <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#047857" />
+    <path d="M32 82 Q50 94 68 82" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" />
+    <rect x="32" y="33" width="36" height="40" rx="17" fill="#fde68a" />
+    <path d="M28 45 C28 24, 72 24, 72 45 C65 34, 56 32, 50 36 C44 32, 35 34, 28 45 Z" fill="#047857" />
+    <path d="M29 33 Q39 20 50 24 Q61 20 71 33" fill="none" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round" />
+    <ellipse cx="35" cy="27" rx="4" ry="2.2" transform="rotate(-25 35 27)" fill="#34d399" />
+    <ellipse cx="50" cy="22" rx="4.5" ry="2.4" fill="#fbbf24" />
+    <ellipse cx="65" cy="27" rx="4" ry="2.2" transform="rotate(25 65 27)" fill="#34d399" />
+    <circle cx="41" cy="51" r="3.2" fill="#065f46" />
+    <circle cx="59" cy="51" r="3.2" fill="#065f46" />
+    <circle cx="42" cy="50" r="1.1" fill="#ffffff" />
+    <circle cx="60" cy="50" r="1.1" fill="#ffffff" />
+    <path d="M43 62 Q50 67 57 62" fill="none" stroke="#065f46" stroke-width="2.3" stroke-linecap="round" />
+    <circle cx="22" cy="24" r="3" fill="#6ee7b7" opacity="0.7" />
+    <circle cx="80" cy="28" r="2.5" fill="#fde047" opacity="0.7" />
+  `,
 };
 
 export const DEFAULT_ACTOR_AVATAR_SVG = `

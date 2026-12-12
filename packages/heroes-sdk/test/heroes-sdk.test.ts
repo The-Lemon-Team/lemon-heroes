@@ -13,11 +13,37 @@ import {
   subscribeRealHeroAvatars,
 } from '../src';
 
-test('ACTORS_SEED contains canonical heroes with skills', () => {
-  assert.ok(ACTORS_SEED.length >= 24);
+test('ACTORS_SEED contains canonical heroes with skills and tower/genesis guildRank hierarchy', () => {
+  assert.ok(ACTORS_SEED.length >= 25);
   const alisa = ACTORS_SEED.find((a) => a.id === 'actor-alisa');
   assert.ok(alisa);
   assert.ok((alisa.skills ?? []).length > 0);
+
+  const gaea = ACTORS_SEED.find((a) => a.id === 'actor-gaea');
+  assert.equal(gaea?.tower, 'EARTH');
+  assert.equal(gaea?.guildRank, 'MASTER');
+
+  const easy = ACTORS_SEED.find((a) => a.id === 'actor-easy');
+  assert.equal(easy?.tower, 'AIR');
+  assert.equal(easy?.guildRank, 'INITIATE');
+
+  for (const masterId of [
+    'actor-hades',
+    'actor-gaea',
+    'actor-poseidon',
+    'actor-yunosha',
+    'actor-professor',
+    'actor-baron',
+    'actor-zeus',
+    'actor-starleader',
+    'actor-lemon-coder',
+    'actor-ansy',
+    'actor-nick',
+  ]) {
+    const hero = ACTORS_SEED.find((a) => a.id === masterId);
+    assert.equal(hero?.guildRank, 'MASTER', `${masterId} should be MASTER`);
+    assert.equal(hero?.isLead, true, `${masterId} should have isLead=true`);
+  }
 });
 
 test('filterHeroCards filters by tower and search', () => {
@@ -35,6 +61,13 @@ test('matchHeroesForTask ranks heroes for engineering/tower tasks', () => {
   });
   assert.ok(matches.length > 0);
   assert.ok(matches[0].fitPercent > 0);
+
+  const ansyMatches = matchHeroesForTask(ACTORS_SEED, {
+    task: 'сбор команды, назначение ролей, организация идеи и кейсы использования',
+    tower: 'FIRE',
+    limit: 3,
+  });
+  assert.ok(ansyMatches.some((m) => m.actor.id === 'actor-ansy'));
 });
 
 test('resolveHeroAvatarImageUrl resolves canonical Alisa avatar, thumb variant, signed URLs, and SVG fallback', () => {

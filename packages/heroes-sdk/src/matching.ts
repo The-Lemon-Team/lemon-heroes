@@ -16,6 +16,7 @@ export function filterHeroCards(
   const category = query.category?.trim().toUpperCase();
   const search = query.search?.trim().toLowerCase();
   const tower = query.tower?.trim().toUpperCase();
+  const guildRank = query.guildRank?.trim().toUpperCase();
   const isLeadParam =
     typeof query.isLead === 'boolean'
       ? String(query.isLead)
@@ -26,8 +27,10 @@ export function filterHeroCards(
     if (category && category !== 'ALL' && actor.category.toUpperCase() !== category) {
       return false;
     }
-    if (isLeadParam === 'true' && !actor.isLead) return false;
-    if (isLeadParam === 'false' && actor.isLead) return false;
+    const effectiveIsLead = Boolean(actor.isLead || actor.guildRank === 'MASTER');
+    if (isLeadParam === 'true' && !effectiveIsLead) return false;
+    if (isLeadParam === 'false' && effectiveIsLead) return false;
+    if (guildRank && guildRank !== 'ALL' && actor.guildRank !== guildRank) return false;
 
     if (tower && tower !== 'ALL') {
       if (actor.tower && actor.tower.toUpperCase() === tower) {

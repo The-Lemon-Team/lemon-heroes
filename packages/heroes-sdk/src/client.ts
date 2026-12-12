@@ -80,6 +80,7 @@ export class HeroesApiClient {
     if (query.category) params.set('category', query.category);
     if (query.search) params.set('search', query.search);
     if (query.tower) params.set('tower', query.tower);
+    if (query.guildRank) params.set('guildRank', query.guildRank);
     if (query.isLead !== undefined) params.set('isLead', String(query.isLead));
     if (query.skill) params.set('skill', query.skill);
     const qs = params.toString();

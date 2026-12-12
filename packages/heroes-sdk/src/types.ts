@@ -10,6 +10,7 @@ import type {
   ArenaTower,
 } from './actors.seed';
 import type { TowerElement } from './towers.seed';
+import type { GuildRank, GuildRankMeta } from './ranks';
 
 export type {
   ActorSkillCategory,
@@ -19,6 +20,8 @@ export type {
   ArenaActorCardDto,
   ArenaActorCategory,
   ArenaTower,
+  GuildRank,
+  GuildRankMeta,
   TowerElement,
 };
 
@@ -33,6 +36,7 @@ export interface ListHeroesQuery {
   category?: string;
   search?: string;
   tower?: string;
+  guildRank?: GuildRank | string;
   isLead?: string | boolean;
   skill?: string;
 }
@@ -343,6 +347,7 @@ export type HeroFeedEventKind =
   | 'card_created'
   | 'card_updated'
   | 'tower_changed'
+  | 'rank_changed'
   | 'waypoint_updated'
   | 'task_completed'
   | 'achievement_awarded'
@@ -361,6 +366,7 @@ export type HeroPathwayEventType =
   | 'TOWER_JOINED'
   | 'TOWER_CHANGED'
   | 'TOWER_LEFT'
+  | 'RANK_CHANGED'
   | 'WAYPOINT_CREATED'
   | 'WAYPOINT_STAGE_CHANGED'
   | 'WAYPOINT_GRADUATED'

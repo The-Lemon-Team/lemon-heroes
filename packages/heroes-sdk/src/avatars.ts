@@ -13,6 +13,7 @@ export const HERO_IMAGE_SOURCE_RE =
 
 const ALISA_MEDIA_HUB_AVATAR_URL =
   '/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/full';
+const YUNOSHA_AVATAR_URL = '/avatars/yunosha.jpg';
 
 const MEDIA_HUB_VARIANT_RE =
   /(\/api\/media\/[^/?#]+\/file\/)(full|original|auto|thumb)([?#].*)?$/i;
@@ -20,6 +21,8 @@ const MEDIA_HUB_VARIANT_RE =
 const REAL_AVATAR_REGISTRY = new Map<string, string>([
   ['alisa', ALISA_MEDIA_HUB_AVATAR_URL],
   ['actor-alisa', ALISA_MEDIA_HUB_AVATAR_URL],
+  ['yunosha', YUNOSHA_AVATAR_URL],
+  ['actor-yunosha', YUNOSHA_AVATAR_URL],
 ]);
 
 const REAL_AVATAR_LISTENERS = new Set<() => void>();
