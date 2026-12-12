@@ -43,7 +43,6 @@ export class CharacterAssetUploadModalComponent {
   caption = '';
   prompt = '';
   urlDraft = '';
-  isFeatured = true;
 
   readonly isDragging = signal<boolean>(false);
   readonly queuedItems = signal<QueuedUploadItem[]>([]);
@@ -189,7 +188,6 @@ export class CharacterAssetUploadModalComponent {
       mimeType: item.file ? item.mimeType : undefined,
       file: item.file,
       url: item.url,
-      isFeatured: this.isFeatured,
     }));
 
     this.submitAssets.emit(payloads);
@@ -246,7 +244,6 @@ export class CharacterAssetUploadModalComponent {
     this.caption = '';
     this.prompt = '';
     this.urlDraft = '';
-    this.isFeatured = true;
     this.isDragging.set(false);
     this.queuedItems.set([]);
   }

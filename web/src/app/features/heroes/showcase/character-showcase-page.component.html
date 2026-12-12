@@ -87,7 +87,6 @@
           [settingAvatarUrl]="showcaseService.settingAvatarUrl()"
           (openUpload)="uploadModalOpen.set(true)"
           (previewAsset)="openGalleryAssetPreview($event)"
-          (toggleFeatured)="handleToggleFeatured($event)"
           (editAsset)="assetBeingEdited.set($event)"
           (removeAsset)="assetPendingDelete.set($event)"
           (setAsAvatar)="handleSetAssetAsAvatar($event)"
@@ -167,7 +166,6 @@
       [readOnly]="isAdHocPreview()"
       (close)="closeAssetPreview()"
       (saveEdit)="handleSaveAssetEdit($event)"
-      (toggleFeatured)="handleToggleFeatured($event)"
       (setAsAvatar)="handleSetAssetAsAvatar($event)"
       (removeAsset)="assetPendingDelete.set($event)"
     />

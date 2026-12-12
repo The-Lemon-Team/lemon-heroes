@@ -172,19 +172,13 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <input
-            type="text"
-            name="vectorTag"
-            [(ngModel)]="vectorTag"
-            placeholder="Вектор (напр. wet-clouds-ui)"
-            class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
-          />
-          <label class="inline-flex items-center gap-2 text-xs font-label-ui text-on-surface cursor-pointer px-1">
-            <input type="checkbox" name="isFeatured" [(ngModel)]="isFeatured" class="rounded" />
-            <span>Закрепить в топе витрины (★)</span>
-          </label>
-        </div>
+        <input
+          type="text"
+          name="vectorTag"
+          [(ngModel)]="vectorTag"
+          placeholder="Вектор (напр. wet-clouds-ui)"
+          class="w-full px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface"
+        />
 
         <textarea
           name="caption"

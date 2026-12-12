@@ -41,7 +41,6 @@ export interface CreateShowcaseAssetRequest {
   file?: File;
   style?: string;
   prompt?: string;
-  isFeatured?: boolean;
 }
 
 export interface UpdateShowcaseAssetRequest {
@@ -51,7 +50,6 @@ export interface UpdateShowcaseAssetRequest {
   title?: string | null;
   caption?: string | null;
   prompt?: string | null;
-  isFeatured?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -192,11 +190,6 @@ export class CharacterShowcaseService {
       this.submitting.set(false);
       this.uploadProgress.set(null);
     }
-  }
-
-  async toggleFeatured(heroIdOrHandle: string, asset: CharacterShowcaseAssetDto): Promise<void> {
-    if (asset.source !== 'SHOWCASE_DB') return;
-    await this.updateAsset(heroIdOrHandle, asset.id, { isFeatured: !asset.isFeatured });
   }
 
   async updateAsset(

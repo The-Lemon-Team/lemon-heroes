@@ -34,7 +34,6 @@ export class CharacterShowcaseGalleryComponent {
 
   readonly openUpload = output<void>();
   readonly previewAsset = output<CharacterShowcaseAsset>();
-  readonly toggleFeatured = output<CharacterShowcaseAsset>();
   readonly editAsset = output<CharacterShowcaseAsset>();
   readonly removeAsset = output<CharacterShowcaseAsset>();
   readonly setAsAvatar = output<CharacterShowcaseAsset>();
@@ -45,12 +44,7 @@ export class CharacterShowcaseGalleryComponent {
 
   readonly heroBanner = computed(() => {
     const list = this.assets().filter((a) => isImageMedia(a));
-    return (
-      list.find((a) => a.slot === 'HERO_BANNER' && a.isFeatured) ??
-      list.find((a) => a.slot === 'HERO_BANNER') ??
-      list.find((a) => a.isFeatured) ??
-      null
-    );
+    return list.find((a) => a.slot === 'HERO_BANNER') ?? null;
   });
 
   readonly filteredAssets = computed(() => {

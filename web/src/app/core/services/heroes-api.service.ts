@@ -240,7 +240,6 @@ export class HeroesApiService {
     prompt?: string;
     style?: string;
     tags?: string[];
-    isFeatured?: boolean;
   }): Promise<CollectibleHeroCardDto> {
     return firstValueFrom(
       this.http.post<CollectibleHeroCardDto>(`${this.base}/cards`, payload, {
@@ -329,12 +328,10 @@ export class HeroesApiService {
 
   listStudioPrompts(query?: {
     heroId?: string;
-    featuredOnly?: boolean;
     search?: string;
   }): Promise<StudioPromptEntryDto[]> {
     let params = new HttpParams();
     if (query?.heroId && query.heroId !== 'all') params = params.set('heroId', query.heroId);
-    if (query?.featuredOnly) params = params.set('featuredOnly', 'true');
     if (query?.search?.trim()) params = params.set('search', query.search.trim());
     return firstValueFrom(
       this.http.get<StudioPromptEntryDto[]>(`${this.base}/studio/prompts`, { params }),
@@ -437,7 +434,6 @@ export class HeroesApiService {
       thumbnailUrl?: string;
       mediaAssetId?: string;
       tags?: string[];
-      isFeatured?: boolean;
     },
   ): Promise<TowerAssetDto> {
     return firstValueFrom(

@@ -99,11 +99,6 @@
                   <span class="material-symbols-rounded text-xs">music_note</span>
                   <span>AUDIO</span>
                 </span>
-                @if (asset.isFeatured) {
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-amber-500 text-white">
-                    ★ В топе
-                  </span>
-                }
               </div>
               <audio controls preload="metadata" [src]="asset.url" class="w-full h-9"></audio>
               <button
@@ -144,11 +139,6 @@
               <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-black/65 text-white">
                 {{ slotLabel(asset.slot) }}
               </span>
-              @if (asset.isFeatured) {
-                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-amber-500 text-white">
-                  ★ В топе
-                </span>
-              }
               @if (isCurrentAvatar(asset)) {
                 <span
                   data-testid="asset-active-avatar-badge"
@@ -191,18 +181,6 @@
 
             @if (asset.source !== 'SEED' || isImageAsset(asset)) {
               <div class="flex items-center justify-between gap-1 pt-2 border-t border-outline-variant/20 text-xs flex-wrap">
-                @if (asset.source === 'SHOWCASE_DB') {
-                  <button
-                    type="button"
-                    (click)="toggleFeatured.emit(asset)"
-                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-label-ui text-[11px] font-semibold"
-                  >
-                    <span class="material-symbols-rounded text-sm text-amber-500">
-                      {{ asset.isFeatured ? 'star' : 'star_outline' }}
-                    </span>
-                    <span>{{ asset.isFeatured ? 'Убрать из топа' : 'В топ' }}</span>
-                  </button>
-                }
                 @if (isImageAsset(asset)) {
                   <button
                     type="button"

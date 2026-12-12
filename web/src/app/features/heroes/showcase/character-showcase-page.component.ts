@@ -143,10 +143,6 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
     this.uploadModalOpen.set(false);
   }
 
-  async handleToggleFeatured(asset: CharacterShowcaseAsset): Promise<void> {
-    await this.showcaseService.toggleFeatured(this.actorId(), asset);
-  }
-
   async handleConfirmDeleteAsset(asset: CharacterShowcaseAsset): Promise<void> {
     await this.showcaseService.deleteAsset(this.actorId(), asset.id);
     if (this.assetBeingPreviewedId() === asset.id) {
@@ -209,7 +205,6 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
       prompt: null,
       tags: ev.note.tags ?? [],
       visibility: 'PUBLIC',
-      isFeatured: false,
       sortOrder: 0,
       usageCount: 0,
       source: 'SEED',

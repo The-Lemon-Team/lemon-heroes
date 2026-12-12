@@ -30,7 +30,6 @@ describe('HeroCardEmbedComponent & HeroFeedPageComponent cardId flow', () => {
     tags: [],
     stats: { analytical: 98 },
     visibility: 'PUBLIC',
-    isFeatured: true,
     createdByProfileId: null,
     createdAt: '2026-12-10T00:00:00.000Z',
     updatedAt: '2026-12-10T00:00:00.000Z',

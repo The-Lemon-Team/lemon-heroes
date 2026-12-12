@@ -25,7 +25,6 @@ export interface CreateCardFormPayload {
   mimeType?: string;
   prompt?: string;
   style?: string;
-  isFeatured: boolean;
 }
 
 @Component({
@@ -57,7 +56,6 @@ export class CardCreateModalComponent {
   artworkUrl = '';
   prompt = '';
   style = '';
-  isFeatured = false;
   private dataBase64 = '';
   private filename = '';
   private mimeType = '';
@@ -114,7 +112,6 @@ export class CardCreateModalComponent {
       mimeType: this.mimeType || undefined,
       prompt: this.prompt.trim() || undefined,
       style: this.style.trim() || undefined,
-      isFeatured: this.isFeatured,
     });
   }
 
@@ -130,7 +127,6 @@ export class CardCreateModalComponent {
     this.artworkUrl = '';
     this.prompt = '';
     this.style = '';
-    this.isFeatured = false;
     this.dataBase64 = '';
     this.filename = '';
     this.mimeType = '';
