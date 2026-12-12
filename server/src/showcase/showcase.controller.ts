@@ -89,7 +89,7 @@ export class ShowcaseController {
   }
 
   @Patch(':idOrHandle/showcase/assets/:assetId')
-  @ApiOperation({ summary: 'Update slot, intent, vectorTag, or featured state of a Showcase asset' })
+  @ApiOperation({ summary: 'Update slot, intent, vectorTag, title, caption, prompt, or sortOrder of a Showcase asset' })
   @ApiParam({ name: 'idOrHandle' })
   @ApiParam({ name: 'assetId' })
   @ApiBody({ type: UpdateShowcaseAssetDto })

@@ -110,7 +110,6 @@ export function createHttpHeroesMcpBackend(
     listStudioPrompts: (q) => {
       const p = new URLSearchParams();
       if (q?.heroId) p.set('heroId', q.heroId);
-      if (q?.featuredOnly) p.set('featuredOnly', q.featuredOnly);
       if (q?.search) p.set('search', q.search);
       const qs = p.toString();
       return req(`/studio/prompts${qs ? `?${qs}` : ''}`);

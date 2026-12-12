@@ -10,16 +10,13 @@ export class StudioController {
   @Get('prompts')
   @ApiOperation({ summary: 'List Studio prompt + result pairs from live assets, hero cards, and canonical prompt library' })
   @ApiQuery({ name: 'heroId', required: false })
-  @ApiQuery({ name: 'featuredOnly', required: false, type: Boolean })
   @ApiQuery({ name: 'search', required: false })
   listPrompts(
     @Query('heroId') heroId?: string,
-    @Query('featuredOnly') featuredOnly?: string,
     @Query('search') search?: string,
   ) {
     return this.showcaseService.listStudioPrompts({
       heroId,
-      featuredOnly: featuredOnly === 'true',
       search,
     });
   }

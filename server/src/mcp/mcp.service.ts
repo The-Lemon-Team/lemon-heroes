@@ -91,7 +91,6 @@ export class McpService {
       listStudioPrompts: (q) =>
         this.showcaseService.listStudioPrompts({
           heroId: q?.heroId,
-          featuredOnly: q?.featuredOnly === 'true',
           search: q?.search,
         }),
       listCards: (q) => this.cardsService.listCards(q),

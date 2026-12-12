@@ -192,7 +192,6 @@ test('ShowcaseService stores assets, updates slots, and sets avatars', async () 
     vectorTag: 'wet-clouds-ui',
     title: 'Alisa Banner',
     url: 'https://example.com/banner.png',
-    isFeatured: true,
   });
   assert.equal(asset.slot, 'HERO_BANNER');
 

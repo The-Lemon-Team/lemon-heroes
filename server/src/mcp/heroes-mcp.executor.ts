@@ -24,7 +24,7 @@ export interface HeroesMcpBackend {
   updateAsset(actor: string, assetId: string, dto: Record<string, any>): Promise<any>;
   deleteAsset(actor: string, assetId: string): Promise<any>;
   postView(actor: string, dto: Record<string, any>): Promise<any>;
-  listStudioPrompts(query?: { heroId?: string; featuredOnly?: string; search?: string }): Promise<any>;
+  listStudioPrompts(query?: { heroId?: string; search?: string }): Promise<any>;
   listCards(query?: Record<string, any>): Promise<any>;
   createCard(dto: Record<string, any>): Promise<any>;
   updateCard(cardId: string, dto: Record<string, any>): Promise<any>;
@@ -145,7 +145,6 @@ export async function executeHeroesMcpTool(
     case 'list_studio_prompts':
       return backend.listStudioPrompts({
         heroId: args.heroId ? String(args.heroId) : undefined,
-        featuredOnly: args.featuredOnly !== undefined ? String(Boolean(args.featuredOnly)) : undefined,
         search: args.search ? String(args.search) : undefined,
       });
 

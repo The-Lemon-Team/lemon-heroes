@@ -143,13 +143,13 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         prompt TEXT,
         tags TEXT[] NOT NULL DEFAULT '{}'::text[],
         visibility TEXT NOT NULL DEFAULT 'PUBLIC',
-        is_featured BOOLEAN NOT NULL DEFAULT FALSE,
         sort_order INTEGER NOT NULL DEFAULT 0,
         usage_count INTEGER NOT NULL DEFAULT 0,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      DROP INDEX IF EXISTS idx_hero_showcase_hero_featured;
+      ALTER TABLE hero_showcase_assets DROP COLUMN IF EXISTS is_featured;
       CREATE INDEX IF NOT EXISTS idx_hero_showcase_hero_slot ON hero_showcase_assets(hero_id, slot);
-      CREATE INDEX IF NOT EXISTS idx_hero_showcase_hero_featured ON hero_showcase_assets(hero_id, is_featured);
 
       CREATE TABLE IF NOT EXISTS hero_deleted_hub_assets (
         hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
@@ -180,11 +180,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         tags TEXT[] NOT NULL DEFAULT '{}'::text[],
         stats JSONB NOT NULL DEFAULT '{}'::jsonb,
         visibility TEXT NOT NULL DEFAULT 'PUBLIC',
-        is_featured BOOLEAN NOT NULL DEFAULT FALSE,
         created_by_profile_id UUID,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE hero_cards DROP COLUMN IF EXISTS is_featured;
       CREATE INDEX IF NOT EXISTS idx_hero_cards_hero_type ON hero_cards(hero_id, card_type);
       CREATE INDEX IF NOT EXISTS idx_hero_cards_tower ON hero_cards(tower);
     `);
@@ -314,10 +314,10 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         actor_id TEXT,
         tags TEXT[] NOT NULL DEFAULT '{}'::text[],
         visibility TEXT NOT NULL DEFAULT 'PUBLIC',
-        is_featured BOOLEAN NOT NULL DEFAULT FALSE,
         sort_order INTEGER NOT NULL DEFAULT 0,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE tower_assets DROP COLUMN IF EXISTS is_featured;
       CREATE INDEX IF NOT EXISTS idx_tower_assets_tower
         ON tower_assets(tower_element, sort_order, created_at DESC);
 

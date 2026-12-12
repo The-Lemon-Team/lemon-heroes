@@ -17,10 +17,10 @@ test('HEROES_MCP_TOOLS syncs Swagger DTO metadata cleanly when OpenAPI doc is pr
         SetCharacterAvatarDto: { properties: { url: { description: 'Direct URL' } } },
         CreateShowcaseAssetDto: { properties: { slot: { default: 'GALLERY' } } },
         CreateShowcaseAssetsBatchDto: { properties: { defaultVisibility: { enum: ['PUBLIC', 'PRIVATE'] } } },
-        UpdateShowcaseAssetDto: { properties: { isFeatured: { type: 'boolean' } } },
+        UpdateShowcaseAssetDto: { properties: { sortOrder: { type: 'number' } } },
         CreateCharacterViewNoteDto: { properties: { text: { type: 'string' } } },
         CreateHeroCardDto: { properties: { title: { type: 'string' } } },
-        UpdateHeroCardDto: { properties: { isFeatured: { type: 'boolean' } } },
+        UpdateHeroCardDto: { properties: { title: { type: 'string' } } },
         CreateHeroPostDto: { properties: { text: { type: 'string' } } },
         ReactHeroPostDto: { properties: { emoji: { default: '❤️' } } },
       },
@@ -62,7 +62,7 @@ test('executeHeroesMcpTool routes list_actors, update_hero, update_hero_card, li
       return { id: cardId };
     },
     listStudioPrompts: async (q: any) => {
-      calls.push(`listStudioPrompts:${q.heroId}:${q.featuredOnly}`);
+      calls.push(`listStudioPrompts:${q.heroId}:${q.search ?? ''}`);
       return [];
     },
     getRelations: async (hero: string) => {
@@ -79,13 +79,13 @@ test('executeHeroesMcpTool routes list_actors, update_hero, update_hero_card, li
   assert.equal(compactList[0].skills, undefined);
   await executeHeroesMcpTool(backend, 'update_hero', { actor: 'actor-alisa', era: 'cyberpunk' });
   await executeHeroesMcpTool(backend, 'update_hero_card', { cardId: 'card-1', mediaAssetId: 'm-1' });
-  await executeHeroesMcpTool(backend, 'list_studio_prompts', { heroId: 'actor-alisa', featuredOnly: true });
+  await executeHeroesMcpTool(backend, 'list_studio_prompts', { heroId: 'actor-alisa', search: 'clouds' });
   await executeHeroesMcpTool(backend, 'manage_hero_relation', { action: 'list', hero: 'actor-alisa' });
   assert.deepEqual(calls, [
     'listHeroes:EARTH',
     'updateHero:actor-alisa:cyberpunk',
     'updateCard:card-1:m-1',
-    'listStudioPrompts:actor-alisa:true',
+    'listStudioPrompts:actor-alisa:clouds',
     'getRelations:actor-alisa',
   ]);
 });

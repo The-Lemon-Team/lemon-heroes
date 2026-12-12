@@ -59,7 +59,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['alisa', 'earth', 'wet-clouds-ui', 'cyber-glasses'],
     stats: { uiClarity: 98, natureBreath: 95, acceptance: 96 },
     visibility: 'PUBLIC',
-    isFeatured: true,
     createdByProfileId: null,
   },
   {
@@ -82,7 +81,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['alisa', 'realistic', 'earth'],
     stats: { realism: 94, warmth: 92 },
     visibility: 'PUBLIC',
-    isFeatured: false,
     createdByProfileId: null,
   },
   {
@@ -106,7 +104,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['ansy', 'era:cyberpunk', 'fire', 'signal-presence'],
     stats: { presenceSignal: 99, styleContrast: 96 },
     visibility: 'PUBLIC',
-    isFeatured: true,
     createdByProfileId: null,
   },
   {
@@ -130,7 +127,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['professor', '4-towers', 'invariants', 'fire'],
     stats: { analytical: 98, invariants: 100 },
     visibility: 'PUBLIC',
-    isFeatured: true,
     createdByProfileId: null,
   },
   {
@@ -153,7 +149,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['yunosha', 'air', 'vibe-roomer', 'inspiration'],
     stats: { inspiration: 95, velocity: 90 },
     visibility: 'PUBLIC',
-    isFeatured: true,
     createdByProfileId: null,
   },
   {
@@ -177,7 +172,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['yunosha', 'air', 'posts', 'color', 'style', 'music', 'vibe-roomer'],
     stats: { colorHarmony: 97, musicVibe: 95, curation: 96 },
     visibility: 'PUBLIC',
-    isFeatured: true,
     createdByProfileId: null,
   },
   {
@@ -201,7 +195,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['yunosha', 'composition', 'колоссальная-голова', 'portrait', 'scale'],
     stats: { scaleImpact: 98, focus: 96 },
     visibility: 'PUBLIC',
-    isFeatured: false,
     createdByProfileId: null,
   },
   {
@@ -225,7 +218,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['yunosha', 'composition', 'персонаж', 'silhouette', 'pose'],
     stats: { readability: 97, poise: 95 },
     visibility: 'PUBLIC',
-    isFeatured: false,
     createdByProfileId: null,
   },
   {
@@ -249,7 +241,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['yunosha', 'composition', 'город', 'architecture', 'depth'],
     stats: { depth: 96, worldbuilding: 97 },
     visibility: 'PUBLIC',
-    isFeatured: false,
     createdByProfileId: null,
   },
   {
@@ -273,7 +264,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['yunosha', 'composition', 'рынок', 'storytelling', 'crowd'],
     stats: { density: 95, lifeEnergy: 98 },
     visibility: 'PUBLIC',
-    isFeatured: false,
     createdByProfileId: null,
   },
   {
@@ -297,7 +287,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['alexey', 'lemon-team', 'cozy', 'lead'],
     stats: { teamBalance: 98, clarity: 92 },
     visibility: 'PUBLIC',
-    isFeatured: true,
     createdByProfileId: null,
   },
   {
@@ -321,7 +310,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['lemon-coder', 'lemon-team', 'angular', 'rxjs', 'seasons'],
     stats: { flowVelocity: 96, codeClarity: 94 },
     visibility: 'PUBLIC',
-    isFeatured: true,
     createdByProfileId: null,
   },
   {
@@ -345,7 +333,6 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     tags: ['antigravity', 'cyberpunk', 'lemon-team', 'timelines'],
     stats: { architecture: 99, verification: 97 },
     visibility: 'PUBLIC',
-    isFeatured: true,
     createdByProfileId: null,
   },
 ];
@@ -388,12 +375,12 @@ export class CardsService implements OnModuleInit {
             id, hero_id, slug, title, subtitle, description,
             card_type, rarity, era, intent, tower,
             artwork_url, thumbnail_url, media_asset_id, prompt, style,
-            tags, stats, visibility, is_featured
+            tags, stats, visibility
           ) VALUES (
             $1, $2, $3, $4, $5, $6,
             $7::"HeroCardType", $8::"HeroCardRarity", $9, $10, $11,
             $12, $13, $14, $15, $16,
-            $17, $18::jsonb, $19, $20
+            $17, $18::jsonb, $19
           )
           ON CONFLICT (id) DO UPDATE SET
             artwork_url = CASE
@@ -437,7 +424,6 @@ export class CardsService implements OnModuleInit {
           c.tags,
           JSON.stringify(c.stats ?? {}),
           c.visibility,
-          c.isFeatured,
         ],
       );
     }
@@ -468,7 +454,6 @@ export class CardsService implements OnModuleInit {
       tags: Array.isArray(row.tags) ? row.tags : [],
       stats: row.stats && typeof row.stats === 'object' ? row.stats : {},
       visibility: row.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
-      isFeatured: Boolean(row.isFeatured),
       createdByProfileId: row.createdByProfileId ?? null,
       createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
       updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : new Date().toISOString(),
@@ -511,13 +496,12 @@ export class CardsService implements OnModuleInit {
           COALESCE(c.tags, '{}'::text[]) AS tags,
           COALESCE(c.stats, '{}'::jsonb) AS stats,
           c.visibility,
-          c.is_featured AS "isFeatured",
           c.created_by_profile_id::text AS "createdByProfileId",
           c.created_at AS "createdAt",
           c.updated_at AS "updatedAt"
         FROM hero_cards c
         JOIN heroes h ON h.id = c.hero_id
-        ORDER BY c.is_featured DESC, c.created_at DESC
+        ORDER BY c.created_at DESC
       `);
       items = rows.length > 0 ? rows.map((r) => this.mapRow(r)) : this.enrichMemoryCards(heroById);
     } catch {
@@ -680,7 +664,6 @@ export class CardsService implements OnModuleInit {
       tags: Array.isArray(dto.tags) ? dto.tags : [],
       stats: dto.stats && typeof dto.stats === 'object' ? dto.stats : {},
       visibility: dto.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
-      isFeatured: Boolean(dto.isFeatured),
       createdByProfileId: caller?.profileId ?? null,
       createdAt: now,
       updatedAt: now,
@@ -694,12 +677,12 @@ export class CardsService implements OnModuleInit {
             id, hero_id, slug, title, subtitle, description,
             card_type, rarity, era, intent, tower,
             artwork_url, thumbnail_url, media_asset_id, prompt, style,
-            tags, stats, visibility, is_featured, created_by_profile_id
+            tags, stats, visibility, created_by_profile_id
           ) VALUES (
             $1, $2, $3, $4, $5, $6,
             $7::"HeroCardType", $8::"HeroCardRarity", $9, $10, $11,
             $12, $13, $14, $15, $16,
-            $17, $18::jsonb, $19, $20, $21::uuid
+            $17, $18::jsonb, $19, $20::uuid
           )
         `,
         [
@@ -722,7 +705,6 @@ export class CardsService implements OnModuleInit {
           record.tags,
           JSON.stringify(record.stats),
           record.visibility,
-          record.isFeatured,
           record.createdByProfileId,
         ],
       );
@@ -785,7 +767,6 @@ export class CardsService implements OnModuleInit {
       ...(dto.style !== undefined ? { style: dto.style } : {}),
       ...(dto.tags !== undefined ? { tags: dto.tags } : {}),
       ...(dto.stats !== undefined ? { stats: dto.stats } : {}),
-      ...(dto.isFeatured !== undefined ? { isFeatured: Boolean(dto.isFeatured) } : {}),
       updatedAt: new Date().toISOString(),
     };
 
@@ -809,7 +790,6 @@ export class CardsService implements OnModuleInit {
             style = $13,
             tags = $14,
             stats = $15::jsonb,
-            is_featured = $16,
             updated_at = NOW()
           WHERE id = $1
         `,
@@ -829,7 +809,6 @@ export class CardsService implements OnModuleInit {
           next.style,
           next.tags,
           JSON.stringify(next.stats),
-          next.isFeatured,
         ],
       );
     } catch {

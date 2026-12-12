@@ -73,9 +73,6 @@ export class AttachTowerAssetDto {
   @ApiPropertyOptional({ enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' })
   visibility?: 'PUBLIC' | 'PRIVATE';
 
-  @ApiPropertyOptional({ default: false })
-  isFeatured?: boolean;
-
   @ApiPropertyOptional({ default: 0 })
   sortOrder?: number;
 }

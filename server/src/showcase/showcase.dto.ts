@@ -56,9 +56,6 @@ export class CreateShowcaseAssetDto {
   @ApiPropertyOptional({ enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' })
   visibility?: 'PUBLIC' | 'PRIVATE';
 
-  @ApiPropertyOptional({ default: false })
-  isFeatured?: boolean;
-
   @ApiPropertyOptional({ default: 0 })
   sortOrder?: number;
 }
@@ -88,9 +85,6 @@ export class CreateShowcaseAssetsBatchDto {
 
   @ApiPropertyOptional({ enum: ['PUBLIC', 'PRIVATE'] })
   defaultVisibility?: 'PUBLIC' | 'PRIVATE';
-
-  @ApiPropertyOptional()
-  defaultIsFeatured?: boolean;
 }
 
 export class UpdateShowcaseAssetDto {
@@ -115,9 +109,6 @@ export class UpdateShowcaseAssetDto {
 
   @ApiPropertyOptional({ nullable: true })
   prompt?: string | null;
-
-  @ApiPropertyOptional()
-  isFeatured?: boolean;
 
   @ApiPropertyOptional()
   sortOrder?: number;

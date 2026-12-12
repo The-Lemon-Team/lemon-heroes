@@ -112,7 +112,6 @@ export class ShowcaseService implements OnModuleInit {
       prompt: row.prompt ?? null,
       tags: Array.isArray(row.tags) ? row.tags : [],
       visibility: row.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
-      isFeatured: Boolean(row.isFeatured),
       sortOrder: Number(row.sortOrder ?? 0),
       usageCount: Number(row.usageCount ?? 0),
       source: 'SHOWCASE_DB',
@@ -205,7 +204,7 @@ export class ShowcaseService implements OnModuleInit {
 
     const developmentVectors = this.buildDevelopmentVectors(hero, mergedAssets, views);
     const recommendedAssetIds = mergedAssets
-      .filter((a) => a.isFeatured || a.slot === 'DECISION_CARD' || a.slot === 'ATTENTION_HOOK')
+      .filter((a) => a.slot === 'HERO_BANNER' || a.slot === 'DECISION_CARD' || a.slot === 'ATTENTION_HOOK')
       .slice(0, 6)
       .map((a) => a.mediaAssetId || a.id);
 
@@ -318,13 +317,12 @@ export class ShowcaseService implements OnModuleInit {
             prompt,
             COALESCE(tags, '{}'::text[]) AS tags,
             visibility,
-            is_featured AS "isFeatured",
             sort_order AS "sortOrder",
             usage_count AS "usageCount",
             created_at AS "createdAt"
           FROM hero_showcase_assets
           WHERE hero_id = $1
-          ORDER BY is_featured DESC, sort_order ASC, created_at DESC
+          ORDER BY sort_order ASC, created_at DESC
         `,
         [heroId],
       );
@@ -519,7 +517,6 @@ export class ShowcaseService implements OnModuleInit {
       prompt: dto.prompt?.trim() || null,
       tags: baseTags,
       visibility,
-      isFeatured: Boolean(dto.isFeatured),
       sortOrder: Number(dto.sortOrder ?? 0),
       usageCount: 0,
       source: 'SHOWCASE_DB',
@@ -533,11 +530,11 @@ export class ShowcaseService implements OnModuleInit {
           INSERT INTO hero_showcase_assets (
             id, hero_id, media_asset_id, slot, intent, vector_tag,
             title, caption, url, thumbnail_url, filename, mime_type,
-            source_asset_id, style, prompt, tags, visibility, is_featured, sort_order
+            source_asset_id, style, prompt, tags, visibility, sort_order
           ) VALUES (
             $1, $2, $3, $4, $5, $6,
             $7, $8, $9, $10, $11, $12,
-            $13, $14, $15, $16, $17, $18, $19
+            $13, $14, $15, $16, $17, $18
           )
         `,
         [
@@ -558,7 +555,6 @@ export class ShowcaseService implements OnModuleInit {
           record.prompt,
           record.tags,
           record.visibility,
-          record.isFeatured,
           record.sortOrder,
         ],
       );
@@ -598,7 +594,6 @@ export class ShowcaseService implements OnModuleInit {
         caption: item.caption ?? dto.defaultCaption,
         prompt: item.prompt ?? dto.defaultPrompt,
         visibility: item.visibility ?? dto.defaultVisibility,
-        isFeatured: item.isFeatured ?? dto.defaultIsFeatured,
         sortOrder: item.sortOrder ?? i,
       };
       assets.push(await this.createAssetRecord(hero, merged));
@@ -661,7 +656,6 @@ export class ShowcaseService implements OnModuleInit {
       prompt: hubAsset.prompt ?? null,
       tags: hubAsset.tags || [],
       visibility: hubAsset.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
-      isFeatured: Boolean(hubAsset.isFavorite),
       sortOrder: 100,
       usageCount: hubAsset.usageCount ?? 0,
       source: 'MEDIA_HUB',
@@ -725,7 +719,6 @@ export class ShowcaseService implements OnModuleInit {
       title: dto.title !== undefined ? dto.title : current.title,
       caption: dto.caption !== undefined ? dto.caption : current.caption,
       prompt: dto.prompt !== undefined ? dto.prompt : current.prompt,
-      isFeatured: dto.isFeatured !== undefined ? Boolean(dto.isFeatured) : current.isFeatured,
       sortOrder: dto.sortOrder !== undefined ? Number(dto.sortOrder) : current.sortOrder,
       tags: nextTags,
     };
@@ -738,11 +731,11 @@ export class ShowcaseService implements OnModuleInit {
             INSERT INTO hero_showcase_assets (
               id, hero_id, media_asset_id, slot, intent, vector_tag,
               title, caption, url, thumbnail_url, filename, mime_type,
-              source_asset_id, style, prompt, tags, visibility, is_featured, sort_order
+              source_asset_id, style, prompt, tags, visibility, sort_order
             ) VALUES (
               $1, $2, $3, $4, $5, $6,
               $7, $8, $9, $10, $11, $12,
-              $13, $14, $15, $16, $17, $18, $19
+              $13, $14, $15, $16, $17, $18
             )
           `,
           [
@@ -763,7 +756,6 @@ export class ShowcaseService implements OnModuleInit {
             updated.prompt,
             updated.tags,
             updated.visibility,
-            updated.isFeatured,
             updated.sortOrder,
           ],
         );
@@ -776,10 +768,9 @@ export class ShowcaseService implements OnModuleInit {
                 vector_tag = $5,
                 title = $6,
                 caption = $7,
-                is_featured = $8,
-                sort_order = $9,
-                tags = $10,
-                prompt = $11
+                sort_order = $8,
+                tags = $9,
+                prompt = $10
             WHERE id = $1 AND hero_id = $2
           `,
           [
@@ -790,7 +781,6 @@ export class ShowcaseService implements OnModuleInit {
             updated.vectorTag,
             updated.title,
             updated.caption,
-            updated.isFeatured,
             updated.sortOrder,
             updated.tags,
             updated.prompt,
@@ -1115,7 +1105,6 @@ export class ShowcaseService implements OnModuleInit {
 
   async listStudioPrompts(query?: {
     heroId?: string;
-    featuredOnly?: boolean;
     search?: string;
   }): Promise<StudioPromptEntryDto[]> {
     const [heroes, cards] = await Promise.all([
@@ -1134,11 +1123,11 @@ export class ShowcaseService implements OnModuleInit {
             thumbnail_url AS "thumbnailUrl", filename, mime_type AS "mimeType",
             source_asset_id AS "sourceAssetId", style, prompt,
             COALESCE(tags, '{}'::text[]) AS tags, visibility,
-            is_featured AS "isFeatured", sort_order AS "sortOrder",
+            sort_order AS "sortOrder",
             usage_count AS "usageCount", created_at AS "createdAt"
           FROM hero_showcase_assets
           WHERE prompt IS NOT NULL AND BTRIM(prompt) <> ''
-          ORDER BY is_featured DESC, usage_count DESC, created_at DESC
+          ORDER BY usage_count DESC, created_at DESC
         `,
       );
       for (const row of rows) {
@@ -1172,7 +1161,6 @@ export class ShowcaseService implements OnModuleInit {
         resultUrl: asset.url,
         resultThumbnailUrl: asset.thumbnailUrl || asset.url,
         resultMimeType: asset.mimeType,
-        isFeatured: asset.isFeatured,
         usageCount: asset.usageCount,
         source: 'SHOWCASE_ASSET',
         createdAt: asset.createdAt,
@@ -1197,8 +1185,7 @@ export class ShowcaseService implements OnModuleInit {
         resultUrl: card.artworkUrl,
         resultThumbnailUrl: card.thumbnailUrl || card.artworkUrl,
         resultMimeType: card.artworkUrl ? 'image/png' : null,
-        isFeatured: card.isFeatured,
-        usageCount: card.isFeatured ? 5 : 1,
+        usageCount: card.artworkUrl ? 3 : 1,
         source: 'HERO_CARD',
         createdAt: card.createdAt,
       });
@@ -1224,7 +1211,6 @@ export class ShowcaseService implements OnModuleInit {
           resultUrl: hero?.avatarImageUrl ?? null,
           resultThumbnailUrl: hero?.avatarImageUrl ?? null,
           resultMimeType: hero?.avatarImageUrl ? 'image/png' : null,
-          isFeatured: Boolean(hero?.avatarImageUrl),
           usageCount: hero?.avatarImageUrl ? 3 : 0,
           source: 'PROMPT_LIBRARY',
           createdAt: '2026-11-29T00:00:00.000Z',
@@ -1246,7 +1232,6 @@ export class ShowcaseService implements OnModuleInit {
           resultUrl: matchingCard?.artworkUrl ?? null,
           resultThumbnailUrl: matchingCard?.thumbnailUrl ?? matchingCard?.artworkUrl ?? null,
           resultMimeType: matchingCard?.artworkUrl ? 'image/png' : null,
-          isFeatured: Boolean(matchingCard?.isFeatured),
           usageCount: matchingCard ? 2 : 0,
           source: 'PROMPT_LIBRARY',
           createdAt: '2026-11-29T00:00:00.000Z',
@@ -1267,9 +1252,6 @@ export class ShowcaseService implements OnModuleInit {
         ) {
           return false;
         }
-        if (query?.featuredOnly && !entry.isFeatured) {
-          return false;
-        }
         if (search) {
           const hay = [entry.title, entry.prompt, entry.heroName, entry.style ?? '']
             .join(' ')
@@ -1279,7 +1261,6 @@ export class ShowcaseService implements OnModuleInit {
         return true;
       })
       .sort((a, b) => {
-        if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
         if (Boolean(a.resultUrl) !== Boolean(b.resultUrl)) return a.resultUrl ? -1 : 1;
         return b.usageCount - a.usageCount;
       });

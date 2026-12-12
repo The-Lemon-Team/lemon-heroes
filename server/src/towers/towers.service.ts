@@ -419,7 +419,7 @@ export class TowersService implements OnModuleInit {
     try {
       const res = await this.db.query(
         `SELECT * FROM tower_assets WHERE tower_element = $1
-         ORDER BY is_featured DESC, sort_order ASC, created_at DESC`,
+         ORDER BY sort_order ASC, created_at DESC`,
         [element],
       );
       return res.rows.map((row) => this.mapAssetRow(row));
@@ -441,8 +441,8 @@ export class TowersService implements OnModuleInit {
     const res = await this.db.query(
       `INSERT INTO tower_assets
        (id, tower_element, media_asset_id, title, description, kind, url, thumbnail_url,
-        filename, mime_type, actor_id, tags, visibility, is_featured, sort_order)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::text[],$13,$14,$15)
+        filename, mime_type, actor_id, tags, visibility, sort_order)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::text[],$13,$14)
        RETURNING *`,
       [
         id,
@@ -458,7 +458,6 @@ export class TowersService implements OnModuleInit {
         dto.actorId?.trim() || null,
         dto.tags ?? [],
         dto.visibility || 'PUBLIC',
-        Boolean(dto.isFeatured),
         dto.sortOrder ?? 0,
       ],
     );
@@ -588,7 +587,6 @@ export class TowersService implements OnModuleInit {
       actorId: row.actor_id ?? null,
       tags: Array.isArray(row.tags) ? row.tags : [],
       visibility: row.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
-      isFeatured: Boolean(row.is_featured),
       sortOrder: Number(row.sort_order ?? 0),
       createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
     };
