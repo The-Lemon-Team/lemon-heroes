@@ -66,6 +66,11 @@ export class CreateHeroPostDto {
   todoList?: Array<{ id?: string; title: string; completed?: boolean; priority?: 'LOW' | 'MEDIUM' | 'HIGH' }>;
 }
 
+export class UpdateHeroPostDto {
+  @ApiPropertyOptional({ description: 'Pin or unpin post on hero showcase / top of feed' })
+  isPinned?: boolean;
+}
+
 export class ReactHeroPostDto {
   @ApiProperty({ description: 'Hero ID or handle reacting to the post', example: 'actor-ansy' })
   reactorHeroId!: string;

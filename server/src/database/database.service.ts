@@ -106,15 +106,12 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         favorite_desire TEXT NOT NULL,
         affinities TEXT[] NOT NULL DEFAULT '{}'::text[],
         skills JSONB NOT NULL DEFAULT '[]'::jsonb,
-        traits JSONB NOT NULL DEFAULT '{}'::jsonb,
         sample_voices JSONB NOT NULL DEFAULT '{}'::jsonb,
         tower TEXT,
         engineering_role TEXT,
         everyday_role TEXT,
         work_conditions TEXT[] NOT NULL DEFAULT '{}'::text[],
-        voice_pitch DOUBLE PRECISION NOT NULL DEFAULT 1.0,
-        voice_rate DOUBLE PRECISION NOT NULL DEFAULT 1.0,
-        voices_count INTEGER NOT NULL DEFAULT 0,
+        guild_rank TEXT,
         era TEXT,
         visibility TEXT NOT NULL DEFAULT 'PUBLIC',
         is_lead BOOLEAN NOT NULL DEFAULT FALSE,
@@ -122,6 +119,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE heroes ADD COLUMN IF NOT EXISTS guild_rank TEXT;
       CREATE INDEX IF NOT EXISTS heroes_tower_idx ON heroes(tower);
       CREATE INDEX IF NOT EXISTS heroes_category_idx ON heroes(category);
     `);
@@ -152,6 +150,13 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       );
       CREATE INDEX IF NOT EXISTS idx_hero_showcase_hero_slot ON hero_showcase_assets(hero_id, slot);
       CREATE INDEX IF NOT EXISTS idx_hero_showcase_hero_featured ON hero_showcase_assets(hero_id, is_featured);
+
+      CREATE TABLE IF NOT EXISTS hero_deleted_hub_assets (
+        hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        media_asset_id TEXT NOT NULL,
+        deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (hero_id, media_asset_id)
+      );
     `);
 
     await this.pool.query(`

@@ -134,9 +134,10 @@ export class ShowcaseService implements OnModuleInit {
     const folderPath = `universe/characters/${hero.id}`;
     const seasonsFeedSlug = `character-${hero.id}`;
 
-    const [dbAssets, hubAssets, posts, cards, relations, seasonsFeed] = await Promise.all([
+    const [dbAssets, hubAssets, deletedIds, posts, cards, relations, seasonsFeed] = await Promise.all([
       this.listStoredAssets(hero.id),
       this.mediaSeasons.queryHeroMediaHubAssets(hero.id, { limit: 50 }).catch(() => []),
+      this.listDeletedHubAssetIds(hero.id),
       this.socialService.listFeed({ heroId: hero.id, limit: 40 }),
       this.cardsService.listCards({ heroId: hero.id }),
       this.socialService.getRelations(hero.id),
@@ -152,10 +153,9 @@ export class ShowcaseService implements OnModuleInit {
       dbAssets.map((a) => a.mediaAssetId).filter((id): id is string => Boolean(id)),
     );
 
-    const deletedIds = this.deletedHubAssets.get(hero.id);
     const mergedAssets: CharacterShowcaseAssetDto[] = [...dbAssets];
     for (const hubAsset of hubAssets) {
-      if (knownMediaIds.has(hubAsset.id) || deletedIds?.has(hubAsset.id)) continue;
+      if (knownMediaIds.has(hubAsset.id) || deletedIds.has(hubAsset.id)) continue;
       mergedAssets.push(this.mapHubAssetToShowcase(hero.id, hubAsset));
     }
 
@@ -246,6 +246,55 @@ export class ShowcaseService implements OnModuleInit {
     };
   }
 
+  private async listDeletedHubAssetIds(heroId: string): Promise<Set<string>> {
+    const ids = new Set<string>(this.deletedHubAssets.get(heroId) ?? []);
+    try {
+      await this.db.ensureSchema();
+      const { rows } = await this.db.query<{ mediaAssetId: string }>(
+        `SELECT media_asset_id AS "mediaAssetId" FROM hero_deleted_hub_assets WHERE hero_id = $1`,
+        [heroId],
+      );
+      for (const row of rows) {
+        if (row.mediaAssetId) ids.add(row.mediaAssetId);
+      }
+    } catch {
+      // Fall back to in-memory hidden set when DB is offline
+    }
+    return ids;
+  }
+
+  private async markHubAssetDeleted(heroId: string, mediaAssetId: string): Promise<void> {
+    const cleanId = mediaAssetId.trim();
+    if (!cleanId) return;
+    const hidden = this.deletedHubAssets.get(heroId) ?? new Set<string>();
+    hidden.add(cleanId);
+    this.deletedHubAssets.set(heroId, hidden);
+    try {
+      await this.db.ensureSchema();
+      await this.db.query(
+        `INSERT INTO hero_deleted_hub_assets (hero_id, media_asset_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+        [heroId, cleanId],
+      );
+    } catch {
+      // Best-effort DB persistence
+    }
+  }
+
+  private async unmarkHubAssetDeleted(heroId: string, mediaAssetId: string): Promise<void> {
+    const cleanId = mediaAssetId.trim();
+    if (!cleanId) return;
+    this.deletedHubAssets.get(heroId)?.delete(cleanId);
+    try {
+      await this.db.ensureSchema();
+      await this.db.query(
+        `DELETE FROM hero_deleted_hub_assets WHERE hero_id = $1 AND media_asset_id = $2`,
+        [heroId, cleanId],
+      );
+    } catch {
+      // Best-effort DB persistence
+    }
+  }
+
   private async listStoredAssets(heroId: string): Promise<CharacterShowcaseAssetDto[]> {
     try {
       await this.db.ensureSchema();
@@ -296,13 +345,14 @@ export class ShowcaseService implements OnModuleInit {
       rawTag: string,
       label: string,
       source: CharacterDevelopmentVectorDto['source'],
-    ): CharacterDevelopmentVectorDto => {
+    ): CharacterDevelopmentVectorDto | null => {
       const key = rawTag.trim().toLowerCase();
+      if (!key) return null;
       const existing = map.get(key);
       if (existing) return existing;
       const created: CharacterDevelopmentVectorDto = {
         tag: key,
-        label,
+        label: label.trim() || key,
         source,
         notesCount: 0,
         assetsCount: 0,
@@ -311,21 +361,12 @@ export class ShowcaseService implements OnModuleInit {
       return created;
     };
 
-    for (const cond of hero.workConditions ?? []) {
-      const slug = cond
-        .toLowerCase()
-        .replace(/[^a-zа-яё0-9]+/gi, '-')
-        .replace(/^-|-$/g, '')
-        .slice(0, 32);
-      if (slug) ensure(slug, cond, 'WORK_CONDITION');
-    }
-
     for (const view of views) {
       for (const tag of view.tags) {
         if (tag.startsWith('vector:')) {
           const clean = tag.slice(7);
           const item = ensure(clean, clean, 'NOTE');
-          item.notesCount += 1;
+          if (item) item.notesCount += 1;
         }
       }
     }
@@ -333,13 +374,13 @@ export class ShowcaseService implements OnModuleInit {
     for (const asset of assets) {
       if (asset.vectorTag) {
         const item = ensure(asset.vectorTag, asset.vectorTag, 'ASSET');
-        item.assetsCount += 1;
+        if (item) item.assetsCount += 1;
       }
       for (const tag of asset.tags) {
         if (tag.startsWith('vector:')) {
           const clean = tag.slice(7);
           const item = ensure(clean, clean, 'ASSET');
-          if (clean !== asset.vectorTag) item.assetsCount += 1;
+          if (item && clean !== asset.vectorTag) item.assetsCount += 1;
         }
       }
     }
@@ -350,7 +391,9 @@ export class ShowcaseService implements OnModuleInit {
       }
     }
 
-    return Array.from(map.values());
+    return Array.from(map.values()).sort(
+      (a, b) => b.notesCount + b.assetsCount - (a.notesCount + a.assetsCount),
+    );
   }
 
   async addAsset(
@@ -374,6 +417,10 @@ export class ShowcaseService implements OnModuleInit {
         asset: record,
       },
     });
+
+    if (record.mediaAssetId) {
+      await this.unmarkHubAssetDeleted(hero.id, record.mediaAssetId);
+    }
 
     return record;
   }
@@ -518,6 +565,10 @@ export class ShowcaseService implements OnModuleInit {
     } catch {
       const existing = this.memoryAssets.get(hero.id) ?? [];
       this.memoryAssets.set(hero.id, [record, ...existing]);
+    }
+
+    if (record.mediaAssetId) {
+      await this.unmarkHubAssetDeleted(hero.id, record.mediaAssetId);
     }
 
     return record;
@@ -759,6 +810,7 @@ export class ShowcaseService implements OnModuleInit {
     }
 
     if (updated.mediaAssetId) {
+      await this.unmarkHubAssetDeleted(hero.id, updated.mediaAssetId);
       void this.mediaSeasons.updateMediaHubMetadata(updated.mediaAssetId, {
         ...(dto.title !== undefined ? { title: updated.title ?? '' } : {}),
         ...(dto.caption !== undefined ? { description: updated.caption ?? '' } : {}),
@@ -797,9 +849,10 @@ export class ShowcaseService implements OnModuleInit {
         }
         targetAsset = this.mapHubAssetToShowcase(hero.id, hubMatch);
       }
-      const hidden = this.deletedHubAssets.get(hero.id) ?? new Set<string>();
-      hidden.add(mediaId);
-      this.deletedHubAssets.set(hero.id, hidden);
+      await this.markHubAssetDeleted(hero.id, mediaId);
+      if (!stored.some((a) => a.mediaAssetId === mediaId)) {
+        await this.mediaSeasons.deleteMediaHubAsset?.(mediaId).catch(() => false);
+      }
     } else {
       let deletedInDb = false;
       try {
@@ -828,9 +881,12 @@ export class ShowcaseService implements OnModuleInit {
       }
 
       if (targetAsset?.mediaAssetId) {
-        const hidden = this.deletedHubAssets.get(hero.id) ?? new Set<string>();
-        hidden.add(targetAsset.mediaAssetId);
-        this.deletedHubAssets.set(hero.id, hidden);
+        const remaining = await this.listStoredAssets(hero.id);
+        const stillReferenced = remaining.some((a) => a.mediaAssetId === targetAsset!.mediaAssetId);
+        if (!stillReferenced) {
+          await this.markHubAssetDeleted(hero.id, targetAsset.mediaAssetId);
+          await this.mediaSeasons.deleteMediaHubAsset?.(targetAsset.mediaAssetId).catch(() => false);
+        }
       }
     }
 

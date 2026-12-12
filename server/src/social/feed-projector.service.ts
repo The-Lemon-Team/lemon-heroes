@@ -144,6 +144,61 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    if (domain === 'hero' && event === 'rank_changed') {
+      const heroId = String(p.heroId || '');
+      const name = String(p.name || heroId);
+      const fromRankLabel = String(p.fromRankLabel || p.fromRank || '');
+      const toRankLabel = String(p.toRankLabel || p.toRank || '');
+      const comment = p.comment ? String(p.comment).trim() : '';
+      const normalizedTower = normalizeTower(p.tower);
+      const title = `${name}: звание ${fromRankLabel} → ${toRankLabel}`;
+      const description = comment
+        ? `${fromRankLabel} → ${toRankLabel}. Комментарий мастера: «${comment}»`
+        : `${fromRankLabel} → ${toRankLabel}.`;
+
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: 'rank_changed',
+        postType: 'action',
+        intent: 'summary',
+        externalEventId: extId,
+        tower: normalizedTower,
+        moodEmoji: '👑',
+        title,
+        text: description,
+        tags: [
+          'rank-changed',
+          'chronology',
+          ...(normalizedTower ? [`tower:${normalizedTower.toLowerCase()}`] : []),
+        ],
+        eventMeta: {
+          fromRank: p.fromRank ?? null,
+          toRank: p.toRank ?? null,
+          fromRankLabel,
+          toRankLabel,
+          comment: comment || null,
+          changedByProfileId: p.changedByProfileId ?? null,
+        },
+      });
+
+      await this.social.recordPathwayEvent({
+        heroId,
+        eventType: 'RANK_CHANGED',
+        title,
+        description,
+        towerTo: normalizedTower,
+        sourceApp: 'lemon-heroes',
+        externalEventId: extId,
+        metadata: {
+          fromRank: p.fromRank ?? null,
+          toRank: p.toRank ?? null,
+          comment: comment || null,
+          changedByProfileId: p.changedByProfileId ?? null,
+        },
+      });
+      return;
+    }
+
     if (domain === 'hero' && event === 'updated') {
       const heroId = String(p.heroId || '');
       const name = String(p.name || heroId);

@@ -89,18 +89,18 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     id: 'card-ansy-cyber-city',
     heroId: 'actor-ansy',
     slug: 'ansy-cyber-city-resident',
-    title: 'Анси · Житель Cyber City (Светлый & Тёмный)',
-    subtitle: 'Эпоха Киберпанка · Сигнал Присутствия',
+    title: 'Анси · Координатор Идей & Архитектор Кейсов (Cyber City)',
+    subtitle: 'Организация идей, роли & прикладные кейсы',
     description:
-      'Утончённая миниатюрная блондинка в пиджаке с улыбкой со стрелочками и карандашом; тёмный образ — в кепке, джоггерах и с хвостом.',
+      'Практическая карточка Анси в Cyber City: сбор команды вокруг единой идеи, назначение ролей, опора на уже существующие инструменты и упаковка возможностей приложения в сильные пользовательские кейсы.',
     cardType: 'ERA',
     rarity: 'MYTHIC',
     era: 'cyberpunk',
     intent: 'showcase',
     tower: 'FIRE',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
+    artworkUrl: '/api/media/5177a764-4f60-40bf-8b2a-f36ca03b76e7/file/full',
+    thumbnailUrl: '/api/media/5177a764-4f60-40bf-8b2a-f36ca03b76e7/file/thumb',
+    mediaAssetId: '5177a764-4f60-40bf-8b2a-f36ca03b76e7',
     prompt: 'prompts/image-generation/ansy-cartoon-nano-banana.md',
     style: 'cyberpunk-cartoon',
     tags: ['ansy', 'era:cyberpunk', 'fire', 'signal-presence'],
@@ -154,6 +154,126 @@ const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'
     stats: { inspiration: 95, velocity: 90 },
     visibility: 'PUBLIC',
     isFeatured: true,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-yunosha-thematic-posts',
+    heroId: 'actor-yunosha',
+    slug: 'yunosha-thematic-posts-color-music',
+    title: 'Юноша · Посты, Стиль, Цвет & Музыка',
+    subtitle: 'Карточка Навыка · Кураторство Тематических Постов',
+    description:
+      'Собирает тематический пост как цельную сцену: точная цветовая палитра, стиль, оформление и музыкальное настроение.',
+    cardType: 'IDENTITY',
+    rarity: 'EPIC',
+    era: 'vibe-era',
+    intent: 'showcase',
+    tower: 'AIR',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'editorial-vibe-alchemy',
+    tags: ['yunosha', 'air', 'posts', 'color', 'style', 'music', 'vibe-roomer'],
+    stats: { colorHarmony: 97, musicVibe: 95, curation: 96 },
+    visibility: 'PUBLIC',
+    isFeatured: true,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-yunosha-comp-colossal-head',
+    heroId: 'actor-yunosha',
+    slug: 'yunosha-composition-colossal-head',
+    title: 'Композиция · Колоссальная голова',
+    subtitle: 'Карточка-Навык Кадра · Монументальный Фокус',
+    description:
+      'Крупный доминантный портретный масштаб внутри изображения: взгляд, характер и главная идея выходят на первый план.',
+    cardType: 'DECISION',
+    rarity: 'EPIC',
+    era: 'composition-craft',
+    intent: 'showcase',
+    tower: 'AIR',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'composition-colossal-head',
+    tags: ['yunosha', 'composition', 'колоссальная-голова', 'portrait', 'scale'],
+    stats: { scaleImpact: 98, focus: 96 },
+    visibility: 'PUBLIC',
+    isFeatured: false,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-yunosha-comp-character',
+    heroId: 'actor-yunosha',
+    slug: 'yunosha-composition-character',
+    title: 'Композиция · Персонаж',
+    subtitle: 'Карточка-Навык Кадра · Силуэт, Поза & Атрибуты',
+    description:
+      'Выстраивает сцену вокруг образа героя: чёткий силуэт, костюм, знаковая деталь вроде медали и точный свет на фигуре.',
+    cardType: 'DECISION',
+    rarity: 'RARE',
+    era: 'composition-craft',
+    intent: 'support',
+    tower: 'AIR',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'composition-character',
+    tags: ['yunosha', 'composition', 'персонаж', 'silhouette', 'pose'],
+    stats: { readability: 97, poise: 95 },
+    visibility: 'PUBLIC',
+    isFeatured: false,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-yunosha-comp-city',
+    heroId: 'actor-yunosha',
+    slug: 'yunosha-composition-city',
+    title: 'Композиция · Город',
+    subtitle: 'Карточка-Навык Кадра · Архитектура & Ритм Среды',
+    description:
+      'Работает с глубиной пространства и перспективой: башни, живая природа, трассы движения и атмосфера эпохи.',
+    cardType: 'DECISION',
+    rarity: 'RARE',
+    era: 'composition-craft',
+    intent: 'showcase',
+    tower: 'AIR',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'composition-city',
+    tags: ['yunosha', 'composition', 'город', 'architecture', 'depth'],
+    stats: { depth: 96, worldbuilding: 97 },
+    visibility: 'PUBLIC',
+    isFeatured: false,
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-yunosha-comp-market',
+    heroId: 'actor-yunosha',
+    slug: 'yunosha-composition-market',
+    title: 'Композиция · Рынок',
+    subtitle: 'Карточка-Навык Кадра · Многоплановая Сцена & Обмен',
+    description:
+      'Насыщенная живая композиция с деталями среды, огнями и многоплановым движением, где каждый фрагмент раскрывает историю.',
+    cardType: 'DECISION',
+    rarity: 'EPIC',
+    era: 'composition-craft',
+    intent: 'paradox',
+    tower: 'AIR',
+    artworkUrl: null,
+    thumbnailUrl: null,
+    mediaAssetId: null,
+    prompt: null,
+    style: 'composition-market',
+    tags: ['yunosha', 'composition', 'рынок', 'storytelling', 'crowd'],
+    stats: { density: 95, lifeEnergy: 98 },
+    visibility: 'PUBLIC',
+    isFeatured: false,
     createdByProfileId: null,
   },
   {
@@ -277,16 +397,25 @@ export class CardsService implements OnModuleInit {
           )
           ON CONFLICT (id) DO UPDATE SET
             artwork_url = CASE
-              WHEN hero_cards.artwork_url IS NULL OR hero_cards.artwork_url = '/avatars/alisa.png'
+              WHEN hero_cards.artwork_url IS NULL
+                OR hero_cards.artwork_url = '/avatars/alisa.png'
+                OR (hero_cards.id = 'card-ansy-cyber-city' AND hero_cards.artwork_url LIKE '%c9a31037-a4f4-4934-bc59-73c585c35217%')
               THEN EXCLUDED.artwork_url
               ELSE hero_cards.artwork_url
             END,
             thumbnail_url = CASE
-              WHEN hero_cards.thumbnail_url IS NULL OR hero_cards.thumbnail_url = '/avatars/alisa.png'
+              WHEN hero_cards.thumbnail_url IS NULL
+                OR hero_cards.thumbnail_url = '/avatars/alisa.png'
+                OR (hero_cards.id = 'card-ansy-cyber-city' AND hero_cards.thumbnail_url LIKE '%c9a31037-a4f4-4934-bc59-73c585c35217%')
               THEN EXCLUDED.thumbnail_url
               ELSE hero_cards.thumbnail_url
             END,
-            media_asset_id = COALESCE(hero_cards.media_asset_id, EXCLUDED.media_asset_id)
+            media_asset_id = CASE
+              WHEN hero_cards.media_asset_id IS NULL
+                OR (hero_cards.id = 'card-ansy-cyber-city' AND hero_cards.media_asset_id = 'c9a31037-a4f4-4934-bc59-73c585c35217')
+              THEN EXCLUDED.media_asset_id
+              ELSE hero_cards.media_asset_id
+            END
         `,
         [
           c.id,

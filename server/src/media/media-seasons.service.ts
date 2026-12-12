@@ -405,6 +405,33 @@ export class MediaSeasonsService implements OnModuleDestroy {
     }
   }
 
+  async deleteMediaHubAsset(mediaAssetId: string): Promise<boolean> {
+    const cleanId = mediaAssetId.trim();
+    if (!cleanId) return false;
+    try {
+      await this.ensureMediaHubAuth();
+      try {
+        await this.mediaAxon.deleteMedia(cleanId);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/401|403|unauthorized/i.test(msg)) {
+          await this.ensureMediaHubAuth(true);
+          await this.mediaAxon.deleteMedia(cleanId);
+        } else if (/404|not found/i.test(msg)) {
+          return true;
+        } else {
+          throw err;
+        }
+      }
+      return true;
+    } catch (err) {
+      this.logger.warn(
+        `Media Hub delete skipped for '${cleanId}': ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return false;
+    }
+  }
+
   async resolveMediaHubAttachments(
     mediaAssetIds: string[],
     opts?: { trackUsage?: boolean },

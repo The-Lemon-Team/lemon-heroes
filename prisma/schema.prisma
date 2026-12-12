@@ -88,15 +88,12 @@ model Hero {
   favoriteDesire    String   @map("favorite_desire")
   affinities        String[] @default([])
   skills            Json     @default("[]")
-  traits            Json     @default("{}")
   sampleVoices      Json     @default("{}") @map("sample_voices")
   tower             String?
   engineeringRole   String?  @map("engineering_role")
   everydayRole      String?  @map("everyday_role")
   workConditions    String[] @default([]) @map("work_conditions")
-  voicePitch        Float    @default(1.0) @map("voice_pitch")
-  voiceRate         Float    @default(1.0) @map("voice_rate")
-  voicesCount       Int      @default(0) @map("voices_count")
+  guildRank         String   @default("INITIATE") @map("guild_rank")
   era               String?
   visibility        String   @default("PUBLIC")
   isLead            Boolean  @default(false) @map("is_lead")

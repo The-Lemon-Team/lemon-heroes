@@ -5,7 +5,9 @@ import type {
   ArenaAccentColor,
   ArenaActorCategory,
   ArenaTower,
+  GuildRank,
 } from '@lemon/heroes-sdk';
+import { GUILD_RANK_ORDER } from '@lemon/heroes-sdk';
 
 export const VALID_SKILL_CATEGORIES: ActorSkillCategory[] = [
   'ENGINEERING',
@@ -28,6 +30,7 @@ export const VALID_ACCENT_COLORS: ArenaAccentColor[] = [
 
 export const VALID_ACTOR_CATEGORIES: ArenaActorCategory[] = ['HUMAN', 'MYTHIC', 'CYBER', 'SAGE'];
 export const VALID_TOWERS: ArenaTower[] = ['FIRE', 'AIR', 'EARTH', 'WATER'];
+export const VALID_GUILD_RANKS: GuildRank[] = [...GUILD_RANK_ORDER];
 
 export class CreateHeroDto {
   @ApiPropertyOptional({ description: 'Optional custom ID (auto-generated from handle/name if omitted)' })
@@ -87,20 +90,14 @@ export class CreateHeroDto {
   @ApiPropertyOptional({ description: 'Character era tag (e.g. cyberpunk, classical)' })
   era?: string;
 
+  @ApiPropertyOptional({ enum: VALID_GUILD_RANKS, default: 'INITIATE' })
+  guildRank?: GuildRank;
+
   @ApiPropertyOptional({ enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' })
   visibility?: 'PUBLIC' | 'PRIVATE';
 
-  @ApiPropertyOptional({ description: 'Trait scores { charisma, analytical, rebelVersus }' })
-  traits?: { charisma?: number; analytical?: number; rebelVersus?: number };
-
   @ApiPropertyOptional({ description: 'Sample voices { support, counter, paradox }' })
   sampleVoices?: { support?: string; counter?: string; paradox?: string };
-
-  @ApiPropertyOptional({ default: 1.0 })
-  voicePitch?: number;
-
-  @ApiPropertyOptional({ default: 1.0 })
-  voiceRate?: number;
 }
 
 export class UpdateHeroDto {
@@ -155,20 +152,14 @@ export class UpdateHeroDto {
   @ApiPropertyOptional({ enum: ['PUBLIC', 'PRIVATE'] })
   visibility?: 'PUBLIC' | 'PRIVATE';
 
-  @ApiPropertyOptional()
-  isLead?: boolean;
+  @ApiPropertyOptional({ enum: VALID_GUILD_RANKS })
+  guildRank?: GuildRank;
 
-  @ApiPropertyOptional()
-  traits?: { charisma?: number; analytical?: number; rebelVersus?: number };
+  @ApiPropertyOptional({ description: 'Optional Master comment recorded in chronology when changing guildRank' })
+  rankComment?: string;
 
   @ApiPropertyOptional()
   sampleVoices?: { support?: string; counter?: string; paradox?: string };
-
-  @ApiPropertyOptional()
-  voicePitch?: number;
-
-  @ApiPropertyOptional()
-  voiceRate?: number;
 }
 
 export class UpsertActorSkillDto {

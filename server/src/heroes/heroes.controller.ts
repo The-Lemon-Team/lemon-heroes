@@ -38,16 +38,25 @@ export class HeroesController {
   @ApiQuery({ name: 'category', required: false })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'tower', required: false, enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] })
+  @ApiQuery({ name: 'guildRank', required: false, enum: ['INITIATE', 'ADEPT', 'VETERAN', 'MENTOR', 'MASTER'] })
   @ApiQuery({ name: 'isLead', required: false, type: Boolean })
   @ApiQuery({ name: 'skill', required: false })
   findAll(
     @Query('category') category?: string,
     @Query('search') search?: string,
     @Query('tower') tower?: string,
+    @Query('guildRank') guildRank?: string,
     @Query('isLead') isLead?: string,
     @Query('skill') skill?: string,
   ) {
-    return this.heroesService.findAll({ category, search, tower, isLead, skill });
+    return this.heroesService.findAll({
+      category,
+      search,
+      tower,
+      guildRank: guildRank as any,
+      isLead,
+      skill,
+    });
   }
 
   @Post()

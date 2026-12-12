@@ -17,9 +17,13 @@ import {
   ArenaActorCategory,
   ArenaTower,
   filterHeroCards,
+  getGuildRankLabel,
+  GuildRank,
   HeroCardProfileDto,
+  isValidGuildRank,
   ListHeroesQuery,
   matchHeroesForTask,
+  normalizeGuildRank,
 } from '@lemon/heroes-sdk';
 import { DatabaseService } from '../database/database.service';
 import { HeroesBusService } from '../events/heroes-bus.service';
@@ -83,16 +87,16 @@ export class HeroesService implements OnModuleInit {
         `
           INSERT INTO heroes (
             id, handle, flow_id, owner_profile_id, name, title, category, category_label,
-            avatar_icon, avatar_image_url, accent_color, rank_label, quote, paradox_philosophy,
-            favorite_desire, affinities, skills, traits, sample_voices,
+            avatar_icon, avatar_image_url, accent_color, rank_label, guild_rank, quote, paradox_philosophy,
+            favorite_desire, affinities, skills, sample_voices,
             tower, engineering_role, everyday_role, work_conditions,
-            voice_pitch, voice_rate, voices_count, is_lead, is_canonical, visibility
+            is_lead, is_canonical, visibility
           ) VALUES (
             $1, $2, $3, $4::uuid, $5, $6, $7, $8,
-            $9, $10, $11, $12, $13, $14,
-            $15, $16, $17::jsonb, $18::jsonb, $19::jsonb,
+            $9, $10, $11, $12, $13, $14, $15,
+            $16, $17, $18::jsonb, $19::jsonb,
             $20, $21, $22, $23,
-            $24, $25, $26, $27, TRUE, 'PUBLIC'
+            $24, TRUE, 'PUBLIC'
           )
           ON CONFLICT (id) DO UPDATE SET
             title = EXCLUDED.title,
@@ -102,19 +106,98 @@ export class HeroesService implements OnModuleInit {
               WHEN heroes.avatar_image_url IS NULL
                 OR heroes.avatar_image_url = ''
                 OR heroes.avatar_image_url = '/avatars/alisa.png'
+                OR (
+                  heroes.id = 'actor-ansy'
+                  AND (
+                    heroes.avatar_image_url LIKE '%51f030f4-50ba-43e2-b391-76e8685f6fcf%'
+                    OR heroes.avatar_image_url LIKE '%c9a31037-a4f4-4934-bc59-73c585c35217%'
+                  )
+                )
               THEN EXCLUDED.avatar_image_url
               ELSE heroes.avatar_image_url
             END,
             affinities = EXCLUDED.affinities,
             tower = COALESCE(heroes.tower, EXCLUDED.tower),
-            engineering_role = COALESCE(heroes.engineering_role, EXCLUDED.engineering_role),
-            everyday_role = COALESCE(heroes.everyday_role, EXCLUDED.everyday_role),
+            guild_rank = CASE
+              WHEN heroes.guild_rank IS NULL OR heroes.guild_rank = ''
+                OR (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.rank_label = 'Вдохновитель')
+                OR (heroes.id = 'actor-ansy' AND heroes.rank_label = 'Житель Cyber City')
+              THEN EXCLUDED.guild_rank
+              ELSE heroes.guild_rank
+            END,
+            rank_label = CASE
+              WHEN heroes.guild_rank IS NULL OR heroes.guild_rank = ''
+                OR (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.rank_label = 'Вдохновитель')
+                OR (heroes.id = 'actor-ansy' AND heroes.rank_label = 'Житель Cyber City')
+              THEN EXCLUDED.rank_label
+              ELSE heroes.rank_label
+            END,
+            is_lead = CASE
+              WHEN heroes.guild_rank IS NULL OR heroes.guild_rank = ''
+                OR (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.rank_label = 'Вдохновитель')
+                OR (heroes.id = 'actor-ansy' AND heroes.rank_label = 'Житель Cyber City')
+              THEN EXCLUDED.is_lead
+              ELSE heroes.is_lead
+            END,
+            quote = CASE
+              WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
+                OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+              THEN EXCLUDED.quote
+              ELSE heroes.quote
+            END,
+            paradox_philosophy = CASE
+              WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
+                OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+              THEN EXCLUDED.paradox_philosophy
+              ELSE heroes.paradox_philosophy
+            END,
+            favorite_desire = CASE
+              WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
+                OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+              THEN EXCLUDED.favorite_desire
+              ELSE heroes.favorite_desire
+            END,
+            engineering_role = CASE
+              WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
+                OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+              THEN EXCLUDED.engineering_role
+              ELSE COALESCE(heroes.engineering_role, EXCLUDED.engineering_role)
+            END,
+            everyday_role = CASE
+              WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
+                OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+              THEN EXCLUDED.everyday_role
+              ELSE COALESCE(heroes.everyday_role, EXCLUDED.everyday_role)
+            END,
             work_conditions = CASE
-              WHEN array_length(heroes.work_conditions, 1) IS NULL THEN EXCLUDED.work_conditions
+              WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
+                OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+                OR array_length(heroes.work_conditions, 1) IS NULL
+              THEN EXCLUDED.work_conditions
               ELSE heroes.work_conditions
             END,
+            sample_voices = CASE
+              WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
+                OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+              THEN EXCLUDED.sample_voices
+              ELSE heroes.sample_voices
+            END,
             skills = CASE
-              WHEN jsonb_array_length(COALESCE(heroes.skills, '[]'::jsonb)) = 0
+              WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
+                OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
+                OR (heroes.id = 'actor-yunosha' AND jsonb_array_length(COALESCE(heroes.skills, '[]'::jsonb)) < 5)
+                OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.skills::text LIKE '%connections-outreach%'))
+                OR jsonb_array_length(COALESCE(heroes.skills, '[]'::jsonb)) = 0
               THEN EXCLUDED.skills
               ELSE heroes.skills
             END,
@@ -133,21 +216,18 @@ export class HeroesService implements OnModuleInit {
           actor.avatarImageUrl ?? null,
           actor.accentColor,
           actor.rankLabel,
+          actor.guildRank,
           actor.quote,
           actor.paradoxPhilosophy,
           actor.favoriteDesire,
           actor.affinities,
           JSON.stringify(actor.skills ?? []),
-          JSON.stringify(actor.traits),
           JSON.stringify(actor.sampleVoices),
           actor.tower ?? null,
           actor.engineeringRole ?? null,
           actor.everydayRole ?? null,
           actor.workConditions ?? [],
-          actor.voicePitch,
-          actor.voiceRate,
-          actor.voicesCount,
-          actor.isLead,
+          actor.guildRank === 'MASTER',
         ],
       );
     }
@@ -155,10 +235,14 @@ export class HeroesService implements OnModuleInit {
 
   private mapRowToHero(row: any): HeroCardProfileDto {
     const seed = SEED_BY_ID.get(row.id);
-    const traits = (row.traits && typeof row.traits === 'object' ? row.traits : {}) as Record<string, any>;
     const sampleVoices = (
       row.sampleVoices && typeof row.sampleVoices === 'object' ? row.sampleVoices : {}
     ) as Record<string, any>;
+    const guildRank = normalizeGuildRank(
+      row.guildRank ?? seed?.guildRank,
+      Boolean(row.isLead ?? seed?.isLead),
+      seed ? seed.guildRank : 'INITIATE',
+    );
 
     return {
       id: row.id,
@@ -172,7 +256,8 @@ export class HeroesService implements OnModuleInit {
       avatarIcon: row.avatarIcon || seed?.avatarIcon || 'person',
       avatarImageUrl: row.avatarImageUrl ?? seed?.avatarImageUrl ?? null,
       accentColor: (row.accentColor || seed?.accentColor || 'amber') as ArenaAccentColor,
-      rankLabel: row.rankLabel || seed?.rankLabel || '',
+      guildRank,
+      rankLabel: getGuildRankLabel(guildRank),
       quote: row.quote || seed?.quote || '',
       paradoxPhilosophy: row.paradoxPhilosophy || seed?.paradoxPhilosophy || '',
       favoriteDesire: row.favoriteDesire || seed?.favoriteDesire || '',
@@ -191,20 +276,12 @@ export class HeroesService implements OnModuleInit {
         : seed?.workConditions
           ? { workConditions: seed.workConditions }
           : {}),
-      traits: {
-        charisma: Number(traits.charisma ?? seed?.traits.charisma ?? 80),
-        analytical: Number(traits.analytical ?? seed?.traits.analytical ?? 80),
-        rebelVersus: Number(traits.rebelVersus ?? seed?.traits.rebelVersus ?? 50),
-      },
-      voicePitch: Number(row.voicePitch ?? seed?.voicePitch ?? 1.0),
-      voiceRate: Number(row.voiceRate ?? seed?.voiceRate ?? 1.0),
       sampleVoices: {
         support: String(sampleVoices.support ?? seed?.sampleVoices.support ?? ''),
         counter: String(sampleVoices.counter ?? seed?.sampleVoices.counter ?? ''),
         paradox: String(sampleVoices.paradox ?? seed?.sampleVoices.paradox ?? ''),
       },
-      isLead: Boolean(row.isLead),
-      voicesCount: Number(row.voicesCount ?? seed?.voicesCount ?? 0),
+      isLead: guildRank === 'MASTER',
       era: row.era ?? null,
       visibility: row.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
       isCanonical: Boolean(row.isCanonical ?? seed),
@@ -233,14 +310,13 @@ export class HeroesService implements OnModuleInit {
             id, handle, flow_id AS "flowId", owner_profile_id::text AS "ownerProfileId",
             name, title, category, category_label AS "categoryLabel",
             avatar_icon AS "avatarIcon", avatar_image_url AS "avatarImageUrl",
-            accent_color AS "accentColor", rank_label AS "rankLabel",
+            accent_color AS "accentColor", rank_label AS "rankLabel", guild_rank AS "guildRank",
             quote, paradox_philosophy AS "paradoxPhilosophy", favorite_desire AS "favoriteDesire",
             COALESCE(affinities, '{}'::text[]) AS affinities,
             COALESCE(skills, '[]'::jsonb) AS skills,
-            traits, sample_voices AS "sampleVoices",
+            sample_voices AS "sampleVoices",
             tower, engineering_role AS "engineeringRole", everyday_role AS "everydayRole",
             COALESCE(work_conditions, '{}'::text[]) AS "workConditions",
-            voice_pitch AS "voicePitch", voice_rate AS "voiceRate", voices_count AS "voicesCount",
             era, visibility, is_lead AS "isLead", is_canonical AS "isCanonical",
             created_at AS "createdAt", updated_at AS "updatedAt"
           FROM heroes
@@ -270,14 +346,13 @@ export class HeroesService implements OnModuleInit {
             id, handle, flow_id AS "flowId", owner_profile_id::text AS "ownerProfileId",
             name, title, category, category_label AS "categoryLabel",
             avatar_icon AS "avatarIcon", avatar_image_url AS "avatarImageUrl",
-            accent_color AS "accentColor", rank_label AS "rankLabel",
+            accent_color AS "accentColor", rank_label AS "rankLabel", guild_rank AS "guildRank",
             quote, paradox_philosophy AS "paradoxPhilosophy", favorite_desire AS "favoriteDesire",
             COALESCE(affinities, '{}'::text[]) AS affinities,
             COALESCE(skills, '[]'::jsonb) AS skills,
-            traits, sample_voices AS "sampleVoices",
+            sample_voices AS "sampleVoices",
             tower, engineering_role AS "engineeringRole", everyday_role AS "everydayRole",
             COALESCE(work_conditions, '{}'::text[]) AS "workConditions",
-            voice_pitch AS "voicePitch", voice_rate AS "voiceRate", voices_count AS "voicesCount",
             era, visibility, is_lead AS "isLead", is_canonical AS "isCanonical",
             created_at AS "createdAt", updated_at AS "updatedAt"
           FROM heroes
@@ -331,6 +406,11 @@ export class HeroesService implements OnModuleInit {
       ? (dto.tower.toUpperCase() as ArenaTower)
       : undefined;
 
+    const guildRank: GuildRank =
+      dto.guildRank !== undefined && isValidGuildRank(dto.guildRank) && caller?.isAdmin
+        ? (dto.guildRank.trim().toUpperCase() as GuildRank)
+        : 'INITIATE';
+
     const now = new Date().toISOString();
     const record: HeroCardProfileDto = {
       id,
@@ -344,7 +424,8 @@ export class HeroesService implements OnModuleInit {
       avatarIcon: dto.avatarIcon?.trim() || 'alisa',
       avatarImageUrl: dto.avatarImageUrl?.trim() || null,
       accentColor,
-      rankLabel: dto.rankLabel?.trim() || 'Резидент',
+      guildRank,
+      rankLabel: getGuildRankLabel(guildRank),
       quote: dto.quote?.trim() || `${name} выходит на связь в ленте героев!`,
       paradoxPhilosophy:
         dto.paradoxPhilosophy?.trim() || 'Живой диалог и сотворчество важнее шаблонов.',
@@ -357,20 +438,12 @@ export class HeroesService implements OnModuleInit {
       ...(dto.engineeringRole?.trim() ? { engineeringRole: dto.engineeringRole.trim() } : {}),
       ...(dto.everydayRole?.trim() ? { everydayRole: dto.everydayRole.trim() } : {}),
       ...(Array.isArray(dto.workConditions) ? { workConditions: dto.workConditions } : {}),
-      traits: {
-        charisma: Number(dto.traits?.charisma ?? 85),
-        analytical: Number(dto.traits?.analytical ?? 80),
-        rebelVersus: Number(dto.traits?.rebelVersus ?? 70),
-      },
-      voicePitch: Number(dto.voicePitch ?? 1.0),
-      voiceRate: Number(dto.voiceRate ?? 1.0),
       sampleVoices: {
         support: dto.sampleVoices?.support?.trim() || `Отличная идея — ${name} в деле!`,
         counter: dto.sampleVoices?.counter?.trim() || `Давайте взглянем под другим углом.`,
         paradox: dto.sampleVoices?.paradox?.trim() || `Иногда лучший ход — сместить перспективу.`,
       },
-      isLead: false,
-      voicesCount: 0,
+      isLead: guildRank === 'MASTER',
       era: dto.era?.trim() || null,
       visibility: dto.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
       isCanonical: false,
@@ -385,16 +458,16 @@ export class HeroesService implements OnModuleInit {
         `
           INSERT INTO heroes (
             id, handle, flow_id, owner_profile_id, name, title, category, category_label,
-            avatar_icon, avatar_image_url, accent_color, rank_label, quote, paradox_philosophy,
-            favorite_desire, affinities, skills, traits, sample_voices,
+            avatar_icon, avatar_image_url, accent_color, rank_label, guild_rank, quote, paradox_philosophy,
+            favorite_desire, affinities, skills, sample_voices,
             tower, engineering_role, everyday_role, work_conditions,
-            voice_pitch, voice_rate, voices_count, era, visibility, is_lead, is_canonical
+            era, visibility, is_lead, is_canonical
           ) VALUES (
             $1, $2, $3, $4::uuid, $5, $6, $7, $8,
-            $9, $10, $11, $12, $13, $14,
-            $15, $16, $17::jsonb, $18::jsonb, $19::jsonb,
+            $9, $10, $11, $12, $13, $14, $15,
+            $16, $17, $18::jsonb, $19::jsonb,
             $20, $21, $22, $23,
-            $24, $25, $26, $27, $28, $29, FALSE
+            $24, $25, $26, FALSE
           )
         `,
         [
@@ -410,20 +483,17 @@ export class HeroesService implements OnModuleInit {
           record.avatarImageUrl ?? null,
           record.accentColor,
           record.rankLabel,
+          record.guildRank,
           record.quote,
           record.paradoxPhilosophy,
           record.favoriteDesire,
           record.affinities,
           JSON.stringify(record.skills ?? []),
-          JSON.stringify(record.traits),
           JSON.stringify(record.sampleVoices),
           record.tower ?? null,
           record.engineeringRole ?? null,
           record.everydayRole ?? null,
           record.workConditions ?? [],
-          record.voicePitch,
-          record.voiceRate,
-          record.voicesCount,
           record.era ?? null,
           record.visibility ?? 'PUBLIC',
           record.isLead,
@@ -452,6 +522,28 @@ export class HeroesService implements OnModuleInit {
     return record;
   }
 
+  async assertCanChangeRank(
+    target: HeroCardProfileDto,
+    nextRank: GuildRank,
+    caller?: HeroCallerContext,
+  ): Promise<void> {
+    if (nextRank === target.guildRank) return;
+    if (caller?.isAdmin) return;
+    if (caller?.profileId) {
+      const heroes = await this.findAll();
+      const ownsMaster = heroes.some(
+        (h) =>
+          h.ownerProfileId === caller.profileId &&
+          h.guildRank === 'MASTER' &&
+          (!h.tower || h.tower === target.tower),
+      );
+      if (ownsMaster) return;
+    }
+    throw new ForbiddenException(
+      'Изменять звание персонажа может только Мастер башни (MASTER) или администратор.',
+    );
+  }
+
   async updateHero(
     idOrHandle: string,
     dto: UpdateHeroDto,
@@ -459,6 +551,17 @@ export class HeroesService implements OnModuleInit {
   ): Promise<HeroCardProfileDto> {
     const existing = await this.findOne(idOrHandle);
     this.assertCanMutateHero(existing, caller);
+
+    let nextRank: GuildRank = existing.guildRank;
+    if (dto.guildRank !== undefined) {
+      if (!isValidGuildRank(dto.guildRank)) {
+        throw new BadRequestException(`Недопустимое звание '${String(dto.guildRank)}'.`);
+      }
+      nextRank = dto.guildRank.trim().toUpperCase() as GuildRank;
+      await this.assertCanChangeRank(existing, nextRank, caller);
+    }
+
+    const rankComment = dto.rankComment?.trim() || '';
 
     const next: HeroCardProfileDto = {
       ...existing,
@@ -472,7 +575,9 @@ export class HeroesService implements OnModuleInit {
       ...(dto.accentColor !== undefined && VALID_ACCENT_SET.has(dto.accentColor)
         ? { accentColor: dto.accentColor }
         : {}),
-      ...(dto.rankLabel !== undefined ? { rankLabel: dto.rankLabel.trim() } : {}),
+      guildRank: nextRank,
+      rankLabel: getGuildRankLabel(nextRank),
+      isLead: nextRank === 'MASTER',
       ...(dto.quote !== undefined ? { quote: dto.quote.trim() } : {}),
       ...(dto.paradoxPhilosophy !== undefined ? { paradoxPhilosophy: dto.paradoxPhilosophy.trim() } : {}),
       ...(dto.favoriteDesire !== undefined ? { favoriteDesire: dto.favoriteDesire.trim() } : {}),
@@ -483,20 +588,6 @@ export class HeroesService implements OnModuleInit {
       ...(dto.workConditions !== undefined ? { workConditions: dto.workConditions } : {}),
       ...(dto.era !== undefined ? { era: dto.era ?? null } : {}),
       ...(dto.visibility !== undefined ? { visibility: dto.visibility } : {}),
-      ...(dto.isLead !== undefined ? { isLead: Boolean(dto.isLead) } : {}),
-      traits: {
-        charisma: Number(dto.traits?.charisma ?? existing.traits.charisma),
-        analytical: Number(dto.traits?.analytical ?? existing.traits.analytical),
-        rebelVersus: Number(dto.traits?.rebelVersus ?? existing.traits.rebelVersus),
-      },
-      voicePitch:
-        dto.voicePitch !== undefined && Number.isFinite(Number(dto.voicePitch))
-          ? Math.min(2, Math.max(0.5, Number(dto.voicePitch)))
-          : existing.voicePitch,
-      voiceRate:
-        dto.voiceRate !== undefined && Number.isFinite(Number(dto.voiceRate))
-          ? Math.min(2, Math.max(0.5, Number(dto.voiceRate)))
-          : existing.voiceRate,
       sampleVoices: {
         support: dto.sampleVoices?.support ?? existing.sampleVoices.support,
         counter: dto.sampleVoices?.counter ?? existing.sampleVoices.counter,
@@ -518,21 +609,19 @@ export class HeroesService implements OnModuleInit {
             avatar_icon = $6,
             accent_color = $7,
             rank_label = $8,
-            quote = $9,
-            paradox_philosophy = $10,
-            favorite_desire = $11,
-            affinities = $12,
-            tower = $13,
-            engineering_role = $14,
-            everyday_role = $15,
-            work_conditions = $16,
-            era = $17,
-            visibility = $18,
-            is_lead = $19,
-            traits = $20::jsonb,
+            guild_rank = $9,
+            quote = $10,
+            paradox_philosophy = $11,
+            favorite_desire = $12,
+            affinities = $13,
+            tower = $14,
+            engineering_role = $15,
+            everyday_role = $16,
+            work_conditions = $17,
+            era = $18,
+            visibility = $19,
+            is_lead = $20,
             sample_voices = $21::jsonb,
-            voice_pitch = $22,
-            voice_rate = $23,
             updated_at = NOW()
           WHERE id = $1
         `,
@@ -545,6 +634,7 @@ export class HeroesService implements OnModuleInit {
           next.avatarIcon,
           next.accentColor,
           next.rankLabel,
+          next.guildRank,
           next.quote,
           next.paradoxPhilosophy,
           next.favoriteDesire,
@@ -556,10 +646,7 @@ export class HeroesService implements OnModuleInit {
           next.era ?? null,
           next.visibility ?? 'PUBLIC',
           next.isLead,
-          JSON.stringify(next.traits),
           JSON.stringify(next.sampleVoices),
-          next.voicePitch,
-          next.voiceRate,
         ],
       );
     } catch {
@@ -579,7 +666,6 @@ export class HeroesService implements OnModuleInit {
 
     checkField('имя', existing.name, next.name);
     checkField('описание', existing.title, next.title);
-    checkField('ранг', existing.rankLabel, next.rankLabel);
     checkField('цитата', existing.quote, next.quote);
     checkField('философия', existing.paradoxPhilosophy, next.paradoxPhilosophy);
     checkField('цель', existing.favoriteDesire, next.favoriteDesire);
@@ -588,6 +674,26 @@ export class HeroesService implements OnModuleInit {
     checkField('эпоха', existing.era, next.era);
     checkField('теги', existing.affinities, next.affinities);
     checkField('условия', existing.workConditions, next.workConditions);
+
+    if (existing.guildRank !== next.guildRank) {
+      void this.bus?.publish({
+        domain: 'hero',
+        event: 'rank_changed',
+        dedupKey: `hero:rank:${next.id}:${existing.guildRank}:${next.guildRank}:${Date.now()}`,
+        tags: ['hero', 'rank-changed', 'chronology', ...(next.tower ? [`tower:${next.tower.toLowerCase()}`] : [])],
+        payload: {
+          heroId: next.id,
+          name: next.name,
+          tower: next.tower ?? null,
+          fromRank: existing.guildRank,
+          toRank: next.guildRank,
+          fromRankLabel: getGuildRankLabel(existing.guildRank),
+          toRankLabel: getGuildRankLabel(next.guildRank),
+          comment: rankComment || null,
+          changedByProfileId: caller?.profileId ?? null,
+        },
+      });
+    }
 
     if ((existing.tower ?? null) !== (next.tower ?? null)) {
       void this.bus?.publish({

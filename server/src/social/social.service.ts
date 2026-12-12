@@ -27,6 +27,7 @@ import {
   CreateHeroPostDto,
   CreateHeroRelationDto,
   ReactHeroPostDto,
+  UpdateHeroPostDto,
   VALID_INTENTS,
   VALID_RELATION_TYPES,
 } from './social.dto';
@@ -174,60 +175,6 @@ const STARTER_POSTS: RawPostRecord[] = [
     updatedAt: '2026-11-29T01:30:00.000Z',
   },
   {
-    id: 'seed-post-ansy-cyber-city',
-    heroId: 'actor-ansy',
-    coHeroId: 'actor-alisa',
-    authorProfileId: null,
-    parentPostId: null,
-    postType: 'proposal',
-    intent: 'showcase',
-    eventKind: 'manual',
-    sourceApp: 'lemon-heroes',
-    eventMeta: {},
-    externalEventId: null,
-    tower: 'FIRE',
-    title: 'Карточка Анси: Светлый и Тёмный образы · Житель Cyber City (Эпоха Киберпанка)',
-    text: 'Сигнал присутствия активен! В светлом образе — пиджак и листовка; в тёмном — кепка и джоггеры. Ищу соавторов для новых карточек эпохи киберпанка. #era:cyberpunk #vector:cyber-city-resident #vector:signal-presence',
-    moodEmoji: '⚡',
-    vectorTag: 'cyber-city-resident',
-    tags: ['era:cyberpunk', 'vector:cyber-city-resident', 'vector:signal-presence', 'fire'],
-    mediaAttachments: [],
-    cardId: 'card-ansy-cyber-city',
-    isPinned: true,
-    seasonsNoteId: null,
-    seasonsFeedSlug: 'character-actor-ansy',
-    seasonsSyncedAt: null,
-    createdAt: '2026-11-29T20:25:00.000Z',
-    updatedAt: '2026-11-29T20:25:00.000Z',
-  },
-  {
-    id: 'seed-post-professor-reply-ansy',
-    heroId: 'actor-professor',
-    coHeroId: null,
-    authorProfileId: null,
-    parentPostId: 'seed-post-ansy-cyber-city',
-    postType: 'dialogue',
-    intent: 'support',
-    eventKind: 'manual',
-    sourceApp: 'lemon-heroes',
-    eventMeta: {},
-    externalEventId: null,
-    tower: 'FIRE',
-    title: null,
-    text: 'Башня Огня подтверждает: сигналы присутствия и строгие метаданные эпохи отлично ложатся в единый реестр карточек!',
-    moodEmoji: '🧠',
-    vectorTag: 'cyber-city-resident',
-    tags: ['fire', '4-towers'],
-    mediaAttachments: [],
-    cardId: null,
-    isPinned: false,
-    seasonsNoteId: null,
-    seasonsFeedSlug: 'character-actor-professor',
-    seasonsSyncedAt: null,
-    createdAt: '2026-11-29T20:40:00.000Z',
-    updatedAt: '2026-11-29T20:40:00.000Z',
-  },
-  {
     id: 'seed-post-yunosha-air-vibe',
     heroId: 'actor-yunosha',
     coHeroId: null,
@@ -339,6 +286,9 @@ export class SocialService implements OnModuleInit {
       for (const p of STARTER_POSTS) {
         await this.insertPostRow(p);
       }
+    } else {
+      // Remove retired Ansy Cyber City seed news if it was previously seeded
+      await this.db.query(`DELETE FROM hero_posts WHERE id = $1`, ['seed-post-ansy-cyber-city']);
     }
     const relRes = await this.db.query<{ total: string }>('SELECT COUNT(*)::text AS total FROM hero_relations');
     if (Number(relRes.rows[0]?.total ?? 0) === 0) {
@@ -491,8 +441,8 @@ export class SocialService implements OnModuleInit {
       return { posts, reactions };
     } catch {
       return {
-        posts: Array.from(this.memoryPosts.values()).sort((a, b) =>
-          b.createdAt.localeCompare(a.createdAt),
+        posts: Array.from(this.memoryPosts.values()).sort(
+          (a, b) => Number(b.isPinned) - Number(a.isPinned) || b.createdAt.localeCompare(a.createdAt),
         ),
         reactions: Array.from(this.memoryReactions.values()),
       };
@@ -673,13 +623,106 @@ export class SocialService implements OnModuleInit {
     return roots.slice(offset, offset + limit);
   }
 
+  private async findRawPostById(postId: string): Promise<RawPostRecord | null> {
+    const cleanId = (postId || '').trim();
+    if (!cleanId) return null;
+    try {
+      const rows = await this.queryPostRows('WHERE id = $1 LIMIT 1', [cleanId]);
+      if (rows[0]) return rows[0];
+    } catch {
+      // Memory fallback below
+    }
+    return this.memoryPosts.get(cleanId) ?? null;
+  }
+
+  private async assertCanMutatePost(post: RawPostRecord, caller?: HeroCallerContext): Promise<void> {
+    try {
+      const hero = await this.heroesService.findOne(post.heroId);
+      this.heroesService.assertCanMutateHero(hero, caller);
+    } catch (err) {
+      if (err instanceof NotFoundException) return;
+      throw err;
+    }
+  }
+
   async getPost(postId: string): Promise<HeroPostDto> {
-    const all = await this.listFeed({ includeReplies: true, limit: 100 });
-    const found = all.find((p) => p.id === postId);
-    if (!found) {
+    const raw = await this.findRawPostById(postId);
+    if (!raw) {
       throw new NotFoundException(`Пост '${postId}' не найден.`);
     }
-    return found;
+    const all = await this.listFeed({
+      heroId: raw.heroId,
+      includeReplies: true,
+      limit: 100,
+    });
+    const found = all.find((p) => p.id === raw.id);
+    if (found) return found;
+
+    const allWithReplies = await this.listFeed({ includeReplies: true, limit: 100 });
+    const fallbackFound = allWithReplies.find((p) => p.id === raw.id);
+    if (!fallbackFound) {
+      throw new NotFoundException(`Пост '${postId}' не найден.`);
+    }
+    return fallbackFound;
+  }
+
+  async updatePost(
+    postId: string,
+    dto: UpdateHeroPostDto,
+    caller?: HeroCallerContext,
+  ): Promise<HeroPostDto> {
+    const cleanId = (postId || '').trim();
+    const existing = await this.findRawPostById(cleanId);
+    if (!existing) {
+      throw new NotFoundException(`Пост '${postId}' не найден.`);
+    }
+    await this.assertCanMutatePost(existing, caller);
+
+    const nextPinned = dto.isPinned !== undefined ? Boolean(dto.isPinned) : existing.isPinned;
+    const now = new Date().toISOString();
+
+    const mem = this.memoryPosts.get(cleanId);
+    if (mem) {
+      mem.isPinned = nextPinned;
+      mem.updatedAt = now;
+    }
+
+    try {
+      await this.db.query(
+        `
+          UPDATE hero_posts
+          SET is_pinned = $2,
+              updated_at = $3::timestamptz
+          WHERE id = $1
+        `,
+        [cleanId, nextPinned, now],
+      );
+    } catch {
+      // Memory fallback updated
+    }
+
+    return this.getPost(cleanId);
+  }
+
+  async deletePost(
+    postId: string,
+    caller?: HeroCallerContext,
+  ): Promise<{ deleted: boolean; id: string }> {
+    const cleanId = (postId || '').trim();
+    const existing = await this.findRawPostById(cleanId);
+    if (!existing) {
+      throw new NotFoundException(`Пост '${postId}' не найден.`);
+    }
+    await this.assertCanMutatePost(existing, caller);
+
+    this.removeMemoryPostAndReplies(cleanId);
+    try {
+      await this.db.query(`DELETE FROM hero_posts WHERE id = $1`, [cleanId]);
+    } catch {
+      // Memory fallback updated
+    }
+
+    return { deleted: true, id: cleanId };
   }
 
   async createPost(

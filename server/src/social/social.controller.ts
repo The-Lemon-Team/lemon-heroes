@@ -5,6 +5,7 @@ import {
   Get,
   Headers,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -12,7 +13,12 @@ import {
 import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/auth-context.middleware';
 import type { HeroCallerContext } from '../heroes/heroes.service';
-import { CreateHeroPostDto, CreateHeroRelationDto, ReactHeroPostDto } from './social.dto';
+import {
+  CreateHeroPostDto,
+  CreateHeroRelationDto,
+  ReactHeroPostDto,
+  UpdateHeroPostDto,
+} from './social.dto';
 import { SocialService } from './social.service';
 
 @ApiTags('social')
@@ -85,6 +91,30 @@ export class SocialController {
     @Headers('x-profile-id') profileId?: string,
   ) {
     return this.socialService.createPost(dto, this.callerFromReq(req, profileId));
+  }
+
+  @Patch('social/posts/:postId')
+  @ApiOperation({ summary: 'Update a hero social post (e.g. pin or unpin)' })
+  @ApiParam({ name: 'postId' })
+  @ApiBody({ type: UpdateHeroPostDto })
+  updatePost(
+    @Param('postId') postId: string,
+    @Body() dto: UpdateHeroPostDto,
+    @Req() req?: AuthenticatedRequest,
+    @Headers('x-profile-id') profileId?: string,
+  ) {
+    return this.socialService.updatePost(postId, dto, this.callerFromReq(req, profileId));
+  }
+
+  @Delete('social/posts/:postId')
+  @ApiOperation({ summary: 'Delete a hero social post and its replies' })
+  @ApiParam({ name: 'postId' })
+  deletePost(
+    @Param('postId') postId: string,
+    @Req() req?: AuthenticatedRequest,
+    @Headers('x-profile-id') profileId?: string,
+  ) {
+    return this.socialService.deletePost(postId, this.callerFromReq(req, profileId));
   }
 
   @Post('social/posts/:postId/react')
