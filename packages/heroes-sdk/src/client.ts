@@ -7,11 +7,14 @@ import type {
   AwardTowerAchievementInput,
   CharacterShowcaseResponseDto,
   CollectibleHeroCardDto,
+  CreatePortfolioItemInput,
   HeroFeedEventCategory,
   HeroFeedEventKind,
   HeroPathwayEventDto,
+  HeroPortfolioItemDto,
   HeroPostDto,
   ListHeroesQuery,
+  ListPortfolioQuery,
   MatchHeroesForTaskInput,
   StudioPromptEntryDto,
   StudioPromptsPageDto,
@@ -19,6 +22,7 @@ import type {
   TowerAssetDto,
   TowerDetailDto,
   TowerDto,
+  UpdatePortfolioItemInput,
 } from './types';
 
 export interface HeroesApiClientOptions {
@@ -154,6 +158,47 @@ export class HeroesApiClient {
     if (opts?.tower) params.set('tower', opts.tower);
     const qs = params.toString();
     return this.requestJson<CollectibleHeroCardDto[]>(`/cards${qs ? `?${qs}` : ''}`);
+  }
+
+  async listPortfolio(query: ListPortfolioQuery = {}): Promise<HeroPortfolioItemDto[]> {
+    const params = new URLSearchParams();
+    if (query.heroId) params.set('heroId', query.heroId);
+    if (query.skillId) params.set('skillId', query.skillId);
+    if (query.workType) params.set('workType', query.workType);
+    if (query.tower) params.set('tower', query.tower);
+    if (query.era) params.set('era', query.era);
+    if (query.featured) params.set('featured', 'true');
+    if (query.synergyOnly) params.set('synergyOnly', 'true');
+    if (query.search) params.set('search', query.search);
+    const qs = params.toString();
+    return this.requestJson<HeroPortfolioItemDto[]>(`/portfolio${qs ? `?${qs}` : ''}`);
+  }
+
+  async getPortfolioItem(idOrSlug: string): Promise<HeroPortfolioItemDto> {
+    return this.requestJson<HeroPortfolioItemDto>(`/portfolio/${encodeURIComponent(idOrSlug)}`);
+  }
+
+  async createPortfolioItem(input: CreatePortfolioItemInput): Promise<HeroPortfolioItemDto> {
+    return this.requestJson<HeroPortfolioItemDto>('/portfolio', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  async updatePortfolioItem(
+    idOrSlug: string,
+    input: UpdatePortfolioItemInput,
+  ): Promise<HeroPortfolioItemDto> {
+    return this.requestJson<HeroPortfolioItemDto>(`/portfolio/${encodeURIComponent(idOrSlug)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  }
+
+  async deletePortfolioItem(idOrSlug: string): Promise<{ ok: boolean; id: string }> {
+    return this.requestJson<{ ok: boolean; id: string }>(`/portfolio/${encodeURIComponent(idOrSlug)}`, {
+      method: 'DELETE',
+    });
   }
 
   async listFeed(opts?: {

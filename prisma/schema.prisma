@@ -104,6 +104,7 @@ model Hero {
   ownerProfile      Profile?             @relation(fields: [ownerProfileId], references: [id], onDelete: SetNull)
   showcaseAssets    HeroShowcaseAsset[]
   cards             HeroCard[]
+  portfolioItems    HeroPortfolioItem[]
   posts             HeroPost[]           @relation("HeroAuthorPosts")
   coPosts           HeroPost[]           @relation("HeroCoAuthorPosts")
   outgoingRelations HeroRelation[]       @relation("HeroOutgoingRelations")
@@ -174,6 +175,38 @@ model HeroCard {
   @@map("hero_cards")
 }
 
+model HeroPortfolioItem {
+  id               String   @id
+  heroId           String   @map("hero_id")
+  slug             String   @unique
+  title            String
+  subtitle         String?
+  description      String?
+  workType         String   @default("EXAMPLE") @map("work_type")
+  skillIds         String[] @default([]) @map("skill_ids")
+  assetIds         String[] @default([]) @map("asset_ids")
+  coverUrl         String?  @map("cover_url")
+  thumbnailUrl     String?  @map("thumbnail_url")
+  mediaAssetId     String?  @map("media_asset_id")
+  era              String?
+  style            String?
+  prompt           String?
+  resultUrl        String?  @map("result_url")
+  tags             String[] @default([])
+  metrics          Json     @default("{}")
+  isFeatured       Boolean  @default(false) @map("is_featured")
+  sortOrder        Int      @default(0) @map("sort_order")
+  visibility       String   @default("PUBLIC")
+  createdByProfile String?  @map("created_by_profile_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  hero Hero @relation(fields: [heroId], references: [id], onDelete: Cascade)
+
+  @@index([heroId])
+  @@map("hero_portfolio_items")
+}
+
 model HeroRelation {
   id               String           @id
   sourceHeroId     String           @map("source_hero_id")
@@ -207,6 +240,7 @@ model HeroPost {
   tags             String[]  @default([])
   mediaAttachments Json      @default("[]") @map("media_attachments")
   cardId           String?   @map("card_id")
+  portfolioItemId  String?   @map("portfolio_item_id")
   isPinned         Boolean   @default(false) @map("is_pinned")
   seasonsNoteId    String?   @map("seasons_note_id")
   seasonsFeedSlug  String?   @map("seasons_feed_slug")

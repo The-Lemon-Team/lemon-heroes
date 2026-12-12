@@ -8,6 +8,9 @@ import type {
   ArenaActorCardDto,
   ArenaActorCategory,
   ArenaTower,
+  HeroPhraseItemDto,
+  HeroPhraseKind,
+  HeroSampleVoicesDto,
 } from './actors.seed';
 import type { TowerElement } from './towers.seed';
 import type { GuildRank, GuildRankMeta } from './ranks';
@@ -22,6 +25,9 @@ export type {
   ArenaTower,
   GuildRank,
   GuildRankMeta,
+  HeroPhraseItemDto,
+  HeroPhraseKind,
+  HeroSampleVoicesDto,
   TowerElement,
 };
 
@@ -75,6 +81,7 @@ export type ShowcaseAssetSlot =
   | 'ATTENTION_HOOK'
   | 'VECTOR_EXAMPLE'
   | 'DECISION_CARD'
+  | 'SKIN_ERA'
   | 'GALLERY';
 
 export type ShowcaseAssetIntent =
@@ -133,6 +140,7 @@ export interface CharacterViewNoteDto {
   tags: string[];
   mediaAttachments: HeroMediaAttachmentDto[];
   cardId?: string | null;
+  portfolioItemId?: string | null;
   isPinnedToHero: boolean;
   votesCount: number;
   seasonsNoteId: string | null;
@@ -153,6 +161,7 @@ export interface CharacterShowcaseResponseDto {
   folderPath: string;
   seasonsFeedSlug: string;
   assets: CharacterShowcaseAssetDto[];
+  portfolio?: HeroPortfolioItemDto[];
   views: CharacterViewNoteDto[];
   developmentVectors: CharacterDevelopmentVectorDto[];
   seasonsFeed: {
@@ -167,7 +176,104 @@ export interface CharacterShowcaseResponseDto {
     summaryPromptHint: string;
     primarySkills?: Array<{ id: string; name: string; category: string; level: number }>;
     skillTags?: string[];
+    portfolioWorksBySkill?: Record<string, Array<{ id: string; title: string; workType: HeroPortfolioWorkType }>>;
   };
+}
+
+export type HeroPortfolioWorkType = 'EXAMPLE' | 'CASE' | 'CONCEPT' | 'SYNERGY';
+
+export interface HeroPortfolioItemDto {
+  id: string;
+  heroId: string;
+  heroName?: string;
+  heroHandle?: string;
+  heroAvatarIcon?: string;
+  heroAvatarImageUrl?: string | null;
+  heroAccentColor?: ArenaAccentColor;
+  heroTower?: ArenaTower | null;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  workType: HeroPortfolioWorkType;
+  skillIds: string[];
+  assetIds: string[];
+  coverUrl: string | null;
+  thumbnailUrl: string | null;
+  mediaAssetId: string | null;
+  era: string | null;
+  style: string | null;
+  prompt: string | null;
+  resultUrl: string | null;
+  tags: string[];
+  metrics: Record<string, unknown>;
+  isFeatured: boolean;
+  sortOrder: number;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  createdByProfileId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListPortfolioQuery {
+  heroId?: string;
+  skillId?: string;
+  workType?: HeroPortfolioWorkType | string;
+  tower?: ArenaTower | string;
+  era?: string;
+  featured?: boolean;
+  synergyOnly?: boolean;
+  search?: string;
+}
+
+export interface CreatePortfolioItemInput {
+  heroId: string;
+  slug?: string;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  workType?: HeroPortfolioWorkType;
+  skillIds: string[];
+  assetIds?: string[];
+  coverUrl?: string;
+  thumbnailUrl?: string;
+  mediaAssetId?: string;
+  dataBase64?: string;
+  filename?: string;
+  mimeType?: string;
+  era?: string;
+  style?: string;
+  prompt?: string;
+  resultUrl?: string;
+  tags?: string[];
+  metrics?: Record<string, unknown>;
+  isFeatured?: boolean;
+  sortOrder?: number;
+  visibility?: 'PUBLIC' | 'PRIVATE';
+}
+
+export interface UpdatePortfolioItemInput {
+  title?: string;
+  subtitle?: string | null;
+  description?: string | null;
+  workType?: HeroPortfolioWorkType;
+  skillIds?: string[];
+  assetIds?: string[];
+  coverUrl?: string | null;
+  thumbnailUrl?: string | null;
+  mediaAssetId?: string | null;
+  dataBase64?: string;
+  filename?: string;
+  mimeType?: string;
+  era?: string | null;
+  style?: string | null;
+  prompt?: string | null;
+  resultUrl?: string | null;
+  tags?: string[];
+  metrics?: Record<string, unknown>;
+  isFeatured?: boolean;
+  sortOrder?: number;
+  visibility?: 'PUBLIC' | 'PRIVATE';
 }
 
 export type HeroCardType = 'IDENTITY' | 'SKIN' | 'DECISION' | 'ERA';
@@ -342,6 +448,8 @@ export type HeroFeedEventKind =
   | 'music_added'
   | 'card_created'
   | 'card_updated'
+  | 'portfolio_created'
+  | 'portfolio_updated'
   | 'tower_changed'
   | 'rank_changed'
   | 'waypoint_updated'
@@ -457,6 +565,7 @@ export interface HeroPostDto {
   tags: string[];
   mediaAttachments: HeroMediaAttachmentDto[];
   cardId: string | null;
+  portfolioItemId?: string | null;
   isPinned: boolean;
   reactions: HeroPostReactionSummaryDto[];
   repliesCount: number;

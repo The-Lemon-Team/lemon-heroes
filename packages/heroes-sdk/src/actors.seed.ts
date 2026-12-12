@@ -5,6 +5,21 @@ export type { ActorSkillCategory, ActorSkillDto, ActorSkillLevel };
 export type ArenaAccentColor = 'amber' | 'emerald' | 'indigo' | 'rose' | 'cyan' | 'violet';
 export type ArenaActorCategory = 'HUMAN' | 'MYTHIC' | 'CYBER' | 'SAGE';
 export type ArenaTower = 'FIRE' | 'AIR' | 'EARTH' | 'WATER';
+export type HeroPhraseKind = 'paradox' | 'quote' | 'support' | 'counter';
+
+export interface HeroPhraseItemDto {
+  id: string;
+  kind: HeroPhraseKind;
+  label?: string;
+  text: string;
+}
+
+export interface HeroSampleVoicesDto {
+  support: string;
+  counter: string;
+  paradox: string;
+  phrases?: HeroPhraseItemDto[];
+}
 
 export interface ArenaActorCardDto {
   id: string;
@@ -29,11 +44,7 @@ export interface ArenaActorCardDto {
   everydayRole?: string;
   workConditions?: string[];
   guildRank: GuildRank;
-  sampleVoices: {
-    support: string;
-    counter: string;
-    paradox: string;
-  };
+  sampleVoices: HeroSampleVoicesDto;
   isLead: boolean;
   createdAt?: string;
 }
