@@ -6,7 +6,7 @@ export class CreateShowcaseAssetDto {
   mediaAssetId?: string;
 
   @ApiPropertyOptional({
-    enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'GALLERY'],
+    enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'SKIN_ERA', 'GALLERY'],
     default: 'GALLERY',
   })
   slot?: ShowcaseAssetSlot;

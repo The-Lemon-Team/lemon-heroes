@@ -131,6 +131,28 @@ export function createHttpHeroesMcpBackend(
         method: 'PATCH',
         body: JSON.stringify(dto),
       }),
+    listPortfolio: (q) => {
+      const p = new URLSearchParams();
+      if (q?.heroId) p.set('heroId', String(q.heroId));
+      if (q?.skillId) p.set('skillId', String(q.skillId));
+      if (q?.workType) p.set('workType', String(q.workType));
+      if (q?.tower) p.set('tower', String(q.tower));
+      if (q?.era) p.set('era', String(q.era));
+      if (q?.featured) p.set('featured', 'true');
+      if (q?.synergyOnly) p.set('synergyOnly', 'true');
+      if (q?.search) p.set('search', String(q.search));
+      const qs = p.toString();
+      return req(`/portfolio${qs ? `?${qs}` : ''}`);
+    },
+    createPortfolioItem: (dto) =>
+      req('/portfolio', { method: 'POST', body: JSON.stringify(dto) }),
+    updatePortfolioItem: (itemId, dto) =>
+      req(`/portfolio/${encodeURIComponent(itemId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(dto),
+      }),
+    deletePortfolioItem: (itemId) =>
+      req(`/portfolio/${encodeURIComponent(itemId)}`, { method: 'DELETE' }),
     listFeed: (q) => {
       const p = new URLSearchParams();
       if (q?.tower) p.set('tower', String(q.tower));

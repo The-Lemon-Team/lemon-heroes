@@ -15,6 +15,8 @@ import type {
   CharacterShowcaseResponseDto,
   CharacterViewNoteDto,
   CollectibleHeroCardDto,
+  HeroPortfolioItemDto,
+  HeroPortfolioWorkType,
   HeroRelationDto,
   ShowcaseAssetIntent,
   ShowcaseAssetSlot,
@@ -26,6 +28,7 @@ import { DatabaseService } from '../database/database.service';
 import { HeroesBusService } from '../events/heroes-bus.service';
 import { HeroCallerContext, HeroesService } from '../heroes/heroes.service';
 import { MediaSeasonsService } from '../media/media-seasons.service';
+import { PortfolioService } from '../portfolio/portfolio.service';
 import { SocialService } from '../social/social.service';
 import {
   CreateCharacterViewNoteDto,
@@ -40,6 +43,7 @@ const VALID_SLOTS = new Set<ShowcaseAssetSlot>([
   'ATTENTION_HOOK',
   'VECTOR_EXAMPLE',
   'DECISION_CARD',
+  'SKIN_ERA',
   'GALLERY',
 ]);
 
@@ -53,6 +57,7 @@ const VALID_INTENTS = new Set<ShowcaseAssetIntent>([
 
 export interface HeroShowcaseExtendedResponseDto extends CharacterShowcaseResponseDto {
   cards: CollectibleHeroCardDto[];
+  portfolio: HeroPortfolioItemDto[];
   relations: {
     outgoing: HeroRelationDto[];
     incoming: HeroRelationDto[];
@@ -73,6 +78,7 @@ export class ShowcaseService implements OnModuleInit {
     private readonly cardsService: CardsService,
     private readonly socialService: SocialService,
     @Optional() private readonly bus?: HeroesBusService,
+    @Optional() private readonly portfolioService?: PortfolioService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -134,12 +140,13 @@ export class ShowcaseService implements OnModuleInit {
     const folderPath = `universe/characters/${hero.id}`;
     const seasonsFeedSlug = `character-${hero.id}`;
 
-    const [dbAssets, hubAssets, deletedIds, posts, cards, relations, seasonsFeed] = await Promise.all([
+    const [dbAssets, hubAssets, deletedIds, posts, cards, portfolio, relations, seasonsFeed] = await Promise.all([
       this.listStoredAssets(hero.id),
       this.mediaSeasons.queryHeroMediaHubAssets(hero.id, { limit: 50 }).catch(() => []),
       this.listDeletedHubAssetIds(hero.id),
       this.socialService.listFeed({ heroId: hero.id, limit: 40 }),
       this.cardsService.listCards({ heroId: hero.id }),
+      this.portfolioService ? this.portfolioService.listPortfolio({ heroId: hero.id }) : Promise.resolve([]),
       this.socialService.getRelations(hero.id),
       opts?.includeSeasons
         ? this.mediaSeasons.fetchHeroSeasonsFeed(hero.id, {
@@ -174,6 +181,7 @@ export class ShowcaseService implements OnModuleInit {
       tags: p.tags,
       mediaAttachments: p.mediaAttachments,
       cardId: p.cardId ?? null,
+      portfolioItemId: p.portfolioItemId ?? null,
       isPinnedToHero: p.isPinned,
       votesCount: p.reactions.reduce((acc, r) => acc + r.count, 0),
       seasonsNoteId: p.seasonsNoteId,
@@ -209,11 +217,24 @@ export class ShowcaseService implements OnModuleInit {
       .slice(0, 6)
       .map((a) => a.mediaAssetId || a.id);
 
+    const portfolioWorksBySkill: Record<
+      string,
+      Array<{ id: string; title: string; workType: HeroPortfolioWorkType }>
+    > = {};
+    for (const item of portfolio) {
+      for (const skillId of item.skillIds) {
+        const list = portfolioWorksBySkill[skillId] ?? [];
+        list.push({ id: item.id, title: item.title, workType: item.workType });
+        portfolioWorksBySkill[skillId] = list;
+      }
+    }
+
     return {
       actor: hero,
       folderPath,
       seasonsFeedSlug,
       assets: filteredAssets,
+      portfolio,
       views: filteredViews,
       cards,
       relations: {
@@ -238,10 +259,11 @@ export class ShowcaseService implements OnModuleInit {
           .slice(0, 4)
           .map((s) => ({ id: s.id, name: s.name, category: s.category, level: s.level })),
         skillTags: Array.from(new Set((hero.skills ?? []).flatMap((s) => s.tags ?? []))).slice(0, 12),
+        portfolioWorksBySkill,
         summaryPromptHint:
           `${hero.name} (${hero.tower ?? hero.category}): ${hero.paradoxPhilosophy} ` +
           `Ключевые скиллы: ${(hero.skills ?? []).map((s) => `${s.name} [${s.level}/5]`).join(', ') || 'не указаны'}. ` +
-          `Доступно ассетов витрины: ${mergedAssets.length}, карточек: ${cards.length}, постов: ${views.length}.`,
+          `Работ в портфолио: ${portfolio.length}, ассетов: ${mergedAssets.length}, лор-карточек: ${cards.length}, постов: ${views.length}.`,
       },
     };
   }
@@ -965,6 +987,7 @@ export class ShowcaseService implements OnModuleInit {
       tags: p.tags,
       mediaAttachments: p.mediaAttachments,
       cardId: p.cardId ?? null,
+      portfolioItemId: p.portfolioItemId ?? null,
       isPinnedToHero: p.isPinned,
       votesCount: p.reactions.reduce((acc, r) => acc + r.count, 0),
       seasonsNoteId: p.seasonsNoteId,

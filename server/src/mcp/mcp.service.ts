@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import { CardsService } from '../cards/cards.service';
 import { HeroCallerContext, HeroesService } from '../heroes/heroes.service';
+import { PortfolioService } from '../portfolio/portfolio.service';
 import { ShowcaseService } from '../showcase/showcase.service';
 import { SocialService } from '../social/social.service';
 import { TowersService } from '../towers/towers.service';
@@ -40,6 +41,7 @@ export class McpService {
     private readonly heroesService: HeroesService,
     private readonly showcaseService: ShowcaseService,
     private readonly cardsService: CardsService,
+    private readonly portfolioService: PortfolioService,
     private readonly socialService: SocialService,
     private readonly towersService: TowersService,
   ) {}
@@ -96,6 +98,11 @@ export class McpService {
       listCards: (q) => this.cardsService.listCards(q),
       createCard: (dto) => this.cardsService.createCard(dto as any, caller),
       updateCard: (cardId, dto) => this.cardsService.updateCard(cardId, dto as any, caller),
+      listPortfolio: (q) => this.portfolioService.listPortfolio(q),
+      createPortfolioItem: (dto) => this.portfolioService.createPortfolioItem(dto as any, caller),
+      updatePortfolioItem: (itemId, dto) =>
+        this.portfolioService.updatePortfolioItem(itemId, dto as any, caller),
+      deletePortfolioItem: (itemId) => this.portfolioService.deletePortfolioItem(itemId, caller),
       listFeed: (q) => this.socialService.listFeed(q),
       createPost: (dto) => this.socialService.createPost(dto as any, caller),
       reactPost: (postId, dto) => this.socialService.toggleReaction(postId, dto as any, caller),

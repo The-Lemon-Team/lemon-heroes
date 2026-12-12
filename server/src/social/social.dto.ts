@@ -56,8 +56,11 @@ export class CreateHeroPostDto {
   @ApiPropertyOptional({ description: 'Optional feed event kind override' })
   eventKind?: HeroFeedEventKind;
 
-  @ApiPropertyOptional({ description: 'Optional HeroCard ID to embed in post' })
+  @ApiPropertyOptional({ description: 'Optional Lore HeroCard ID to embed in post' })
   cardId?: string;
+
+  @ApiPropertyOptional({ description: 'Optional Portfolio work ID to embed in post' })
+  portfolioItemId?: string;
 
   @ApiPropertyOptional({ default: false })
   isPinned?: boolean;

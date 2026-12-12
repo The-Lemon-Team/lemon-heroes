@@ -29,11 +29,12 @@ export interface SwaggerMcpSyncReport {
 }
 
 export const HEROES_MCP_INSTRUCTIONS =
-  'Lemon Heroes MCP Server — Character Social Network, Hero Card Store, Skill Portfolios, Showcase Asset Vault, and Avatar Studio. ' +
+  'Lemon Heroes MCP Server — Character Social Network, Skill Portfolios, Lore Cards (Legendary Era Stories), Showcase Asset Vault, and Avatar Studio. ' +
   'Authenticate remotely via `Authorization: Bearer <token>` or `x-api-key: <token>`. ' +
   'Use list_actors / get_actor / create_hero / update_hero / match_actors_for_task / upsert_actor_skill / delete_actor_skill to manage heroes and skills; ' +
-  'get_character_showcase / add_showcase_asset / add_showcase_assets_batch / update_showcase_asset / delete_showcase_asset / set_character_avatar / delete_character_avatar / list_studio_prompts for showcases, prompts, and avatars; ' +
-  'list_hero_cards / create_hero_card / update_hero_card for collectible/era/decision cards; and list_hero_feed / create_hero_post / react_hero_post / manage_hero_relation for the character social network. ' +
+  'list_hero_portfolio / create_portfolio_item / update_portfolio_item / delete_portfolio_item to manage portfolio works linked to one or more skills; ' +
+  'get_character_showcase / add_showcase_asset / add_showcase_assets_batch / update_showcase_asset / delete_showcase_asset / set_character_avatar / delete_character_avatar / list_studio_prompts for showcases, SKIN_ERA assets, prompts, and avatars; ' +
+  'list_hero_cards / create_hero_card / update_hero_card for lore story cards with legendarity (COMMON/RARE/EPIC/MYTHIC); and list_hero_feed / create_hero_post / react_hero_post / manage_hero_relation for the character social network. ' +
   'Tower social profiles: list_towers / get_tower, list_achievements / award_achievement, list_tower_assets / attach_tower_asset.';
 
 export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
@@ -209,7 +210,7 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         actor: { type: 'string' },
         slot: {
           type: 'string',
-          enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'GALLERY'],
+          enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'SKIN_ERA', 'GALLERY'],
         },
         intent: {
           type: 'string',
@@ -344,7 +345,7 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         assetId: { type: 'string' },
         slot: {
           type: 'string',
-          enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'GALLERY'],
+          enum: ['HERO_BANNER', 'ATTENTION_HOOK', 'VECTOR_EXAMPLE', 'DECISION_CARD', 'SKIN_ERA', 'GALLERY'],
         },
         intent: {
           type: 'string',
@@ -404,8 +405,99 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
     },
   },
   {
+    name: 'list_hero_portfolio',
+    description: 'List hero portfolio works & skill examples (supports filtering by heroId, skillId, workType, tower, era, featured, synergyOnly, search).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        heroId: { type: 'string' },
+        skillId: { type: 'string', description: 'Filter works demonstrating a specific skill ID.' },
+        workType: { type: 'string', enum: ['EXAMPLE', 'CASE', 'CONCEPT', 'SYNERGY'] },
+        tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
+        era: { type: 'string' },
+        featured: { type: 'boolean' },
+        synergyOnly: { type: 'boolean', description: 'Only return works combining 2+ skills.' },
+        search: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'create_portfolio_item',
+    description: 'Add a portfolio work/case attached to one or more hero skills (and optional showcase assets or Media Hub artwork).',
+    swaggerDto: 'CreatePortfolioItemDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        heroId: { type: 'string' },
+        title: { type: 'string' },
+        subtitle: { type: 'string' },
+        description: { type: 'string' },
+        workType: { type: 'string', enum: ['EXAMPLE', 'CASE', 'CONCEPT', 'SYNERGY'], default: 'EXAMPLE' },
+        skillIds: { type: 'array', items: { type: 'string' }, description: 'One or more hero skill IDs.' },
+        assetIds: { type: 'array', items: { type: 'string' }, description: 'Optional linked showcase asset IDs.' },
+        coverUrl: { type: 'string' },
+        thumbnailUrl: { type: 'string' },
+        mediaAssetId: { type: 'string' },
+        dataBase64: { type: 'string' },
+        filename: { type: 'string' },
+        mimeType: { type: 'string' },
+        era: { type: 'string' },
+        style: { type: 'string' },
+        prompt: { type: 'string' },
+        resultUrl: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+        metrics: { type: 'object' },
+        isFeatured: { type: 'boolean', default: false },
+        sortOrder: { type: 'number', default: 0 },
+        visibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' },
+      },
+      required: ['heroId', 'title', 'skillIds'],
+    },
+  },
+  {
+    name: 'update_portfolio_item',
+    description: 'Update an existing portfolio work (skills, linked assets, description, cover, or featured flag).',
+    swaggerDto: 'UpdatePortfolioItemDto',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        itemId: { type: 'string', description: 'Portfolio work ID or slug.' },
+        title: { type: 'string' },
+        subtitle: { type: 'string', nullable: true },
+        description: { type: 'string', nullable: true },
+        workType: { type: 'string', enum: ['EXAMPLE', 'CASE', 'CONCEPT', 'SYNERGY'] },
+        skillIds: { type: 'array', items: { type: 'string' } },
+        assetIds: { type: 'array', items: { type: 'string' } },
+        coverUrl: { type: 'string', nullable: true },
+        thumbnailUrl: { type: 'string', nullable: true },
+        mediaAssetId: { type: 'string', nullable: true },
+        era: { type: 'string', nullable: true },
+        style: { type: 'string', nullable: true },
+        prompt: { type: 'string', nullable: true },
+        resultUrl: { type: 'string', nullable: true },
+        tags: { type: 'array', items: { type: 'string' } },
+        metrics: { type: 'object' },
+        isFeatured: { type: 'boolean' },
+        sortOrder: { type: 'number' },
+        visibility: { type: 'string', enum: ['PUBLIC', 'PRIVATE'] },
+      },
+      required: ['itemId'],
+    },
+  },
+  {
+    name: 'delete_portfolio_item',
+    description: 'Remove a work from a hero portfolio.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        itemId: { type: 'string', description: 'Portfolio work ID or slug.' },
+      },
+      required: ['itemId'],
+    },
+  },
+  {
     name: 'list_hero_cards',
-    description: 'List stored collectible, skin, era, or decision cards from the Hero Card Store.',
+    description: 'List lore story cards (character chronicles & mythic era stories with legendarity).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -509,6 +601,7 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         vectorTag: { type: 'string' },
         tags: { type: 'array', items: { type: 'string' } },
         cardId: { type: 'string' },
+        portfolioItemId: { type: 'string', description: 'Optional Portfolio work ID to embed in post.' },
         isPinned: { type: 'boolean', default: false },
       },
       required: ['heroId', 'text'],

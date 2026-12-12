@@ -352,6 +352,49 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    if (domain === 'portfolio' && (event === 'created' || event === 'updated')) {
+      const item = p.item ?? p;
+      const heroId = String(item.heroId || '');
+      const attachments: HeroMediaAttachmentDto[] = item.coverUrl
+        ? [
+            {
+              mediaAssetId: item.mediaAssetId ?? undefined,
+              url: String(item.coverUrl),
+              thumbnailUrl: String(item.thumbnailUrl || item.coverUrl),
+              mimeType: 'image/png',
+              caption: item.title,
+            },
+          ]
+        : [];
+      const skillsCount = Array.isArray(item.skillIds) ? item.skillIds.length : 0;
+      await this.social.createAnnouncementPost({
+        heroId,
+        eventKind: event === 'created' ? 'portfolio_created' : 'portfolio_updated',
+        postType: 'proposal',
+        intent: 'showcase',
+        externalEventId: extId,
+        tower: normalizeTower(item.heroTower),
+        moodEmoji: skillsCount >= 2 ? '✨' : '🗂️',
+        title:
+          event === 'created'
+            ? `Новая работа в портфолио: ${item.title}`
+            : `Обновлена работа в портфолио: ${item.title}`,
+        text:
+          item.description ||
+          item.subtitle ||
+          `Пример работы в портфолио (${item.workType || 'EXAMPLE'}).`,
+        portfolioItemId: item.id,
+        tags: ['portfolio', ...(Array.isArray(item.tags) ? item.tags.slice(0, 4) : [])],
+        mediaAttachments: attachments,
+        eventMeta: {
+          portfolioItemId: item.id,
+          workType: item.workType,
+          skillIds: item.skillIds ?? [],
+        },
+      });
+      return;
+    }
+
     if (domain === 'card' && (event === 'created' || event === 'updated')) {
       const card = p.card ?? p;
       const heroId = String(card.heroId || '');
@@ -373,17 +416,17 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
         intent: card.intent || 'showcase',
         externalEventId: extId,
         tower: normalizeTower(card.tower),
-        moodEmoji: '🃏',
+        moodEmoji: '📜',
         title:
           event === 'created'
-            ? `Новая карточка героя: ${card.title}`
-            : `Обновлена карточка: ${card.title}`,
+            ? `Новая лор-карточка: ${card.title}`
+            : `Обновлена лор-карточка: ${card.title}`,
         text:
           card.description ||
           card.subtitle ||
-          `Карточка типа ${card.cardType || 'SKIN'} (${card.rarity || 'RARE'}).`,
+          `Лор-история (${card.rarity || 'EPIC'}).`,
         cardId: card.id,
-        tags: ['hero-card', ...(card.era ? [`era:${String(card.era).toLowerCase()}`] : [])],
+        tags: ['lore-card', ...(card.era ? [`era:${String(card.era).toLowerCase()}`] : [])],
         mediaAttachments: attachments,
         eventMeta: { cardId: card.id, cardType: card.cardType, rarity: card.rarity },
       });

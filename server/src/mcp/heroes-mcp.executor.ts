@@ -28,6 +28,10 @@ export interface HeroesMcpBackend {
   listCards(query?: Record<string, any>): Promise<any>;
   createCard(dto: Record<string, any>): Promise<any>;
   updateCard(cardId: string, dto: Record<string, any>): Promise<any>;
+  listPortfolio(query?: Record<string, any>): Promise<any>;
+  createPortfolioItem(dto: Record<string, any>): Promise<any>;
+  updatePortfolioItem(itemId: string, dto: Record<string, any>): Promise<any>;
+  deletePortfolioItem(itemId: string): Promise<any>;
   listFeed(query?: Record<string, any>): Promise<any>;
   createPost(dto: Record<string, any>): Promise<any>;
   reactPost(postId: string, dto: Record<string, any>): Promise<any>;
@@ -158,6 +162,29 @@ export async function executeHeroesMcpTool(
       const { cardId, ...dto } = args;
       return backend.updateCard(String(cardId || ''), dto);
     }
+
+    case 'list_hero_portfolio':
+      return backend.listPortfolio({
+        heroId: args.heroId ? String(args.heroId) : undefined,
+        skillId: args.skillId ? String(args.skillId) : undefined,
+        workType: args.workType ? String(args.workType) : undefined,
+        tower: args.tower ? String(args.tower) : undefined,
+        era: args.era ? String(args.era) : undefined,
+        featured: args.featured !== undefined ? Boolean(args.featured) : undefined,
+        synergyOnly: args.synergyOnly !== undefined ? Boolean(args.synergyOnly) : undefined,
+        search: args.search ? String(args.search) : undefined,
+      });
+
+    case 'create_portfolio_item':
+      return backend.createPortfolioItem(args);
+
+    case 'update_portfolio_item': {
+      const { itemId, ...dto } = args;
+      return backend.updatePortfolioItem(String(itemId || ''), dto);
+    }
+
+    case 'delete_portfolio_item':
+      return backend.deletePortfolioItem(String(args.itemId || ''));
 
     case 'list_hero_feed':
       return backend.listFeed(args);

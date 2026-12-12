@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HeroesService } from '../src/heroes/heroes.service';
 import { CardsService } from '../src/cards/cards.service';
+import { PortfolioService } from '../src/portfolio/portfolio.service';
 import { HeroesBusService } from '../src/events/heroes-bus.service';
 import { FeedProjectorService } from '../src/social/feed-projector.service';
 import { SocialService } from '../src/social/social.service';
@@ -108,14 +109,15 @@ test('HeroesService supports listing, filtering, creating, updating, skills, and
   assert.ok(matched.some((m) => m.actor.id === created.id));
 });
 
-test('CardsService creates and filters collectible and decision cards', async () => {
+test('CardsService creates and filters lore story cards with legendarity', async () => {
   const db = createOfflineDb();
   const heroesService = new HeroesService(db);
   const mediaSeasons = createMockMediaSeasons();
   const cardsService = new CardsService(db, heroesService, mediaSeasons);
 
-  const initial = await cardsService.listCards({ heroId: 'actor-alisa' });
-  assert.ok(initial.length >= 2);
+  const initial = await cardsService.listCards({ era: 'cyberpunk' });
+  assert.ok(initial.some((c) => c.id === 'card-easy-cyberpunk-warrior'));
+  assert.ok(initial.some((c) => c.id === 'card-billionaire-cyberpunk-jackpot'));
 
   const created = await cardsService.createCard({
     heroId: 'actor-alisa',
@@ -127,6 +129,46 @@ test('CardsService creates and filters collectible and decision cards', async ()
   });
   assert.equal(created.cardType, 'DECISION');
   assert.equal(created.rarity, 'MYTHIC');
+});
+
+test('PortfolioService links works to multiple skills, supports Yunosha compositions, and CRUD', async () => {
+  const db = createOfflineDb();
+  const heroesService = new HeroesService(db);
+  const mediaSeasons = createMockMediaSeasons();
+  const portfolioService = new PortfolioService(db, heroesService, mediaSeasons);
+
+  const yunoshaComp = await portfolioService.listPortfolio({
+    heroId: 'yunosha_vibe',
+    skillId: 'visual-composition-alchemy',
+  });
+  assert.equal(yunoshaComp.length, 4);
+  assert.ok(yunoshaComp.some((w) => w.title === 'Колоссальная голова'));
+  assert.ok(yunoshaComp.some((w) => w.title === 'Рынок' && w.skillIds.length >= 2));
+
+  const synergyWorks = await portfolioService.listPortfolio({
+    heroId: 'actor-yunosha',
+    synergyOnly: true,
+  });
+  assert.ok(synergyWorks.length >= 2);
+
+  const created = await portfolioService.createPortfolioItem({
+    heroId: 'actor-yunosha',
+    title: 'Ночной квартал · Неон и музыка',
+    skillIds: ['visual-composition-alchemy', 'thematic-post-alchemy'],
+    assetIds: ['asset-1'],
+    tags: ['ночь', 'неон'],
+  });
+  assert.equal(created.workType, 'SYNERGY');
+  assert.deepEqual(created.skillIds, ['visual-composition-alchemy', 'thematic-post-alchemy']);
+
+  const updated = await portfolioService.updatePortfolioItem(created.id, {
+    isFeatured: true,
+    tags: ['ночь', 'неон', 'избранное'],
+  });
+  assert.equal(updated.isFeatured, true);
+
+  const deleted = await portfolioService.deletePortfolioItem(created.id);
+  assert.equal(deleted.ok, true);
 });
 
 test('SocialService creates posts, threaded replies, reactions, and hero relations', async () => {
@@ -178,12 +220,15 @@ test('ShowcaseService stores assets, updates slots, and sets avatars', async () 
   const mediaSeasons = createMockMediaSeasons();
   const cardsService = new CardsService(db, heroesService, mediaSeasons);
   const socialService = new SocialService(db, heroesService, mediaSeasons, createMockBus());
+  const portfolioService = new PortfolioService(db, heroesService, mediaSeasons);
   const showcaseService = new ShowcaseService(
     db,
     heroesService,
     mediaSeasons,
     cardsService,
     socialService,
+    undefined,
+    portfolioService,
   );
 
   const asset = await showcaseService.addAsset('actor-alisa', {
@@ -202,7 +247,7 @@ test('ShowcaseService stores assets, updates slots, and sets avatars', async () 
 
   const showcase = await showcaseService.getShowcase('actor-alisa');
   assert.equal(showcase.actor.avatarImageUrl, 'https://example.com/banner.png');
-  assert.ok(showcase.cards.length >= 2);
+  assert.ok((showcase.portfolio ?? []).length >= 1);
 
   // Edit title, description (caption), and prompt
   const edited = await showcaseService.updateAsset('actor-alisa', asset.id, {
@@ -237,17 +282,24 @@ test('TowersService, CardsService handle resolution, and HeroesService full upda
   const alisaAchievements = await towersService.listAchievements({ heroId: 'alisa_quantum' });
   assert.ok(alisaAchievements.length >= 1);
 
-  const alisaCardsByHandle = await cardsService.listCards({ heroId: 'alisa_quantum' });
-  assert.ok(alisaCardsByHandle.length >= 2);
-  const ansyCards = await cardsService.listCards({ heroId: 'ansy_biz' });
-  assert.equal(ansyCards[0]?.heroAvatarIcon, 'ansy');
+  const easyCardsByHandle = await cardsService.listCards({ heroId: 'easy_coder' });
+  assert.ok(easyCardsByHandle.some((c) => c.id === 'card-easy-cyberpunk-warrior'));
+  const billionaireCards = await cardsService.listCards({ heroId: 'billionaire' });
+  assert.equal(billionaireCards[0]?.heroAvatarIcon, 'billionaire');
 
   const updatedHero = await heroesService.updateHero('actor-baron', {
     name: 'Барон Обновлённый',
     paradoxPhilosophy: 'Новая философия вкуса',
+    sampleVoices: {
+      phrases: [
+        { id: 'p1', kind: 'paradox', text: 'Щедрость начинается с трезвого расчёта.' },
+        { id: 'p2', kind: 'quote', text: 'Стейк и договор любят спокойный огонь.' },
+      ],
+    },
   });
   assert.equal(updatedHero.name, 'Барон Обновлённый');
   assert.equal(updatedHero.paradoxPhilosophy, 'Новая философия вкуса');
+  assert.equal(updatedHero.sampleVoices.phrases?.length, 2);
   assert.equal(updatedHero.guildRank, 'MASTER');
 
   // Non-master cannot change guildRank; Master/Admin can change guildRank with chronology comment
@@ -493,7 +545,7 @@ test('SocialService.updatePost and deletePost support pinning, unpinning, and de
     showcase.views.some((v) => v.id === pinnedOlder.post.id),
     false,
   );
-  assert.ok(showcase.cards.some((c) => c.id === 'card-ansy-cyber-city'));
+  assert.equal(showcase.actor.id, 'actor-ansy');
 
   await assert.rejects(() => socialService.deletePost(pinnedOlder.post.id), /не найден/i);
   await assert.rejects(() => socialService.updatePost('missing-post-id', { isPinned: true }), /не найден/i);
@@ -587,12 +639,15 @@ test('ShowcaseService.listStudioPromptsPage paginates results with total and has
   const mediaSeasons = createMockMediaSeasons();
   const cardsService = new CardsService(db, heroesService, mediaSeasons);
   const socialService = new SocialService(db, heroesService, mediaSeasons, createMockBus());
+  const portfolioService = new PortfolioService(db, heroesService, mediaSeasons);
   const showcaseService = new ShowcaseService(
     db,
     heroesService,
     mediaSeasons,
     cardsService,
     socialService,
+    undefined,
+    portfolioService,
   );
 
   const page1 = await showcaseService.listStudioPromptsPage({ limit: 5, offset: 0 });

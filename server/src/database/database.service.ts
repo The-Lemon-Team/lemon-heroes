@@ -187,6 +187,40 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       ALTER TABLE hero_cards DROP COLUMN IF EXISTS is_featured;
       CREATE INDEX IF NOT EXISTS idx_hero_cards_hero_type ON hero_cards(hero_id, card_type);
       CREATE INDEX IF NOT EXISTS idx_hero_cards_tower ON hero_cards(tower);
+
+      CREATE TABLE IF NOT EXISTS hero_portfolio_items (
+        id TEXT PRIMARY KEY,
+        hero_id TEXT NOT NULL REFERENCES heroes(id) ON DELETE CASCADE,
+        slug TEXT UNIQUE NOT NULL,
+        title TEXT NOT NULL,
+        subtitle TEXT,
+        description TEXT,
+        work_type TEXT NOT NULL DEFAULT 'EXAMPLE',
+        skill_ids TEXT[] NOT NULL DEFAULT '{}'::text[],
+        asset_ids TEXT[] NOT NULL DEFAULT '{}'::text[],
+        cover_url TEXT,
+        thumbnail_url TEXT,
+        media_asset_id TEXT,
+        era TEXT,
+        style TEXT,
+        prompt TEXT,
+        result_url TEXT,
+        tags TEXT[] NOT NULL DEFAULT '{}'::text[],
+        metrics JSONB NOT NULL DEFAULT '{}'::jsonb,
+        is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        visibility TEXT NOT NULL DEFAULT 'PUBLIC',
+        created_by_profile_id UUID,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_hero_portfolio_hero ON hero_portfolio_items(hero_id, sort_order, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_hero_portfolio_skill_ids ON hero_portfolio_items USING GIN (skill_ids);
+
+      CREATE TABLE IF NOT EXISTS heroes_meta_migrations (
+        key TEXT PRIMARY KEY,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
 
     await this.pool.query(`
@@ -224,6 +258,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         tags TEXT[] NOT NULL DEFAULT '{}'::text[],
         media_attachments JSONB NOT NULL DEFAULT '[]'::jsonb,
         card_id TEXT,
+        portfolio_item_id TEXT,
         is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
         seasons_note_id TEXT,
         seasons_feed_slug TEXT,
@@ -235,6 +270,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       ALTER TABLE hero_posts ADD COLUMN IF NOT EXISTS source_app TEXT DEFAULT 'lemon-heroes';
       ALTER TABLE hero_posts ADD COLUMN IF NOT EXISTS event_meta JSONB NOT NULL DEFAULT '{}'::jsonb;
       ALTER TABLE hero_posts ADD COLUMN IF NOT EXISTS external_event_id TEXT;
+      ALTER TABLE hero_posts ADD COLUMN IF NOT EXISTS portfolio_item_id TEXT;
       CREATE INDEX IF NOT EXISTS idx_hero_posts_hero_created ON hero_posts(hero_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_hero_posts_parent ON hero_posts(parent_post_id);
       CREATE INDEX IF NOT EXISTS idx_hero_posts_tower ON hero_posts(tower);

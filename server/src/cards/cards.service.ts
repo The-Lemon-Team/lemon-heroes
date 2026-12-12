@@ -39,299 +39,71 @@ export interface ListCardsQuery {
 
 const STARTER_CARDS_SEED: Omit<CollectibleHeroCardDto, 'createdAt' | 'updatedAt'>[] = [
   {
-    id: 'card-alisa-cyber-glasses',
-    heroId: 'actor-alisa',
-    slug: 'alisa-cartoon-cyber-glasses',
-    title: 'Алиса · Кибер-Очки & Влажные Облачка',
-    subtitle: 'Cartoon Cyber Edition · Башня Земли',
+    id: 'card-easy-cyberpunk-warrior',
+    heroId: 'actor-easy',
+    slug: 'easy-cyberpunk-lemon-warrior',
+    title: 'Easy · LEMON WARRIOR',
+    subtitle: 'Хроника эпохи Киберпанк · Неоновый мост Башни Воздуха',
     description:
-      'Фирменная карточка Алисы: мягкие формы интерфейса, дышащие облака и ясный UI-контракт приёмки.',
-    cardType: 'SKIN',
-    rarity: 'EPIC',
-    era: 'cyber-nature',
-    intent: 'showcase',
-    tower: 'EARTH',
-    artworkUrl: '/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/full',
-    thumbnailUrl: '/api/media/64db271c-a6ed-4194-bc63-e9608bc330c2/file/thumb',
-    mediaAssetId: '64db271c-a6ed-4194-bc63-e9608bc330c2',
-    prompt: 'prompts/image-generation/alisa-cartoon-nano-banana.md',
-    style: 'stylized-cartoon',
-    tags: ['alisa', 'earth', 'wet-clouds-ui', 'cyber-glasses'],
-    stats: { uiClarity: 98, natureBreath: 95, acceptance: 96 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-alisa-realistic-portrait',
-    heroId: 'actor-alisa',
-    slug: 'alisa-realistic-v3',
-    title: 'Алиса · Живой Портрет (Realistic v3)',
-    subtitle: 'Earth Acceptance · Cinematic Edition',
-    description: 'Реалистичный кинематографичный облик Алисы для презентаций и витрины Башни Земли.',
-    cardType: 'ERA',
-    rarity: 'RARE',
-    era: 'realistic-v3',
-    intent: 'support',
-    tower: 'EARTH',
-    artworkUrl: '/avatars/alisa-human.jpg',
-    thumbnailUrl: '/avatars/alisa-human.jpg',
-    mediaAssetId: null,
-    prompt: 'prompts/image-generation/alisa-realistic-v3.md',
-    style: 'realistic-cinematic',
-    tags: ['alisa', 'realistic', 'earth'],
-    stats: { realism: 94, warmth: 92 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-ansy-cyber-city',
-    heroId: 'actor-ansy',
-    slug: 'ansy-cyber-city-resident',
-    title: 'Анси · Координатор Идей & Архитектор Кейсов (Cyber City)',
-    subtitle: 'Организация идей, роли & прикладные кейсы',
-    description:
-      'Практическая карточка Анси в Cyber City: сбор команды вокруг единой идеи, назначение ролей, опора на уже существующие инструменты и упаковка возможностей приложения в сильные пользовательские кейсы.',
+      'В эпоху перегруженных протоколов и тяжёлых монолитов Easy вышел на неоновый мост с AR-очками и силовым протезом-экзорукой. Его правило эпохи: сложная система ломается под собственным весом, пока не разобрать её на чистые контракты и типы. Один точный рефакторинг в тумане Киберпанка спас сразу три ветки релиза.',
     cardType: 'ERA',
     rarity: 'MYTHIC',
     era: 'cyberpunk',
     intent: 'showcase',
-    tower: 'FIRE',
-    artworkUrl: '/api/media/5177a764-4f60-40bf-8b2a-f36ca03b76e7/file/full',
-    thumbnailUrl: '/api/media/5177a764-4f60-40bf-8b2a-f36ca03b76e7/file/thumb',
-    mediaAssetId: '5177a764-4f60-40bf-8b2a-f36ca03b76e7',
-    prompt: 'prompts/image-generation/ansy-cartoon-nano-banana.md',
-    style: 'cyberpunk-cartoon',
-    tags: ['ansy', 'era:cyberpunk', 'fire', 'signal-presence'],
-    stats: { presenceSignal: 99, styleContrast: 96 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-professor-four-towers',
-    heroId: 'actor-professor',
-    slug: 'professor-four-towers-invariant',
-    title: 'Профессор Разум · Квадратная История 4 Башен',
-    subtitle: 'Decision Card · Строгие Инварианты',
-    description:
-      'Карта решения для проверки архитектурной чистоты, консервативных рамок и двойного учёта.',
-    cardType: 'DECISION',
-    rarity: 'EPIC',
-    era: 'canonical',
-    intent: 'counter',
-    tower: 'FIRE',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
-    prompt: null,
-    style: 'architectural-blueprint',
-    tags: ['professor', '4-towers', 'invariants', 'fire'],
-    stats: { analytical: 98, invariants: 100 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-yunosha-vibe-spark',
-    heroId: 'actor-yunosha',
-    slug: 'yunosha-vibe-roomer-spark',
-    title: 'Юноша · Искра Vibe-Roomer',
-    subtitle: 'Башня Воздуха · Вдохновение как Ресурс',
-    description: 'Карта запуска новых идей, вайб-постов и командных предложений в экономике талантов.',
-    cardType: 'IDENTITY',
-    rarity: 'RARE',
-    era: 'vibe-era',
-    intent: 'paradox',
     tower: 'AIR',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
+    artworkUrl: '/api/media/5a4fdf0f-61ea-41ec-9640-ba9f6327559d/file/full',
+    thumbnailUrl: '/api/media/5a4fdf0f-61ea-41ec-9640-ba9f6327559d/file/thumb',
+    mediaAssetId: '5a4fdf0f-61ea-41ec-9640-ba9f6327559d',
     prompt: null,
-    style: 'air-neon',
-    tags: ['yunosha', 'air', 'vibe-roomer', 'inspiration'],
-    stats: { inspiration: 95, velocity: 90 },
+    style: 'cyberpunk-operative',
+    tags: ['lore', 'easy', 'cyberpunk', 'lemon-warrior', 'air'],
+    stats: { era: 'Киберпанк', chapter: 'I · Неоновый мост' },
     visibility: 'PUBLIC',
     createdByProfileId: null,
   },
   {
-    id: 'card-yunosha-thematic-posts',
-    heroId: 'actor-yunosha',
-    slug: 'yunosha-thematic-posts-color-music',
-    title: 'Юноша · Посты, Стиль, Цвет & Музыка',
-    subtitle: 'Карточка Навыка · Кураторство Тематических Постов',
+    id: 'card-okatsiya-neon-guardian',
+    heroId: 'actor-okatsiya',
+    slug: 'okatsiya-neon-rooftops-guardian',
+    title: 'Окация · Страж Неоновых Крыш',
+    subtitle: 'Хроника эпохи Киберпанк · Кромка тумана над городом',
     description:
-      'Собирает тематический пост как цельную сцену: точная цветовая палитра, стиль, оформление и музыкальное настроение.',
-    cardType: 'IDENTITY',
-    rarity: 'EPIC',
-    era: 'vibe-era',
-    intent: 'showcase',
-    tower: 'AIR',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
-    prompt: null,
-    style: 'editorial-vibe-alchemy',
-    tags: ['yunosha', 'air', 'posts', 'color', 'style', 'music', 'vibe-roomer'],
-    stats: { colorHarmony: 97, musicVibe: 95, curation: 96 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-yunosha-comp-colossal-head',
-    heroId: 'actor-yunosha',
-    slug: 'yunosha-composition-colossal-head',
-    title: 'Композиция · Колоссальная голова',
-    subtitle: 'Карточка-Навык Кадра · Монументальный Фокус',
-    description:
-      'Крупный доминантный портретный масштаб внутри изображения: взгляд, характер и главная идея выходят на первый план.',
-    cardType: 'DECISION',
-    rarity: 'EPIC',
-    era: 'composition-craft',
-    intent: 'showcase',
-    tower: 'AIR',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
-    prompt: null,
-    style: 'composition-colossal-head',
-    tags: ['yunosha', 'composition', 'колоссальная-голова', 'portrait', 'scale'],
-    stats: { scaleImpact: 98, focus: 96 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-yunosha-comp-character',
-    heroId: 'actor-yunosha',
-    slug: 'yunosha-composition-character',
-    title: 'Композиция · Персонаж',
-    subtitle: 'Карточка-Навык Кадра · Силуэт, Поза & Атрибуты',
-    description:
-      'Выстраивает сцену вокруг образа героя: чёткий силуэт, костюм, знаковая деталь вроде медали и точный свет на фигуре.',
-    cardType: 'DECISION',
-    rarity: 'RARE',
-    era: 'composition-craft',
-    intent: 'support',
-    tower: 'AIR',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
-    prompt: null,
-    style: 'composition-character',
-    tags: ['yunosha', 'composition', 'персонаж', 'silhouette', 'pose'],
-    stats: { readability: 97, poise: 95 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-yunosha-comp-city',
-    heroId: 'actor-yunosha',
-    slug: 'yunosha-composition-city',
-    title: 'Композиция · Город',
-    subtitle: 'Карточка-Навык Кадра · Архитектура & Ритм Среды',
-    description:
-      'Работает с глубиной пространства и перспективой: башни, живая природа, трассы движения и атмосфера эпохи.',
-    cardType: 'DECISION',
-    rarity: 'RARE',
-    era: 'composition-craft',
-    intent: 'showcase',
-    tower: 'AIR',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
-    prompt: null,
-    style: 'composition-city',
-    tags: ['yunosha', 'composition', 'город', 'architecture', 'depth'],
-    stats: { depth: 96, worldbuilding: 97 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-yunosha-comp-market',
-    heroId: 'actor-yunosha',
-    slug: 'yunosha-composition-market',
-    title: 'Композиция · Рынок',
-    subtitle: 'Карточка-Навык Кадра · Многоплановая Сцена & Обмен',
-    description:
-      'Насыщенная живая композиция с деталями среды, огнями и многоплановым движением, где каждый фрагмент раскрывает историю.',
-    cardType: 'DECISION',
-    rarity: 'EPIC',
-    era: 'composition-craft',
-    intent: 'paradox',
-    tower: 'AIR',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
-    prompt: null,
-    style: 'composition-market',
-    tags: ['yunosha', 'composition', 'рынок', 'storytelling', 'crowd'],
-    stats: { density: 95, lifeEnergy: 98 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-alexey-lemon-team',
-    heroId: 'actor-alexey',
-    slug: 'alexey-lemon-team-cozy-lead',
-    title: 'Алексей · Архитектор Уюта (Lemon Team)',
-    subtitle: 'Lemon Team · Баланс спринта и тёплая приёмка',
-    description:
-      'Именная карточка лидера Lemon Team: защита команды от переусложнения и выгорания, пицца и вечерний синхрон.',
-    cardType: 'IDENTITY',
-    rarity: 'EPIC',
-    era: 'lemon-team',
-    intent: 'showcase',
-    tower: 'EARTH',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
-    prompt: null,
-    style: 'lemon-team-lofi',
-    tags: ['alexey', 'lemon-team', 'cozy', 'lead'],
-    stats: { teamBalance: 98, clarity: 92 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-lemon-coder-reactive-stream',
-    heroId: 'actor-lemon-coder',
-    slug: 'lemon-coder-reactive-stream',
-    title: 'Lemon Coder · Reactive Stream (Lemon Team)',
-    subtitle: 'Lemon Team · Angular Signals & NestJS Flows',
-    description:
-      'Карта инженерного потока: чистые сигналы, минимум лишнего стейта и быстрые проверяемые релизы.',
-    cardType: 'DECISION',
-    rarity: 'EPIC',
-    era: 'lemon-team',
-    intent: 'support',
-    tower: 'AIR',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
-    prompt: null,
-    style: 'lemon-team-code',
-    tags: ['lemon-coder', 'lemon-team', 'angular', 'rxjs', 'seasons'],
-    stats: { flowVelocity: 96, codeClarity: 94 },
-    visibility: 'PUBLIC',
-    createdByProfileId: null,
-  },
-  {
-    id: 'card-antigravity-cyberpunk',
-    heroId: 'actor-antigravity-agent',
-    slug: 'antigravity-cyber-timeline-architect',
-    title: 'AI Agents · Cyber Timeline Architect',
-    subtitle: 'Cyberpunk · Оркестратор графов и TimeLines',
-    description:
-      'Киберпанк-карта автономного архитектора: связывает узлы TimeLine, шину событий и аккуратную верификацию.',
+      'С самого края бетонного уступа в ночном тумане Окация видит весь неоновый город целиком — трассы, сигналы башен и скрытые разломы до того, как они дойдут до улиц. Эта глава лора фиксирует момент, когда Башня Воздуха получила своего ночного наблюдателя высоты.',
     cardType: 'ERA',
-    rarity: 'MYTHIC',
+    rarity: 'EPIC',
     era: 'cyberpunk',
     intent: 'showcase',
-    tower: 'WATER',
-    artworkUrl: null,
-    thumbnailUrl: null,
-    mediaAssetId: null,
+    tower: 'AIR',
+    artworkUrl: '/api/media/1b4fbd8b-c2bb-4fdc-86f3-fbb20aaa4d2e/file/full',
+    thumbnailUrl: '/api/media/1b4fbd8b-c2bb-4fdc-86f3-fbb20aaa4d2e/file/thumb',
+    mediaAssetId: '1b4fbd8b-c2bb-4fdc-86f3-fbb20aaa4d2e',
     prompt: null,
-    style: 'cyberpunk-cosmic',
-    tags: ['antigravity', 'cyberpunk', 'lemon-team', 'timelines'],
-    stats: { architecture: 99, verification: 97 },
+    style: 'cyberpunk-rooftops',
+    tags: ['lore', 'okatsiya', 'cyberpunk', 'neon-rooftops', 'air'],
+    stats: { era: 'Киберпанк', chapter: 'II · Высота и туман' },
+    visibility: 'PUBLIC',
+    createdByProfileId: null,
+  },
+  {
+    id: 'card-billionaire-cyberpunk-jackpot',
+    heroId: 'actor-billionaire',
+    slug: 'billionaire-cyberpunk-jackpot-legend',
+    title: 'Миллиардер · Как сорвать большой куш в мире Киберпанка',
+    subtitle: 'Мифическая история · Путь от скромной футболки до главного контракта эпохи',
+    description:
+      'Пока мегакорпорации жгли бюджеты на голографический пафос и показные небоскрёбы, Миллиардер сидел в потёртом кресле в простой чёрной футболке и считал реальный денежный поток. Шаг 1: он скупил недооценённые энергетические слоты между Башнями за копейки в момент паники. Шаг 2: вместо рискованных ставок выстроил двойной учёт и автоматический эскроу на каждый микро-контракт. Шаг 3: когда неоновый рынок перегрелся и рухнул, ликвидность оказалась только у него — один хладнокровный раунд принёс легендарный куш и закрепил золотое правило эпохи: в мире шума побеждает тот, кто считает маржу в тишине.',
+    cardType: 'DECISION',
+    rarity: 'MYTHIC',
+    era: 'cyberpunk',
+    intent: 'paradox',
+    tower: 'EARTH',
+    artworkUrl: '/api/media/4d51272a-9167-440a-8620-8a0bc06ca927/file/full',
+    thumbnailUrl: '/api/media/4d51272a-9167-440a-8620-8a0bc06ca927/file/thumb',
+    mediaAssetId: '4d51272a-9167-440a-8620-8a0bc06ca927',
+    prompt: 'prompts/hero-cards/actor-billionaire.md',
+    style: 'stealth-wealth-legend',
+    tags: ['lore', 'mythic', 'billionaire', 'cyberpunk', 'jackpot', 'roi'],
+    stats: { era: 'Киберпанк', outcome: 'Большой куш', rule: 'Считай маржу в тишине' },
     visibility: 'PUBLIC',
     createdByProfileId: null,
   },
@@ -357,6 +129,7 @@ export class CardsService implements OnModuleInit {
   async onModuleInit(): Promise<void> {
     try {
       await this.db.ensureSchema();
+      await this.runLoreCardsMigrationOnce();
       await this.seedStarterCards();
     } catch (err) {
       this.logger.warn(
@@ -364,6 +137,111 @@ export class CardsService implements OnModuleInit {
           err instanceof Error ? err.message : String(err)
         }`,
       );
+    }
+  }
+
+  /**
+   * One-time idempotent migration:
+   * - Preserves former SKIN/ERA artworks in hero_showcase_assets (slot = SKIN_ERA).
+   * - Remaps post embeds that pointed to migrated portfolio works.
+   * - Cleans legacy non-lore cards so hero_cards becomes pure Lore Cards (Easy, Okatsiya, Billionaire).
+   */
+  private async runLoreCardsMigrationOnce(): Promise<void> {
+    const migrationKey = 'v1_skills_portfolio_lore_split';
+    const check = await this.db.query<{ key: string }>(
+      `SELECT key FROM heroes_meta_migrations WHERE key = $1`,
+      [migrationKey],
+    );
+    if (check.rows.length > 0) return;
+
+    try {
+      // 1. Ensure any former SKIN/ERA card artwork exists in hero_showcase_assets (slot = SKIN_ERA)
+      const { rows: oldCards } = await this.db.query<any>(`
+        SELECT
+          id, hero_id AS "heroId", title, description, card_type::text AS "cardType",
+          era, intent, artwork_url AS "artworkUrl", thumbnail_url AS "thumbnailUrl",
+          media_asset_id AS "mediaAssetId", prompt, style, tags
+        FROM hero_cards
+      `);
+
+      for (const old of oldCards) {
+        if ((old.cardType === 'SKIN' || old.cardType === 'ERA') && old.artworkUrl) {
+          if (old.mediaAssetId) {
+            await this.db.query(
+              `
+                UPDATE hero_showcase_assets
+                SET slot = 'SKIN_ERA'
+                WHERE hero_id = $1 AND media_asset_id = $2 AND slot IN ('GALLERY', 'DECISION_CARD')
+              `,
+              [old.heroId, old.mediaAssetId],
+            );
+          } else {
+            const assetId = `asset-migrated-${old.id}`;
+            await this.db.query(
+              `
+                INSERT INTO hero_showcase_assets (
+                  id, hero_id, media_asset_id, slot, intent, title, caption,
+                  url, thumbnail_url, style, prompt, tags, visibility, sort_order
+                )
+                SELECT $1, $2, NULL, 'SKIN_ERA', $3, $4, $5, $6, $7, $8, $9, $10, 'PUBLIC', 10
+                WHERE EXISTS (SELECT 1 FROM heroes WHERE id = $2)
+                ON CONFLICT (id) DO NOTHING
+              `,
+              [
+                assetId,
+                old.heroId,
+                old.intent || 'showcase',
+                old.title,
+                old.description,
+                old.artworkUrl,
+                old.thumbnailUrl || old.artworkUrl,
+                old.style,
+                old.prompt,
+                Array.isArray(old.tags) ? old.tags : [],
+              ],
+            );
+          }
+        }
+      }
+
+      // 2. Remap post references from legacy cards to new portfolio works
+      const cardToPortfolio: Array<[string, string]> = [
+        ['card-yunosha-vibe-spark', 'portfolio-yunosha-vibe-spark'],
+        ['card-yunosha-thematic-posts', 'portfolio-yunosha-thematic-posts'],
+        ['card-yunosha-comp-colossal-head', 'portfolio-yunosha-comp-colossal-head'],
+        ['card-yunosha-comp-character', 'portfolio-yunosha-comp-character'],
+        ['card-yunosha-comp-city', 'portfolio-yunosha-comp-city'],
+        ['card-yunosha-comp-market', 'portfolio-yunosha-comp-market'],
+        ['card-alisa-cyber-glasses', 'portfolio-alisa-wet-clouds-ui'],
+        ['card-ansy-cyber-city', 'portfolio-ansy-cyber-city-cases'],
+        ['card-professor-four-towers', 'portfolio-professor-four-towers'],
+        ['card-lemon-coder-reactive-stream', 'portfolio-lemon-coder-reactive-stream'],
+      ];
+      for (const [oldCardId, portfolioId] of cardToPortfolio) {
+        await this.db.query(
+          `
+            UPDATE hero_posts
+            SET portfolio_item_id = COALESCE(portfolio_item_id, $2),
+                card_id = NULL
+            WHERE card_id = $1
+          `,
+          [oldCardId, portfolioId],
+        );
+      }
+
+      // 3. Remove legacy non-lore cards so Lore Cards start clean with Easy, Okatsiya & Billionaire
+      const keepIds = STARTER_CARDS_SEED.map((c) => c.id);
+      await this.db.query(
+        `DELETE FROM hero_cards WHERE NOT (id = ANY($1::text[]))`,
+        [keepIds],
+      );
+
+      await this.db.query(
+        `INSERT INTO heroes_meta_migrations (key) VALUES ($1) ON CONFLICT (key) DO NOTHING`,
+        [migrationKey],
+      );
+    } catch (err) {
+      this.logger.warn(`Lore cards migration skipped: ${String(err)}`);
     }
   }
 
@@ -376,33 +254,17 @@ export class CardsService implements OnModuleInit {
             card_type, rarity, era, intent, tower,
             artwork_url, thumbnail_url, media_asset_id, prompt, style,
             tags, stats, visibility
-          ) VALUES (
+          )
+          SELECT
             $1, $2, $3, $4, $5, $6,
             $7::"HeroCardType", $8::"HeroCardRarity", $9, $10, $11,
             $12, $13, $14, $15, $16,
             $17, $18::jsonb, $19
-          )
+          WHERE EXISTS (SELECT 1 FROM heroes WHERE id = $2)
           ON CONFLICT (id) DO UPDATE SET
-            artwork_url = CASE
-              WHEN hero_cards.artwork_url IS NULL
-                OR hero_cards.artwork_url = '/avatars/alisa.png'
-                OR (hero_cards.id = 'card-ansy-cyber-city' AND hero_cards.artwork_url LIKE '%c9a31037-a4f4-4934-bc59-73c585c35217%')
-              THEN EXCLUDED.artwork_url
-              ELSE hero_cards.artwork_url
-            END,
-            thumbnail_url = CASE
-              WHEN hero_cards.thumbnail_url IS NULL
-                OR hero_cards.thumbnail_url = '/avatars/alisa.png'
-                OR (hero_cards.id = 'card-ansy-cyber-city' AND hero_cards.thumbnail_url LIKE '%c9a31037-a4f4-4934-bc59-73c585c35217%')
-              THEN EXCLUDED.thumbnail_url
-              ELSE hero_cards.thumbnail_url
-            END,
-            media_asset_id = CASE
-              WHEN hero_cards.media_asset_id IS NULL
-                OR (hero_cards.id = 'card-ansy-cyber-city' AND hero_cards.media_asset_id = 'c9a31037-a4f4-4934-bc59-73c585c35217')
-              THEN EXCLUDED.media_asset_id
-              ELSE hero_cards.media_asset_id
-            END
+            artwork_url = COALESCE(hero_cards.artwork_url, EXCLUDED.artwork_url),
+            thumbnail_url = COALESCE(hero_cards.thumbnail_url, EXCLUDED.thumbnail_url),
+            media_asset_id = COALESCE(hero_cards.media_asset_id, EXCLUDED.media_asset_id)
         `,
         [
           c.id,

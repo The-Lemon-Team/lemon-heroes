@@ -404,17 +404,18 @@ test('reconcileDuplicateAssetAnnouncements cleans up pre-existing duplicate medi
   }
 });
 
-test('CardsService includes Cyberpunk and Lemon Team starter collectible cards', async () => {
+test('CardsService includes Cyberpunk Lore starter cards for Easy, Okatsiya, and Billionaire', async () => {
   const { cardsService, projector } = createTestHarness();
   try {
-    const alexeyCards = await cardsService.listCards({ heroId: 'actor-alexey' });
-    assert.ok(alexeyCards.some((c) => c.id === 'card-alexey-lemon-team' && c.era === 'lemon-team'));
+    const easyCards = await cardsService.listCards({ heroId: 'actor-easy' });
+    assert.ok(easyCards.some((c) => c.id === 'card-easy-cyberpunk-warrior' && c.era === 'cyberpunk' && c.rarity === 'MYTHIC'));
 
-    const coderCards = await cardsService.listCards({ heroId: 'actor-lemon-coder' });
-    assert.ok(coderCards.some((c) => c.id === 'card-lemon-coder-reactive-stream' && c.era === 'lemon-team'));
-
-    const agentCards = await cardsService.listCards({ heroId: 'actor-antigravity-agent' });
-    assert.ok(agentCards.some((c) => c.id === 'card-antigravity-cyberpunk' && c.era === 'cyberpunk'));
+    const billionaireCards = await cardsService.listCards({ heroId: 'actor-billionaire' });
+    assert.ok(
+      billionaireCards.some(
+        (c) => c.id === 'card-billionaire-cyberpunk-jackpot' && c.era === 'cyberpunk' && c.rarity === 'MYTHIC',
+      ),
+    );
   } finally {
     projector.onModuleDestroy();
   }

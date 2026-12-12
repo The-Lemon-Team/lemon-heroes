@@ -21,6 +21,8 @@ test('HEROES_MCP_TOOLS syncs Swagger DTO metadata cleanly when OpenAPI doc is pr
         CreateCharacterViewNoteDto: { properties: { text: { type: 'string' } } },
         CreateHeroCardDto: { properties: { title: { type: 'string' } } },
         UpdateHeroCardDto: { properties: { title: { type: 'string' } } },
+        CreatePortfolioItemDto: { properties: { title: { type: 'string' } } },
+        UpdatePortfolioItemDto: { properties: { title: { type: 'string' } } },
         CreateHeroPostDto: { properties: { text: { type: 'string' } } },
         ReactHeroPostDto: { properties: { emoji: { default: '❤️' } } },
       },

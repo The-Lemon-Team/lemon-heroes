@@ -6,6 +6,7 @@ import type {
   ArenaActorCategory,
   ArenaTower,
   GuildRank,
+  HeroPhraseItemDto,
 } from '@lemon/heroes-sdk';
 import { GUILD_RANK_ORDER } from '@lemon/heroes-sdk';
 
@@ -96,8 +97,13 @@ export class CreateHeroDto {
   @ApiPropertyOptional({ enum: ['PUBLIC', 'PRIVATE'], default: 'PUBLIC' })
   visibility?: 'PUBLIC' | 'PRIVATE';
 
-  @ApiPropertyOptional({ description: 'Sample voices { support, counter, paradox }' })
-  sampleVoices?: { support?: string; counter?: string; paradox?: string };
+  @ApiPropertyOptional({ description: 'Sample voices & flexible quotes/paradoxes { support, counter, paradox, phrases }' })
+  sampleVoices?: {
+    support?: string;
+    counter?: string;
+    paradox?: string;
+    phrases?: HeroPhraseItemDto[];
+  };
 }
 
 export class UpdateHeroDto {
@@ -158,8 +164,13 @@ export class UpdateHeroDto {
   @ApiPropertyOptional({ description: 'Optional Master comment recorded in chronology when changing guildRank' })
   rankComment?: string;
 
-  @ApiPropertyOptional()
-  sampleVoices?: { support?: string; counter?: string; paradox?: string };
+  @ApiPropertyOptional({ description: 'Sample voices & flexible quotes/paradoxes { support, counter, paradox, phrases }' })
+  sampleVoices?: {
+    support?: string;
+    counter?: string;
+    paradox?: string;
+    phrases?: HeroPhraseItemDto[];
+  };
 }
 
 export class UpsertActorSkillDto {

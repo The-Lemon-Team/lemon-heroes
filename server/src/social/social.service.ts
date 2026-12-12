@@ -73,6 +73,7 @@ export interface CreateAnnouncementPostInput {
   tags?: string[];
   mediaAttachments?: HeroMediaAttachmentDto[];
   cardId?: string | null;
+  portfolioItemId?: string | null;
   syncToSeasons?: boolean;
 }
 
@@ -129,6 +130,7 @@ interface RawPostRecord {
   tags: string[];
   mediaAttachments: HeroMediaAttachmentDto[];
   cardId: string | null;
+  portfolioItemId?: string | null;
   isPinned: boolean;
   seasonsNoteId: string | null;
   seasonsFeedSlug: string | null;
@@ -166,7 +168,8 @@ const STARTER_POSTS: RawPostRecord[] = [
     vectorTag: 'wet-clouds-ui',
     tags: ['vector:wet-clouds-ui', 'vector:earth-acceptance', 'character-views', 'earth'],
     mediaAttachments: [],
-    cardId: 'card-alisa-cyber-glasses',
+    cardId: null,
+    portfolioItemId: 'portfolio-alisa-wet-clouds-ui',
     isPinned: true,
     seasonsNoteId: null,
     seasonsFeedSlug: 'character-actor-alisa',
@@ -193,7 +196,8 @@ const STARTER_POSTS: RawPostRecord[] = [
     vectorTag: 'vibe-roomer',
     tags: ['vector:vibe-roomer', 'air', 'social'],
     mediaAttachments: [],
-    cardId: 'card-yunosha-vibe-spark',
+    cardId: null,
+    portfolioItemId: 'portfolio-yunosha-vibe-spark',
     isPinned: true,
     seasonsNoteId: null,
     seasonsFeedSlug: 'character-actor-yunosha',
@@ -312,14 +316,14 @@ export class SocialService implements OnModuleInit {
           id, hero_id, co_hero_id, author_profile_id, parent_post_id,
           post_type, intent, event_kind, source_app, event_meta, external_event_id,
           tower, title, text, mood_emoji, vector_tag,
-          tags, media_attachments, card_id, is_pinned,
+          tags, media_attachments, card_id, portfolio_item_id, is_pinned,
           seasons_note_id, seasons_feed_slug, created_at, updated_at
         ) VALUES (
           $1, $2, $3, $4::uuid, $5,
           $6, $7, $8, $9, $10::jsonb, $11,
           $12, $13, $14, $15, $16,
-          $17, $18::jsonb, $19, $20,
-          $21, $22, $23::timestamptz, $24::timestamptz
+          $17, $18::jsonb, $19, $20, $21,
+          $22, $23, $24::timestamptz, $25::timestamptz
         )
         ON CONFLICT (id) DO NOTHING
       `,
@@ -343,6 +347,7 @@ export class SocialService implements OnModuleInit {
         p.tags,
         JSON.stringify(p.mediaAttachments ?? []),
         p.cardId,
+        p.portfolioItemId ?? null,
         p.isPinned,
         p.seasonsNoteId,
         p.seasonsFeedSlug,
@@ -383,6 +388,7 @@ export class SocialService implements OnModuleInit {
       COALESCE(tags, '{}'::text[]) AS tags,
       COALESCE(media_attachments, '[]'::jsonb) AS "mediaAttachments",
       card_id AS "cardId",
+      portfolio_item_id AS "portfolioItemId",
       is_pinned AS "isPinned",
       seasons_note_id AS "seasonsNoteId",
       seasons_feed_slug AS "seasonsFeedSlug",
@@ -504,6 +510,7 @@ export class SocialService implements OnModuleInit {
         tags: raw.tags,
         mediaAttachments: raw.mediaAttachments,
         cardId: raw.cardId,
+        portfolioItemId: raw.portfolioItemId ?? null,
         isPinned: raw.isPinned,
         reactions: this.buildReactionSummaries(raw.id, reactions),
         repliesCount: replies.length,
@@ -800,6 +807,7 @@ export class SocialService implements OnModuleInit {
       tags,
       mediaAttachments,
       cardId: dto.cardId?.trim() || null,
+      portfolioItemId: dto.portfolioItemId?.trim() || null,
       isPinned: Boolean(dto.isPinned),
       seasonsNoteId: null,
       seasonsFeedSlug: `character-${hero.id}`,
@@ -913,6 +921,7 @@ export class SocialService implements OnModuleInit {
       tags: Array.from(new Set([...(input.tags ?? []), `event:${input.eventKind}`])),
       mediaAttachments: input.mediaAttachments ?? [],
       cardId: input.cardId ?? null,
+      portfolioItemId: input.portfolioItemId ?? null,
       isPinned: false,
       seasonsNoteId: null,
       seasonsFeedSlug: `character-${resolvedHeroId}`,
@@ -960,14 +969,14 @@ export class SocialService implements OnModuleInit {
             id, hero_id, co_hero_id, author_profile_id, parent_post_id,
             post_type, intent, event_kind, source_app, event_meta, external_event_id,
             tower, title, text, mood_emoji, vector_tag,
-            tags, media_attachments, card_id, is_pinned,
+            tags, media_attachments, card_id, portfolio_item_id, is_pinned,
             seasons_note_id, seasons_feed_slug, created_at, updated_at
           ) VALUES (
             $1, $2, $3, $4::uuid, $5,
             $6, $7, $8, $9, $10::jsonb, $11,
             $12, $13, $14, $15, $16,
-            $17, $18::jsonb, $19, $20,
-            $21, $22, $23::timestamptz, $24::timestamptz
+            $17, $18::jsonb, $19, $20, $21,
+            $22, $23, $24::timestamptz, $25::timestamptz
           )
           ON CONFLICT (external_event_id) WHERE external_event_id IS NOT NULL DO NOTHING
         `,
@@ -991,6 +1000,7 @@ export class SocialService implements OnModuleInit {
           record.tags,
           JSON.stringify(record.mediaAttachments),
           record.cardId,
+          record.portfolioItemId ?? null,
           record.isPinned,
           record.seasonsNoteId,
           record.seasonsFeedSlug,

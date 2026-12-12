@@ -20,6 +20,9 @@ import {
   getGuildRankLabel,
   GuildRank,
   HeroCardProfileDto,
+  HeroPhraseItemDto,
+  HeroPhraseKind,
+  HeroSampleVoicesDto,
   isValidGuildRank,
   ListHeroesQuery,
   matchHeroesForTask,
@@ -42,7 +45,48 @@ const VALID_SKILL_CATEGORY_SET = new Set<string>(VALID_SKILL_CATEGORIES);
 const VALID_ACCENT_SET = new Set<string>(VALID_ACCENT_COLORS);
 const VALID_CATEGORY_SET = new Set<string>(VALID_ACTOR_CATEGORIES);
 const VALID_TOWER_SET = new Set<string>(VALID_TOWERS);
+const VALID_PHRASE_KINDS = new Set<HeroPhraseKind>(['paradox', 'quote', 'support', 'counter']);
 const SEED_BY_ID = new Map(ACTORS_SEED.map((a) => [a.id, a]));
+
+function normalizeSampleVoices(
+  raw: Record<string, any> | undefined,
+  fallback?: HeroSampleVoicesDto,
+): HeroSampleVoicesDto {
+  const baseSupport = String(raw?.support ?? fallback?.support ?? '');
+  const baseCounter = String(raw?.counter ?? fallback?.counter ?? '');
+  const baseParadox = String(raw?.paradox ?? fallback?.paradox ?? '');
+
+  if (Array.isArray(raw?.phrases)) {
+    const phrases: HeroPhraseItemDto[] = raw.phrases
+      .map((item: any, idx: number) => {
+        const text = String(item?.text ?? '').trim();
+        if (!text) return null;
+        const kind: HeroPhraseKind = VALID_PHRASE_KINDS.has(item?.kind) ? item.kind : 'paradox';
+        const label = typeof item?.label === 'string' && item.label.trim() ? item.label.trim() : undefined;
+        return {
+          id: typeof item?.id === 'string' && item.id.trim() ? item.id.trim() : `phrase-${idx + 1}`,
+          kind,
+          ...(label ? { label } : {}),
+          text,
+        };
+      })
+      .filter((p): p is HeroPhraseItemDto => p !== null);
+
+    const firstByKind = (k: HeroPhraseKind) => phrases.find((p) => p.kind === k)?.text;
+    return {
+      support: firstByKind('support') ?? baseSupport,
+      counter: firstByKind('counter') ?? baseCounter,
+      paradox: firstByKind('paradox') ?? phrases[0]?.text ?? baseParadox,
+      phrases,
+    };
+  }
+
+  return {
+    support: baseSupport,
+    counter: baseCounter,
+    paradox: baseParadox,
+  };
+}
 
 export interface HeroCallerContext {
   profileId?: string;
@@ -231,6 +275,40 @@ export class HeroesService implements OnModuleInit {
         ],
       );
     }
+
+    // One-time cleanup: remove legacy inline examples from Юноша's composition skill title (examples now live in Portfolio)
+    try {
+      const { rows } = await this.db.query<{ skills: any }>(
+        `SELECT skills FROM heroes WHERE id = 'actor-yunosha'`,
+      );
+      if (rows[0] && Array.isArray(rows[0].skills)) {
+        let changed = false;
+        const nextSkills = rows[0].skills.map((s: any) => {
+          if (
+            s?.id === 'visual-composition-alchemy' &&
+            typeof s.name === 'string' &&
+            s.name.includes('Колоссальная голова')
+          ) {
+            changed = true;
+            return {
+              ...s,
+              name: 'Композиция в фото',
+              description:
+                'Строит выразительные визуальные композиции и цветовые решения внутри кадра: от монументального портрета до многоплановой городской сцены.',
+            };
+          }
+          return s;
+        });
+        if (changed) {
+          await this.db.query(
+            `UPDATE heroes SET skills = $2::jsonb, updated_at = NOW() WHERE id = $1`,
+            ['actor-yunosha', JSON.stringify(nextSkills)],
+          );
+        }
+      }
+    } catch {
+      // Non-critical seed normalization
+    }
   }
 
   private mapRowToHero(row: any): HeroCardProfileDto {
@@ -276,11 +354,7 @@ export class HeroesService implements OnModuleInit {
         : seed?.workConditions
           ? { workConditions: seed.workConditions }
           : {}),
-      sampleVoices: {
-        support: String(sampleVoices.support ?? seed?.sampleVoices.support ?? ''),
-        counter: String(sampleVoices.counter ?? seed?.sampleVoices.counter ?? ''),
-        paradox: String(sampleVoices.paradox ?? seed?.sampleVoices.paradox ?? ''),
-      },
+      sampleVoices: normalizeSampleVoices(sampleVoices, seed?.sampleVoices),
       isLead: guildRank === 'MASTER',
       era: row.era ?? null,
       visibility: row.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
@@ -438,11 +512,11 @@ export class HeroesService implements OnModuleInit {
       ...(dto.engineeringRole?.trim() ? { engineeringRole: dto.engineeringRole.trim() } : {}),
       ...(dto.everydayRole?.trim() ? { everydayRole: dto.everydayRole.trim() } : {}),
       ...(Array.isArray(dto.workConditions) ? { workConditions: dto.workConditions } : {}),
-      sampleVoices: {
-        support: dto.sampleVoices?.support?.trim() || `Отличная идея — ${name} в деле!`,
-        counter: dto.sampleVoices?.counter?.trim() || `Давайте взглянем под другим углом.`,
-        paradox: dto.sampleVoices?.paradox?.trim() || `Иногда лучший ход — сместить перспективу.`,
-      },
+      sampleVoices: normalizeSampleVoices(dto.sampleVoices, {
+        support: `Отличная идея — ${name} в деле!`,
+        counter: `Давайте взглянем под другим углом.`,
+        paradox: `Иногда лучший ход — сместить перспективу.`,
+      }),
       isLead: guildRank === 'MASTER',
       era: dto.era?.trim() || null,
       visibility: dto.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
@@ -588,11 +662,10 @@ export class HeroesService implements OnModuleInit {
       ...(dto.workConditions !== undefined ? { workConditions: dto.workConditions } : {}),
       ...(dto.era !== undefined ? { era: dto.era ?? null } : {}),
       ...(dto.visibility !== undefined ? { visibility: dto.visibility } : {}),
-      sampleVoices: {
-        support: dto.sampleVoices?.support ?? existing.sampleVoices.support,
-        counter: dto.sampleVoices?.counter ?? existing.sampleVoices.counter,
-        paradox: dto.sampleVoices?.paradox ?? existing.sampleVoices.paradox,
-      },
+      sampleVoices:
+        dto.sampleVoices !== undefined
+          ? normalizeSampleVoices(dto.sampleVoices, existing.sampleVoices)
+          : existing.sampleVoices,
       updatedAt: new Date().toISOString(),
     };
 
