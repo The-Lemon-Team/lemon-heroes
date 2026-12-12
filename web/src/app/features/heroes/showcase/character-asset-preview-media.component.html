@@ -1,0 +1,83 @@
+<div
+  class="relative rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-low"
+  [attr.aria-busy]="isImageLoading() ? 'true' : null"
+  [class.min-h-[260px]]="isImageLoading() || isImageFailed()"
+  [class.sm:min-h-[320px]]="isImageLoading() || isImageFailed()"
+  [class.flex]="isImageLoading() || isImageFailed()"
+  [class.items-center]="isImageLoading() || isImageFailed()"
+  [class.justify-center]="isImageLoading() || isImageFailed()"
+>
+  @if (!asset().url) {
+    <div class="p-6 pt-10 flex flex-col items-center justify-center gap-2 text-center">
+      <app-actor-avatar
+        [avatar]="actorAvatar()"
+        [imageUrl]="actorAvatarUrl()"
+        containerClass="w-16 h-16 rounded-2xl"
+      />
+      <span class="text-xs font-mono text-on-surface-variant">Результат ещё не загружен</span>
+    </div>
+  } @else if (isAudioMedia(asset())) {
+    <div class="p-6 pt-10 flex flex-col items-center gap-3">
+      <span class="material-symbols-rounded text-4xl text-rose-500">music_note</span>
+      <audio controls preload="metadata" [src]="asset().url" class="w-full"></audio>
+    </div>
+  } @else if (isVideoMedia(asset())) {
+    <video controls preload="metadata" [src]="asset().url" class="w-full max-h-[52vh] bg-black"></video>
+  } @else if (isImageFailed()) {
+    <div
+      data-testid="preview-media-error"
+      class="p-6 pt-10 flex flex-col items-center justify-center gap-2 text-center text-on-surface-variant"
+    >
+      <span class="material-symbols-rounded text-3xl text-outline">broken_image</span>
+      <span class="text-xs font-mono">Не удалось загрузить изображение</span>
+    </div>
+  } @else {
+    @if (isImageLoading()) {
+      @if (previewThumbnailUrl(); as thumbUrl) {
+        <img
+          [src]="thumbUrl"
+          alt=""
+          aria-hidden="true"
+          class="absolute inset-0 w-full h-full object-contain opacity-50 blur-[2px] pointer-events-none"
+        />
+      }
+      <div
+        data-testid="preview-media-skeleton"
+        aria-hidden="true"
+        class="absolute inset-0 lemon-media-shimmer"
+        [class.opacity-65]="!!previewThumbnailUrl()"
+      ></div>
+      <div
+        data-testid="preview-media-loading-pill"
+        role="status"
+        class="relative z-10 px-3 py-1.5 rounded-full bg-surface-container-lowest/90 border border-outline-variant/40 shadow-xs text-xs font-label-ui font-semibold text-on-surface inline-flex items-center gap-1.5"
+      >
+        <span class="material-symbols-rounded text-sm animate-spin text-primary">progress_activity</span>
+        <span>Загрузка изображения...</span>
+      </div>
+    }
+    <img
+      #fullImg
+      [src]="asset().url"
+      [alt]="asset().title || actorName()"
+      loading="eager"
+      decoding="async"
+      (load)="onImageLoad(asset().url, fullImg)"
+      (error)="onImageError(asset().url)"
+      class="w-full max-h-[52vh] object-contain mx-auto block transition-opacity duration-200"
+      [class.opacity-0]="!isImageReady()"
+      [class.opacity-100]="isImageReady()"
+      [class.absolute]="isImageLoading()"
+      [class.inset-0]="isImageLoading()"
+      [class.h-full]="isImageLoading()"
+    />
+  }
+  <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-black/65 text-white">
+    {{ slotLabel(asset().slot) }}
+  </span>
+  @if (isCurrentAvatar()) {
+    <span class="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-primary text-on-primary shadow-xs">
+      Главный аватар
+    </span>
+  }
+</div>

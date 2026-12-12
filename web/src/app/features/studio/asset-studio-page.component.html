@@ -103,7 +103,7 @@
           Библиотека Промптов · Промпт + Результат
         </h2>
         <p class="font-body-sm text-xs text-on-surface-variant">
-          Живые ассеты с промптами, лучшие промпты персонажей и каноническая коллекция (задел для будущей Мастерской).
+          Живые ассеты с промптами, промпты персонажей и каноническая коллекция (задел для будущей Мастерской).
         </p>
       </div>
 
@@ -119,11 +119,6 @@
             <option [value]="h.id">{{ h.name }}</option>
           }
         </select>
-
-        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 cursor-pointer font-semibold text-on-surface">
-          <input type="checkbox" [(ngModel)]="promptFeaturedOnly" (ngModelChange)="loadPrompts()" class="rounded" />
-          <span>★ Лучшие</span>
-        </label>
 
         <input
           type="search"
@@ -146,21 +141,29 @@
     } @else {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
         @for (item of prompts(); track item.id) {
-          <article class="rounded-2xl p-3 bg-surface-container-low border border-outline-variant/30 flex flex-col sm:flex-row gap-3">
+          <article
+            role="button"
+            tabindex="0"
+            data-testid="studio-prompt-card"
+            (click)="onCardClick(item)"
+            (keydown.enter)="openPreview(item)"
+            (keydown.space)="$event.preventDefault(); openPreview(item)"
+            title="Открыть карточку и промпт"
+            class="group rounded-2xl p-3 bg-surface-container-low border border-outline-variant/30 hover:border-primary/50 hover:bg-surface-container/60 transition-colors flex flex-col sm:flex-row gap-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          >
             <div class="sm:w-44 shrink-0">
               @if (item.resultUrl && isAudioMedia({ mimeType: item.resultMimeType, url: item.resultUrl })) {
-                <div class="rounded-xl p-3 bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-2">
+                <div
+                  (click)="$event.stopPropagation()"
+                  class="rounded-xl p-3 bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-2"
+                >
                   <span class="material-symbols-rounded text-2xl text-rose-500">music_note</span>
                   <audio controls preload="metadata" [src]="item.resultUrl" class="w-full h-8"></audio>
                 </div>
               } @else if (item.resultUrl) {
-                <button
-                  type="button"
-                  (click)="openPreview(item)"
-                  class="group relative block w-full rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-high p-0 cursor-pointer"
-                  title="Открыть предпросмотр ассета"
-                >
+                <div class="relative block w-full rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-high">
                   <img
+                    appSmoothImage
                     [src]="item.resultThumbnailUrl || item.resultUrl"
                     [alt]="item.title"
                     class="w-full h-40 object-cover transition-transform duration-200 group-hover:scale-[1.03]"
@@ -169,7 +172,7 @@
                   <span class="pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-lg bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                     <span class="material-symbols-rounded text-base">open_in_full</span>
                   </span>
-                </button>
+                </div>
               } @else {
                 <div class="w-full h-40 rounded-xl border border-dashed border-outline-variant/50 bg-surface-container-lowest flex flex-col items-center justify-center gap-1.5 p-2 text-center">
                   <app-actor-avatar
@@ -187,15 +190,16 @@
             <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
               <div class="flex flex-col gap-1.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <a [routerLink]="['/heroes', item.heroHandle]" class="inline-flex items-center gap-1.5 no-underline text-on-surface hover:text-primary">
+                  <a
+                    [routerLink]="['/heroes', item.heroHandle]"
+                    (click)="$event.stopPropagation()"
+                    (keydown.enter)="$event.stopPropagation()"
+                    (keydown.space)="$event.stopPropagation()"
+                    class="inline-flex items-center gap-1.5 no-underline text-on-surface hover:text-primary"
+                  >
                     <span class="font-label-ui text-xs font-bold truncate">{{ item.heroName }}</span>
                   </a>
                   <div class="flex items-center gap-1 flex-wrap">
-                    @if (item.isFeatured) {
-                      <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200 font-bold">
-                        ★ Лучший
-                      </span>
-                    }
                     <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
                       {{ item.source === 'SHOWCASE_ASSET' ? 'Витрина' : item.source === 'HERO_CARD' ? 'Карточка' : 'Библиотека' }}
                     </span>
@@ -206,7 +210,10 @@
                 @if (item.style) {
                   <div class="font-label-code-sm text-[10px] text-primary">{{ item.style }}</div>
                 }
-                <p class="font-body-sm text-[11px] text-on-surface-variant bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-2 max-h-28 overflow-y-auto whitespace-pre-line">
+                <p
+                  appIntentionalScroll
+                  class="font-body-sm text-[11px] text-on-surface-variant bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-2 max-h-28 whitespace-pre-line"
+                >
                   {{ item.prompt }}
                 </p>
               </div>
@@ -215,22 +222,10 @@
                 <span class="font-label-code-sm text-[10px] text-on-surface-variant">
                   Использований: {{ item.usageCount }}×
                 </span>
-                <div class="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    (click)="copyPrompt(item)"
-                    class="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-[11px] font-bold text-on-surface cursor-pointer"
-                  >
-                    {{ copiedPromptId() === item.id ? '✓ Скопировано' : 'Копировать' }}
-                  </button>
-                  <button
-                    type="button"
-                    (click)="usePromptInUploader(item)"
-                    class="px-2.5 py-1 rounded-lg bg-primary/15 hover:bg-primary/25 text-[11px] font-bold text-primary cursor-pointer"
-                  >
-                    В загрузчик
-                  </button>
-                </div>
+                <span class="font-label-ui text-[11px] font-semibold text-primary opacity-75 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1">
+                  <span>Открыть</span>
+                  <span class="material-symbols-rounded text-sm leading-none">open_in_full</span>
+                </span>
               </div>
             </div>
           </article>

@@ -8,28 +8,25 @@ import {
   UpdateShowcaseAssetRequest,
 } from '../../../core/models/showcase.models';
 import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
+import { CharacterAssetPreviewMediaComponent } from './character-asset-preview-media.component';
 import {
   getShowcaseSlotLabel,
-  isAudioMedia,
   isImageMedia,
-  isVideoMedia,
 } from '../../../core/utils/hero-ui.utils';
 
 /**
  * Expanded card-view modal for showcase assets styled after the timeline board
  * message inspect modal. Shows full-resolution preview, descriptions, tags,
- * inline pencil editing, and asset actions (featured, avatar, delete, copy URL).
+ * inline pencil editing, and asset actions (avatar, delete, copy URL).
  */
 @Component({
   selector: 'app-character-asset-preview-modal',
   standalone: true,
-  imports: [FormsModule, ModalOverlayDirective, ActorAvatarComponent],
+  imports: [FormsModule, ModalOverlayDirective, ActorAvatarComponent, CharacterAssetPreviewMediaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-asset-preview-modal.component.html',
 })
 export class CharacterAssetPreviewModalComponent {
-  protected readonly isAudioMedia = isAudioMedia;
-  protected readonly isVideoMedia = isVideoMedia;
   protected readonly isImageMedia = isImageMedia;
   readonly asset = input<CharacterShowcaseAsset | null>(null);
   readonly actorName = input<string>('Персонаж');
@@ -41,12 +38,12 @@ export class CharacterAssetPreviewModalComponent {
 
   readonly close = output<void>();
   readonly saveEdit = output<{ assetId: string; payload: UpdateShowcaseAssetRequest }>();
-  readonly toggleFeatured = output<CharacterShowcaseAsset>();
   readonly setAsAvatar = output<CharacterShowcaseAsset>();
   readonly removeAsset = output<CharacterShowcaseAsset>();
 
   readonly isEditing = signal<boolean>(false);
   readonly copiedUrl = signal<boolean>(false);
+  readonly copiedPrompt = signal<boolean>(false);
 
   editTitle = '';
   editCaption = '';
@@ -68,6 +65,7 @@ export class CharacterAssetPreviewModalComponent {
 
   private wasSaving = false;
   private copyTimerId: ReturnType<typeof setTimeout> | null = null;
+  private copyPromptTimerId: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     effect(
@@ -78,6 +76,7 @@ export class CharacterAssetPreviewModalComponent {
         if (!current) {
           this.isEditing.set(false);
           this.copiedUrl.set(false);
+          this.copiedPrompt.set(false);
           this.wasSaving = false;
           return;
         }
@@ -105,7 +104,7 @@ export class CharacterAssetPreviewModalComponent {
 
   isCurrentAvatar(asset: CharacterShowcaseAsset): boolean {
     const current = this.actorAvatarUrl()?.trim();
-    if (!current) return false;
+    if (!current || !asset.url) return false;
     if (current === asset.url.trim() || (asset.thumbnailUrl && current === asset.thumbnailUrl.trim())) {
       return true;
     }
@@ -161,6 +160,18 @@ export class CharacterAssetPreviewModalComponent {
     this.copyTimerId = setTimeout(() => {
       this.copiedUrl.set(false);
       this.copyTimerId = null;
+    }, 1800);
+  }
+
+  copyPrompt(prompt: string | null | undefined): void {
+    const text = prompt?.trim();
+    if (!text) return;
+    void navigator.clipboard?.writeText(text);
+    this.copiedPrompt.set(true);
+    if (this.copyPromptTimerId !== null) clearTimeout(this.copyPromptTimerId);
+    this.copyPromptTimerId = setTimeout(() => {
+      this.copiedPrompt.set(false);
+      this.copyPromptTimerId = null;
     }, 1800);
   }
 

@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { ShowcaseAssetIntent, ShowcaseAssetSlot, StudioPromptEntryDto } from '@lemon/heroes-sdk';
 import type { CharacterShowcaseAsset, UpdateShowcaseAssetRequest } from '../../core/models/showcase.models';
+import { IntentionalScrollDirective } from '../../core/directives/intentional-scroll.directive';
+import { SmoothImageDirective } from '../../core/directives/smooth-image.directive';
 import { CharacterShowcaseService } from '../../core/services/character-showcase.service';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
 import { isAudioMedia } from '../../core/utils/hero-ui.utils';
@@ -12,7 +14,14 @@ import { CharacterAssetPreviewModalComponent } from '../heroes/showcase/characte
 @Component({
   selector: 'app-asset-studio-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, ActorAvatarComponent, CharacterAssetPreviewModalComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    ActorAvatarComponent,
+    CharacterAssetPreviewModalComponent,
+    IntentionalScrollDirective,
+    SmoothImageDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './asset-studio-page.component.html',
 })
@@ -25,7 +34,6 @@ export class AssetStudioPageComponent implements OnInit {
   readonly loadingPrompts = signal<boolean>(false);
   readonly statusMsg = signal<string | null>(null);
   readonly prompts = signal<StudioPromptEntryDto[]>([]);
-  readonly copiedPromptId = signal<string | null>(null);
   readonly previewEntry = signal<StudioPromptEntryDto | null>(null);
   readonly previewAsset = signal<CharacterShowcaseAsset | null>(null);
   readonly savingPreview = signal<boolean>(false);
@@ -39,7 +47,6 @@ export class AssetStudioPageComponent implements OnInit {
   selectedFiles: File[] = [];
 
   promptFilterHeroId = 'all';
-  promptFeaturedOnly = false;
   promptSearch = '';
 
   ngOnInit(): void {
@@ -52,7 +59,6 @@ export class AssetStudioPageComponent implements OnInit {
     try {
       const list = await this.heroesApi.listStudioPrompts({
         heroId: this.promptFilterHeroId,
-        featuredOnly: this.promptFeaturedOnly,
         search: this.promptSearch,
       });
       this.prompts.set(list);
@@ -104,28 +110,13 @@ export class AssetStudioPageComponent implements OnInit {
     }
   }
 
-  async copyPrompt(entry: StudioPromptEntryDto): Promise<void> {
-    try {
-      await navigator.clipboard?.writeText(entry.prompt);
-      this.copiedPromptId.set(entry.id);
-      setTimeout(() => {
-        if (this.copiedPromptId() === entry.id) {
-          this.copiedPromptId.set(null);
-        }
-      }, 2000);
-    } catch {
-      // ignore clipboard errors
-    }
-  }
-
-  usePromptInUploader(entry: StudioPromptEntryDto): void {
-    this.selectedHeroId = entry.heroId;
-    this.prompt = entry.prompt;
-    this.title = entry.title;
+  onCardClick(entry: StudioPromptEntryDto): void {
+    const selectedText = typeof window !== 'undefined' ? window.getSelection()?.toString().trim() : '';
+    if (selectedText) return;
+    this.openPreview(entry);
   }
 
   openPreview(entry: StudioPromptEntryDto): void {
-    if (!entry.resultUrl) return;
     const isShowcase = entry.source === 'SHOWCASE_ASSET' && entry.id.startsWith('prompt-asset-');
     const assetId = isShowcase ? entry.id.slice('prompt-asset-'.length) : entry.id;
     const validSlots = new Set<ShowcaseAssetSlot>([
@@ -149,8 +140,8 @@ export class AssetStudioPageComponent implements OnInit {
       vectorTag: null,
       title: entry.title,
       caption: entry.style || null,
-      url: entry.resultUrl,
-      thumbnailUrl: entry.resultThumbnailUrl || entry.resultUrl,
+      url: entry.resultUrl || '',
+      thumbnailUrl: entry.resultThumbnailUrl || entry.resultUrl || null,
       filename: null,
       mimeType: entry.resultMimeType || 'image/png',
       sourceAssetId: null,
@@ -158,7 +149,6 @@ export class AssetStudioPageComponent implements OnInit {
       prompt: entry.prompt,
       tags: [],
       visibility: 'PUBLIC',
-      isFeatured: entry.isFeatured,
       sortOrder: 0,
       usageCount: entry.usageCount,
       source: isShowcase ? 'SHOWCASE_DB' : 'SEED',

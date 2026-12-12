@@ -62,31 +62,13 @@
 
       <!-- Scrollable Card Body -->
       <div class="flex-1 overflow-y-auto px-4 py-3 space-y-3">
-        <div class="relative rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-low">
-          @if (isAudioMedia(item)) {
-            <div class="p-6 pt-10 flex flex-col items-center gap-3">
-              <span class="material-symbols-rounded text-4xl text-rose-500">music_note</span>
-              <audio controls preload="metadata" [src]="item.url" class="w-full"></audio>
-            </div>
-          } @else if (isVideoMedia(item)) {
-            <video controls preload="metadata" [src]="item.url" class="w-full max-h-[52vh] bg-black"></video>
-          } @else {
-            <img
-              [src]="item.url"
-              [alt]="item.title || actorName()"
-              class="w-full max-h-[52vh] object-contain mx-auto block"
-            />
-          }
-          <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-black/65 text-white">
-            {{ slotLabel(item.slot) }}
-          </span>
-          @if (item.isFeatured) {
-            <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-amber-500 text-white">★ В топе</span>
-          }
-          @if (isCurrentAvatar(item)) {
-            <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-label-code-sm font-bold bg-primary text-on-primary shadow-xs">Главный аватар</span>
-          }
-        </div>
+        <app-character-asset-preview-media
+          [asset]="item"
+          [actorName]="actorName()"
+          [actorAvatar]="actorAvatar()"
+          [actorAvatarUrl]="actorAvatarUrl()"
+          [isCurrentAvatar]="isCurrentAvatar(item)"
+        />
 
         @if (isEditing()) {
           <form
@@ -183,9 +165,20 @@
                 </p>
               }
               @if (item.prompt) {
-                <div class="mt-2 p-2 rounded-lg bg-surface-container-low border border-outline-variant/25">
-                  <div class="text-[10px] font-mono uppercase text-primary font-bold">Prompt</div>
-                  <p class="text-[11px] font-mono text-on-surface-variant whitespace-pre-line mt-0.5">{{ item.prompt }}</p>
+                <div class="mt-2 p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/25">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="text-[10px] font-mono uppercase text-primary font-bold">Prompt</div>
+                    <button
+                      type="button"
+                      (click)="copyPrompt(item.prompt)"
+                      data-testid="asset-preview-copy-prompt-btn"
+                      class="px-2 py-0.5 rounded-md bg-surface-container-high hover:bg-primary/15 text-[10px] font-bold text-on-surface hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+                    >
+                      <span class="material-symbols-rounded text-xs leading-none">{{ copiedPrompt() ? 'check' : 'content_copy' }}</span>
+                      <span>{{ copiedPrompt() ? 'Скопировано' : 'Копировать промпт' }}</span>
+                    </button>
+                  </div>
+                  <p class="text-[11px] font-mono text-on-surface-variant whitespace-pre-line mt-1 select-text">{{ item.prompt }}</p>
                 </div>
               }
             </div>
@@ -220,26 +213,28 @@
       <!-- Compact Timeline-style Footer Toolbar -->
       <footer class="px-4 py-2 border-t border-outline-variant/20 bg-surface-container-low/60 flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button
-            type="button"
-            (click)="copyAssetUrl(item.url)"
-            class="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-          >
-            <span class="material-symbols-rounded text-sm leading-none">{{ copiedUrl() ? 'check' : 'link' }}</span>
-            <span>{{ copiedUrl() ? 'Скопировано' : 'Ссылка' }}</span>
-          </button>
+          @if (item.url) {
+            <button
+              type="button"
+              (click)="copyAssetUrl(item.url)"
+              class="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span class="material-symbols-rounded text-sm leading-none">{{ copiedUrl() ? 'check' : 'link' }}</span>
+              <span>{{ copiedUrl() ? 'Скопировано' : 'Ссылка' }}</span>
+            </button>
 
-          <a
-            [href]="item.url"
-            target="_blank"
-            rel="noopener"
-            class="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary text-[11px] font-bold inline-flex items-center gap-1 no-underline"
-          >
-            <span class="material-symbols-rounded text-sm leading-none">open_in_new</span>
-            <span>Оригинал</span>
-          </a>
+            <a
+              [href]="item.url"
+              target="_blank"
+              rel="noopener"
+              class="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary text-[11px] font-bold inline-flex items-center gap-1 no-underline"
+            >
+              <span class="material-symbols-rounded text-sm leading-none">open_in_new</span>
+              <span>Оригинал</span>
+            </a>
+          }
 
-          @if (isImageAsset(item) && !readOnly()) {
+          @if (item.url && isImageAsset(item) && !readOnly()) {
             <button
               type="button"
               data-testid="asset-preview-set-avatar-btn"
@@ -258,17 +253,6 @@
           }
 
           @if (canEditAsset(item)) {
-            @if (item.source === 'SHOWCASE_DB') {
-              <button
-                type="button"
-                (click)="toggleFeatured.emit(item)"
-                class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span class="material-symbols-rounded text-sm leading-none">{{ item.isFeatured ? 'star' : 'star_outline' }}</span>
-                <span>{{ item.isFeatured ? 'Убрать из топа' : 'В топ' }}</span>
-              </button>
-            }
-
             @if (!isEditing()) {
               <button
                 type="button"
