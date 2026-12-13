@@ -1,0 +1,288 @@
+<section
+  id="chapter-xp-path"
+  class="rounded-3xl p-space-lg bg-surface-container-lowest border border-outline-variant/30 shadow-sm flex flex-col gap-5"
+>
+  <!-- Top Progression & Level Strip -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-outline-variant/25">
+    <div class="flex items-center gap-3.5">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/25 via-indigo-500/20 to-cyan-400/25 border border-primary/40 flex flex-col items-center justify-center shrink-0">
+        <span class="font-label-code-sm text-[9px] uppercase text-primary font-bold">Level</span>
+        <span class="font-headline-sm text-xl font-black text-on-surface leading-none">{{ overall().level }}</span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-label-code-sm text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold">
+            Героический путь &amp; Шкала опыта (XP Ledger)
+          </span>
+          <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+            Ориентир ранга: {{ suggestedRankLabel() }}
+          </span>
+        </div>
+        <h2 class="font-headline-sm text-lg font-bold text-on-surface mt-1">
+          Прогресс {{ actorName() || actorId() }}
+        </h2>
+      </div>
+    </div>
+
+    <div class="flex-1 max-w-md w-full flex flex-col gap-1.5">
+      <div class="flex items-center justify-between text-xs font-label-code-sm">
+        <span class="font-bold text-on-surface">
+          {{ overall().totalXp }} XP всего
+        </span>
+        <span class="text-on-surface-variant">
+          {{ overall().currentLevelXp }} / {{ overall().nextLevelXp }} до Lv.{{ overall().level + 1 }} ({{ overall().progressPct }}%)
+        </span>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden border border-outline-variant/25">
+        <div
+          class="h-full rounded-full bg-gradient-to-r from-primary via-violet-500 to-amber-400 transition-all duration-300"
+          [style.width.%]="overall().progressPct"
+        ></div>
+      </div>
+      @if (progression(); as prog) {
+        <div class="flex items-center justify-between text-[11px] font-label-code-sm text-on-surface-variant">
+          <span>Path Points: <strong class="text-on-surface">{{ prog.xpBreakdown.fromPathPoints }} XP</strong></span>
+          <span>Достижения: <strong class="text-amber-500">{{ prog.xpBreakdown.fromAchievements }} XP</strong></span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Active Multi-Zones ("Сейчас в работе" — hero can be on 2+ zones simultaneously) -->
+  @if (activeZones().length > 0) {
+    <div class="flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-label-ui text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+          🛰️ Сейчас в работе ({{ activeZones().length }} зон)
+        </h3>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        @for (zone of activeZones(); track zone.zoneId) {
+          <div class="rounded-2xl p-3.5 bg-surface-container-low border border-outline-variant/30 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-lg leading-none">{{ zone.emoji }}</span>
+                <div class="min-w-0">
+                  <div class="font-label-ui text-sm font-bold text-on-surface truncate">{{ zone.title }}</div>
+                  @if (zone.role) {
+                    <div class="font-label-code-sm text-[10px] text-primary">{{ zone.role }}</div>
+                  }
+                </div>
+              </div>
+              <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-semibold whitespace-nowrap">
+                {{ zone.workPoints }} PP{{ zone.targetPoints ? ' / ' + zone.targetPoints : '' }}
+              </span>
+            </div>
+
+            @if (zone.currentWorkSummary) {
+              <p class="font-body-sm text-xs text-on-surface-variant">
+                {{ zone.currentWorkSummary }}
+              </p>
+            }
+
+            <div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div
+                class="h-full rounded-full bg-emerald-500/80"
+                [style.width.%]="zoneProgressPct(zone.workPoints, zone.targetPoints)"
+              ></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap text-[10px] font-label-code-sm text-on-surface-variant">
+              <div class="flex items-center gap-1 flex-wrap">
+                @for (sk of zone.skillIds; track sk) {
+                  <span class="px-1.5 py-0.5 rounded bg-primary/10 text-primary">⚡ {{ sk }}</span>
+                }
+              </div>
+              <span>Активных дней: {{ zone.activeDaysCount }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Tower Mastery + Traceable Skills Filter -->
+  @if (towerMasteryList().length > 0 || skillsSummary().length > 0) {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      @if (towerMasteryList().length > 0) {
+        <div class="lg:col-span-5 flex flex-col gap-2">
+          <h3 class="font-label-ui text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+            🗼 Опыт по Башням
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            @for (item of towerMasteryList(); track item.tower) {
+              <div class="px-3 py-2 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center gap-2">
+                <span class="text-base leading-none">{{ item.meta.emoji }}</span>
+                <div>
+                  <div class="font-label-ui text-xs font-bold text-on-surface">
+                    {{ item.meta.label }} · Lv.{{ item.state.level }}
+                  </div>
+                  <div class="font-label-code-sm text-[10px] text-on-surface-variant">
+                    {{ item.state.totalXp }} XP ({{ item.state.progressPct }}%)
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (skillsSummary().length > 0) {
+        <div class="lg:col-span-7 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-label-ui text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+              ⚡ Прослеживаемость навыков (клик фильтрует ленту XP)
+            </h3>
+            @if (selectedSkillId()) {
+              <button
+                type="button"
+                (click)="selectedSkillId.set(null)"
+                class="font-label-code-sm text-[10px] text-primary hover:underline cursor-pointer"
+              >
+                Сбросить фильтр
+              </button>
+            }
+          </div>
+          <div class="flex flex-wrap gap-2">
+            @for (sk of skillsSummary(); track sk.skillId) {
+              <button
+                type="button"
+                (click)="toggleSkillFilter(sk.skillId)"
+                class="px-3 py-1.5 rounded-2xl border text-left transition-colors cursor-pointer"
+                [class]="
+                  selectedSkillId() === sk.skillId
+                    ? 'bg-primary text-on-primary border-primary shadow-xs'
+                    : 'bg-surface-container-low border-outline-variant/30 text-on-surface hover:border-primary/50'
+                "
+              >
+                <div class="font-label-ui text-xs font-bold flex items-center gap-1.5">
+                  <span>⚡ {{ sk.skillId }}</span>
+                  <span class="font-label-code-sm text-[10px] opacity-85">+{{ sk.totalXp }} XP</span>
+                </div>
+                <div class="font-label-code-sm text-[10px] opacity-75">
+                  Применений: {{ sk.entriesCount }}
+                  @if (sk.portfolioItemIds.length > 0) {
+                    · Портфолио: {{ sk.portfolioItemIds.length }}
+                  }
+                </div>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Traceable XP Replenishment Ledger -->
+  <div class="flex flex-col gap-2.5">
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <h3 class="font-label-ui text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+        📜 История пополнений шкалы опыта ({{ filteredLedger().length }})
+      </h3>
+      @if (selectedSkillId()) {
+        <span class="font-label-code-sm text-[11px] text-primary">
+          Фильтр по навыку: ⚡ {{ selectedSkillId() }}
+        </span>
+      }
+    </div>
+
+    @if (filteredLedger().length === 0) {
+      <p class="font-body-sm text-xs text-on-surface-variant">
+        Пополнений XP пока нет — каждая закрытая точка пути, прикреплённый кейс портфолио и достижение фиксируются здесь с полной расшифровкой.
+      </p>
+    } @else {
+      <div class="flex flex-col gap-2">
+        @for (entry of filteredLedger(); track entry.id) {
+          <div class="rounded-2xl p-3 bg-surface-container-low border border-outline-variant/25 flex flex-col gap-2">
+            <div
+              class="flex items-start justify-between gap-3 cursor-pointer"
+              (click)="toggleEntryDetails(entry.id)"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span
+                    class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-bold"
+                    [class]="
+                      entry.kind === 'ACHIEVEMENT'
+                        ? 'bg-amber-500/18 text-amber-600 dark:text-amber-300'
+                        : 'bg-emerald-500/18 text-emerald-600 dark:text-emerald-300'
+                    "
+                  >
+                    +{{ entry.xpDelta }} XP
+                  </span>
+                  <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
+                    {{ entry.kind === 'ACHIEVEMENT' ? '🏆 Достижение' : '🧭 Награда пути' }}
+                  </span>
+                  <span class="font-label-code-sm text-[10px] text-on-surface-variant">
+                    {{ towerBadge(entry.towerElement) }}
+                  </span>
+                  @if (entry.craftBonusPct > 0) {
+                    <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-300 font-semibold">
+                      ✨ Craft +{{ entry.craftBonusPct }}%
+                    </span>
+                  }
+                </div>
+
+                <div class="font-label-ui text-sm font-bold text-on-surface mt-1">
+                  {{ entry.title }}
+                </div>
+                <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
+                  {{ entry.summary }}
+                </p>
+              </div>
+
+              <div class="text-right shrink-0">
+                <div class="font-label-code-sm text-[11px] font-bold text-on-surface">
+                  Σ {{ entry.cumulativeXp }} XP
+                </div>
+                <div class="font-label-code-sm text-[10px] text-on-surface-variant">
+                  {{ entry.at.slice(0, 16).replace('T', ' ') }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Skills, Deliverables & Craft Reason (always visible summary chips + expandable details) -->
+            @if (entry.skillIds.length > 0 || entry.deliverables.length > 0 || entry.craftBonusReason) {
+              <div class="flex flex-col gap-1.5 pt-2 border-t border-outline-variant/20">
+                @if (entry.craftBonusReason) {
+                  <div class="font-body-sm text-[11px] text-violet-600 dark:text-violet-300">
+                    ✨ Бонус мастерства (+{{ entry.craftBonusPct }}%): {{ entry.craftBonusReason }}
+                  </div>
+                }
+
+                @if (entry.deliverables.length > 0) {
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    @for (del of entry.deliverables; track del.refId) {
+                      <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 text-on-surface">
+                        📦 {{ del.title || del.refId }} (+{{ del.points }} PP)
+                      </span>
+                    }
+                  </div>
+                }
+
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    @for (sk of entry.skillIds; track sk) {
+                      <button
+                        type="button"
+                        (click)="toggleSkillFilter(sk)"
+                        class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-primary/12 text-primary hover:bg-primary/20 cursor-pointer"
+                      >
+                        ⚡ {{ sk }}
+                      </button>
+                    }
+                  </div>
+                  @if (entry.coActorIds.length > 0) {
+                    <span class="font-label-code-sm text-[10px] text-on-surface-variant">
+                      👥 Соавторы: {{ entry.coActorIds.join(', ') }}
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

@@ -1,6 +1,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import type {
+  HeroAchievementsResponseDto,
+  HeroProgressionDto,
+  HeroicPathResponseDto,
+} from '@lemon/space-sdk';
 import {
   ACTORS_SEED,
   ArenaActorCardDto,
@@ -387,6 +392,36 @@ export class HeroesApiService {
     return firstValueFrom(
       this.http.get<HeroPathwayEventDto[]>(
         `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/pathway`,
+      ),
+    );
+  }
+
+  getHeroSpacePath(
+    idOrHandle: string,
+  ): Promise<HeroicPathResponseDto & { spaceConnected?: boolean }> {
+    return firstValueFrom(
+      this.http.get<HeroicPathResponseDto & { spaceConnected?: boolean }>(
+        `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/space/path`,
+      ),
+    );
+  }
+
+  getHeroSpaceProgression(
+    idOrHandle: string,
+  ): Promise<HeroProgressionDto & { spaceConnected?: boolean }> {
+    return firstValueFrom(
+      this.http.get<HeroProgressionDto & { spaceConnected?: boolean }>(
+        `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/space/progression`,
+      ),
+    );
+  }
+
+  getHeroSpaceAchievements(
+    idOrHandle: string,
+  ): Promise<HeroAchievementsResponseDto & { spaceConnected?: boolean }> {
+    return firstValueFrom(
+      this.http.get<HeroAchievementsResponseDto & { spaceConnected?: boolean }>(
+        `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/space/achievements`,
       ),
     );
   }

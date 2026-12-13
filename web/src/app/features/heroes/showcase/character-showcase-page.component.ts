@@ -8,6 +8,11 @@ import type {
   HeroRelationType,
   TowerAchievementDto,
 } from '@lemon/heroes-sdk';
+import type {
+  HeroAchievementsResponseDto,
+  HeroProgressionDto,
+  HeroicPathResponseDto,
+} from '@lemon/space-sdk';
 import {
   CharacterShowcaseAsset,
   CharacterViewNote,
@@ -31,9 +36,11 @@ import {
   CharacterAvatarCropModalComponent,
   CroppedAvatarPayload,
 } from './character-avatar-crop-modal.component';
+import { CharacterAchievementsChapterComponent } from './character-achievements-chapter.component';
 import { CharacterAvatarPreviewModalComponent } from './character-avatar-preview-modal.component';
 import { CharacterCardsShelfComponent } from './character-cards-shelf.component';
 import { CharacterPathwayPanelComponent } from './character-pathway-panel.component';
+import { CharacterXpPathChapterComponent } from './character-xp-path-chapter.component';
 import { CharacterProfileInsightsComponent } from './character-profile-insights.component';
 import { CharacterRelationsPanelComponent } from './character-relations-panel.component';
 import { CharacterShowcaseGalleryComponent } from './character-showcase-gallery.component';
@@ -51,6 +58,8 @@ import { CharacterViewsStreamComponent } from './character-views-stream.componen
     CharacterProfileInsightsComponent,
     CharacterCardsShelfComponent,
     CharacterRelationsPanelComponent,
+    CharacterAchievementsChapterComponent,
+    CharacterXpPathChapterComponent,
     CharacterPathwayPanelComponent,
     CharacterShowcaseGalleryComponent,
     CharacterSkillsPanelComponent,
@@ -92,6 +101,9 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   readonly prefillPortfolioAsset = signal<CharacterShowcaseAsset | null>(null);
   readonly pathwayEvents = signal<HeroPathwayEventDto[]>([]);
   readonly heroAchievements = signal<TowerAchievementDto[]>([]);
+  readonly spacePath = signal<(HeroicPathResponseDto & { spaceConnected?: boolean }) | null>(null);
+  readonly spaceProgression = signal<(HeroProgressionDto & { spaceConnected?: boolean }) | null>(null);
+  readonly spaceAchievements = signal<(HeroAchievementsResponseDto & { spaceConnected?: boolean }) | null>(null);
 
   readonly assetBeingPreviewed = computed(() => {
     const id = this.assetBeingPreviewedId();
@@ -145,12 +157,18 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   }
 
   private async loadHeroProgress(idOrHandle: string): Promise<void> {
-    const [pathway, achievements] = await Promise.all([
+    const [pathway, achievements, sPath, sProg, sAch] = await Promise.all([
       this.heroesApi.getHeroPathway?.(idOrHandle)?.catch(() => []) ?? Promise.resolve([]),
       this.heroesApi.listAchievements?.({ heroId: idOrHandle })?.catch(() => []) ?? Promise.resolve([]),
+      this.heroesApi.getHeroSpacePath?.(idOrHandle)?.catch(() => null) ?? Promise.resolve(null),
+      this.heroesApi.getHeroSpaceProgression?.(idOrHandle)?.catch(() => null) ?? Promise.resolve(null),
+      this.heroesApi.getHeroSpaceAchievements?.(idOrHandle)?.catch(() => null) ?? Promise.resolve(null),
     ]);
     this.pathwayEvents.set(pathway);
     this.heroAchievements.set(achievements);
+    this.spacePath.set(sPath);
+    this.spaceProgression.set(sProg);
+    this.spaceAchievements.set(sAch);
   }
 
   ngOnDestroy(): void {

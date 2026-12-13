@@ -526,8 +526,26 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
     p: Record<string, any>,
     extId: string,
   ): Promise<void> {
-    const heroId = String(p.heroId || p.characterId || p.resident?.actorId || p.resident?.id || 'actor-antigravity-agent');
-    const tower = normalizeTower(p.tower || p.towerTo || p.baseId?.replace(/^tower-/, ''));
+    const heroId = String(
+      p.heroId ||
+        p.actorId ||
+        p.characterId ||
+        p.grant?.recipientActorIds?.[0] ||
+        p.achievement?.actorId ||
+        p.data?.grant?.recipientActorIds?.[0] ||
+        p.data?.achievement?.actorId ||
+        p.resident?.actorId ||
+        p.resident?.id ||
+        'actor-antigravity-agent',
+    );
+    const tower = normalizeTower(
+      p.tower ||
+        p.towerTo ||
+        p.grant?.towerElement ||
+        p.achievement?.towerElement ||
+        p.reward?.towerElement ||
+        p.baseId?.replace(/^tower-/, ''),
+    );
 
     if (domain === 'tower') {
       const isJoin = event === 'joined';
@@ -642,35 +660,141 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    if (domain === 'achievement') {
-      const rec = p.record ?? p;
-      const achTitle = String(rec.title || 'Зал Славы Lemon Space');
-      const title = `🏆 Достижение Lemon Space: ${achTitle}`;
+    if (domain === 'reward' && event === 'issued') {
+      const reward = p.reward ?? p.data?.reward ?? p;
+      const recipients: string[] =
+        Array.isArray(reward.recipientActorIds) && reward.recipientActorIds.length > 0
+          ? reward.recipientActorIds.map(String)
+          : [heroId];
+      const rewardTitle = String(reward.title || 'Награда пути');
+      const skills: string[] = Array.isArray(reward.skillIds) ? reward.skillIds.map(String) : [];
+
+      for (const recipientId of recipients) {
+        const xpDelta = Number(reward.perActorPP?.[recipientId] ?? reward.ppBreakdown?.totalPP ?? 0);
+        const title = `✨ Награда пути (+${xpDelta} XP): ${rewardTitle}`;
+        const perHeroExtId = recipients.length > 1 ? `${extId}:${recipientId}` : extId;
+        await this.social.createAnnouncementPost({
+          heroId: recipientId,
+          eventKind: 'task_completed',
+          sourceApp: 'lemon-space',
+          postType: 'action',
+          intent: 'summary',
+          externalEventId: perHeroExtId,
+          tower,
+          moodEmoji: '✨',
+          title,
+          text: String(reward.summary || `Получено +${xpDelta} PP за точку пути в Lemon Space.`),
+          tags: ['lemon-space', 'path-reward', 'xp', ...skills.map((s) => `skill:${s}`)],
+          eventMeta: {
+            rewardId: reward.id,
+            xpDelta,
+            skillIds: skills,
+            pointId: reward.pointId ?? null,
+            zoneId: reward.zoneId ?? null,
+          },
+        });
+        await this.social.recordPathwayEvent({
+          heroId: recipientId,
+          eventType: 'TASK_COMPLETED',
+          title,
+          description: reward.summary ? String(reward.summary) : null,
+          taskId: reward.taskId ? String(reward.taskId) : null,
+          taskTitle: rewardTitle,
+          waypointId: reward.pointId ? String(reward.pointId) : null,
+          towerTo: tower,
+          sourceApp: 'lemon-space',
+          externalEventId: perHeroExtId,
+          metadata: { rewardId: reward.id, xpDelta, skillIds: skills, ppBreakdown: reward.ppBreakdown },
+        });
+      }
+      return;
+    }
+
+    if (domain === 'hero' && event === 'leveled_up') {
+      const targetHeroId = String(p.actorId || p.heroId || p.data?.actorId || heroId);
+      const newLevel = Number(p.newLevel ?? p.data?.newLevel ?? 2);
+      const totalXp = Number(p.totalXp ?? p.data?.totalXp ?? 0);
+      const triggerTitle = String(p.triggerTitle || p.data?.triggerTitle || 'новый этап пути');
+      const title = `🎉 Новый уровень: Lv.${newLevel} (${totalXp} XP)`;
       await this.social.createAnnouncementPost({
-        heroId,
-        eventKind: 'achievement_awarded',
+        heroId: targetHeroId,
+        eventKind: 'rank_changed',
         sourceApp: 'lemon-space',
         postType: 'action',
         intent: 'summary',
         externalEventId: extId,
         tower,
-        moodEmoji: '🏆',
+        moodEmoji: '🎉',
         title,
-        text: String(rec.summary || rec.description || 'Зафиксировано в Зале Славы Lemon Space.'),
-        tags: ['lemon-space', 'hall-of-fame', 'achievement'],
-        eventMeta: { achievementId: rec.id, title: achTitle },
+        text: `Герой достиг уровня Lv.${newLevel} (всего ${totalXp} XP) благодаря «${triggerTitle}».`,
+        tags: ['lemon-space', 'level-up', `lv-${newLevel}`],
+        eventMeta: { prevLevel: p.prevLevel ?? p.data?.prevLevel, newLevel, totalXp, triggerTitle },
       });
       await this.social.recordPathwayEvent({
-        heroId,
-        eventType: 'ACHIEVEMENT_AWARDED',
+        heroId: targetHeroId,
+        eventType: 'RANK_CHANGED',
         title,
-        description: rec.summary ? String(rec.summary) : null,
-        achievementId: rec.id ? String(rec.id) : null,
-        towerTo: tower,
+        description: `Достигнут Lv.${newLevel} (${totalXp} XP) · ${triggerTitle}`,
         sourceApp: 'lemon-space',
         externalEventId: extId,
         metadata: p,
       });
+      return;
+    }
+
+    if (domain === 'achievement') {
+      const rec = p.grant ?? p.achievement ?? p.data?.grant ?? p.data?.achievement ?? p.record ?? p;
+      const recipients: string[] =
+        Array.isArray(rec.recipientActorIds) && rec.recipientActorIds.length > 0
+          ? rec.recipientActorIds.map(String)
+          : [String(rec.actorId || heroId)];
+      const icon = String(rec.icon || '🏆');
+      const achTitle = String(rec.title || 'Достижение Lemon Space');
+      const points = Number(rec.points ?? 0);
+      const title = `${icon} Достижение: ${achTitle}${points > 0 ? ` (+${points} XP)` : ''}`;
+
+      for (const recipientId of recipients) {
+        const perHeroExtId = recipients.length > 1 ? `${extId}:${recipientId}` : extId;
+        await this.social.createAnnouncementPost({
+          heroId: recipientId,
+          eventKind: 'achievement_awarded',
+          sourceApp: 'lemon-space',
+          postType: 'action',
+          intent: 'summary',
+          externalEventId: perHeroExtId,
+          tower,
+          moodEmoji: icon,
+          title,
+          text: String(rec.reason || rec.summary || rec.description || 'Выдано эмитентом достижений Lemon Space.'),
+          tags: [
+            'lemon-space',
+            'achievement',
+            ...(rec.code ? [String(rec.code)] : []),
+            ...(rec.rarity ? [`rarity:${String(rec.rarity).toLowerCase()}`] : []),
+          ],
+          eventMeta: {
+            achievementId: rec.id,
+            code: rec.code ?? null,
+            rarity: rec.rarity ?? null,
+            points,
+            recipientActorIds: recipients,
+            pointId: rec.pointId ?? null,
+            rewardId: rec.rewardId ?? null,
+          },
+        });
+        await this.social.recordPathwayEvent({
+          heroId: recipientId,
+          eventType: 'ACHIEVEMENT_AWARDED',
+          title,
+          description: rec.reason || rec.summary || rec.description ? String(rec.reason || rec.summary || rec.description) : null,
+          achievementId: rec.id ? String(rec.id) : null,
+          waypointId: rec.pointId ? String(rec.pointId) : null,
+          towerTo: tower,
+          sourceApp: 'lemon-space',
+          externalEventId: perHeroExtId,
+          metadata: { grant: rec },
+        });
+      }
     }
   }
 }

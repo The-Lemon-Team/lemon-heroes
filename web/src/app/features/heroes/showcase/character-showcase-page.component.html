@@ -25,6 +25,12 @@
         <span class="material-symbols-rounded text-base text-amber-500">auto_stories</span>
         <span>Лор</span>
       </a>
+      <a href="#chapter-achievements" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-300 font-label-ui text-xs font-semibold no-underline">
+        <span>🏆 Достижения</span>
+      </a>
+      <a href="#chapter-xp-path" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/12 text-primary font-label-ui text-xs font-semibold no-underline">
+        <span>🧭 Путь &amp; XP</span>
+      </a>
       <a [routerLink]="['/heroes', actorId(), 'edit']" data-testid="hero-showcase-edit-link" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary font-label-ui text-xs font-semibold no-underline transition-colors">
         <span class="material-symbols-rounded text-base text-primary">tune</span>
         <span>Настройки</span>
@@ -143,6 +149,22 @@
       [submitting]="showcaseService.submitting()"
       (addRelation)="handleCreateRelation($event)"
       (removeRelation)="handleRemoveRelation($event)"
+    />
+
+    <app-character-achievements-chapter
+      [actorId]="data.actor.id"
+      [actorName]="data.actor.name"
+      [spaceGrants]="spaceAchievements()?.grants ?? []"
+      [towerAchievements]="heroAchievements()"
+      [spaceConnected]="!!spaceAchievements()?.spaceConnected"
+    />
+
+    <app-character-xp-path-chapter
+      [actorId]="data.actor.id"
+      [actorName]="data.actor.name"
+      [spacePath]="spacePath()"
+      [progression]="spaceProgression()"
+      [pathwayEvents]="pathwayEvents()"
     />
 
     <app-character-pathway-panel

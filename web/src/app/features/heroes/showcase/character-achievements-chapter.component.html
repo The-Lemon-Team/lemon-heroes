@@ -1,0 +1,166 @@
+<section
+  id="chapter-achievements"
+  class="rounded-3xl p-space-lg bg-surface-container-lowest border border-outline-variant/30 shadow-sm flex flex-col gap-4"
+>
+  <!-- Chapter Header -->
+  <div class="flex items-start justify-between gap-3 flex-wrap">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400/25 via-violet-500/20 to-sky-400/20 border border-amber-400/35 flex items-center justify-center text-xl">
+        🏆
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-label-code-sm text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 font-bold">
+            Глава героя · Ордена &amp; Достижения
+          </span>
+          <span
+            class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border"
+            [class]="
+              spaceConnected()
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/30'
+                : 'bg-surface-container-high text-on-surface-variant border-outline-variant/30'
+            "
+          >
+            {{ spaceConnected() ? 'Lemon Space Emitter · Live' : 'Локальный кэш' }}
+          </span>
+        </div>
+        <h2 class="font-headline-sm text-lg font-bold text-on-surface mt-1">
+          Достижения {{ actorName() || actorId() }}
+        </h2>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="px-3 py-1.5 rounded-2xl bg-surface-container-low border border-outline-variant/30 text-right">
+        <div class="font-label-code-sm text-[10px] text-on-surface-variant">Всего наград</div>
+        <div class="font-headline-sm text-sm font-bold text-on-surface">
+          {{ unifiedAchievements().length }} · <span class="text-amber-500">+{{ totalXpFromAchievements() }} XP</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Segmented Rarity Filter Track -->
+  <div class="flex items-center gap-1.5 flex-wrap p-1 rounded-2xl bg-surface-container-low border border-outline-variant/25 w-fit">
+    <button
+      type="button"
+      (click)="rarityFilter.set('ALL')"
+      class="px-3 py-1 rounded-xl text-xs font-label-ui font-semibold transition-colors cursor-pointer"
+      [class]="
+        rarityFilter() === 'ALL'
+          ? 'bg-primary text-on-primary shadow-xs'
+          : 'text-on-surface-variant hover:text-on-surface'
+      "
+    >
+      Все ({{ unifiedAchievements().length }})
+    </button>
+    @for (r of rarities; track r) {
+      <button
+        type="button"
+        (click)="rarityFilter.set(r)"
+        class="px-2.5 py-1 rounded-xl text-xs font-label-ui font-semibold transition-colors cursor-pointer"
+        [class]="
+          rarityFilter() === r
+            ? 'bg-primary text-on-primary shadow-xs'
+            : 'text-on-surface-variant hover:text-on-surface'
+        "
+      >
+        {{ rarityMeta[r].label }} ({{ rarityCounts()[r] }})
+      </button>
+    }
+  </div>
+
+  <!-- Achievements Grid -->
+  @if (filteredAchievements().length === 0) {
+    <div class="rounded-2xl p-6 bg-surface-container-low border border-dashed border-outline-variant/40 text-center">
+      <p class="font-body-sm text-xs text-on-surface-variant">
+        В этой категории пока нет открытых достижений. Они автоматически появляются при закрытии точек Героического пути и выдаче орденов эмитентом Lemon Space.
+      </p>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+      @for (ach of filteredAchievements(); track ach.id) {
+        <article
+          class="rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3"
+          [class]="rarityCardClass(ach.rarity)"
+        >
+          <div class="flex items-start gap-3">
+            @if (ach.imageUrl) {
+              <img
+                [src]="ach.imageUrl"
+                [alt]="ach.title"
+                class="w-12 h-12 rounded-2xl object-cover shrink-0 border border-outline-variant/30 shadow-xs"
+              />
+            } @else {
+              <div class="w-12 h-12 rounded-2xl bg-surface-container-lowest/90 border border-outline-variant/30 flex items-center justify-center text-2xl shrink-0 shadow-xs">
+                {{ ach.icon }}
+              </div>
+            }
+
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span
+                  class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold"
+                  [class]="rarityPillClass(ach.rarity)"
+                >
+                  {{ ach.rarityLabel }}
+                </span>
+                <span class="font-label-code-sm text-[10px] font-bold text-emerald-600 dark:text-emerald-300">
+                  +{{ ach.points }} XP
+                </span>
+              </div>
+
+              <h3 class="font-label-ui text-sm font-bold text-on-surface mt-1 leading-snug">
+                {{ ach.title }}
+              </h3>
+              <p class="font-body-sm text-xs text-on-surface-variant mt-1 line-clamp-2">
+                {{ ach.description }}
+              </p>
+              @if (ach.reason) {
+                <p class="font-body-sm text-[11px] text-on-surface/80 mt-1 italic line-clamp-2">
+                  «{{ ach.reason }}»
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2 pt-2 border-t border-outline-variant/20">
+            @if (ach.skillIds.length > 0 || ach.epochIds.length > 0) {
+              <div class="flex items-center gap-1.5 flex-wrap">
+                @for (ep of ach.epochIds; track ep) {
+                  <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/12 text-amber-600 dark:text-amber-300">
+                    #{{ ep }}
+                  </span>
+                }
+                @for (sk of ach.skillIds; track sk) {
+                  <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-md bg-primary/12 text-primary">
+                    ⚡ {{ sk }}
+                  </span>
+                }
+              </div>
+            }
+
+            <div class="flex items-center justify-between gap-2 text-[10px] font-label-code-sm text-on-surface-variant flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                @if (ach.towerLabel) {
+                  <span>{{ ach.towerEmoji }} {{ ach.towerLabel }}</span>
+                  <span>·</span>
+                }
+                <span>{{ ach.sourceProject }}</span>
+                @if (ach.coRecipientsCount > 0) {
+                  <span
+                    class="px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-semibold"
+                    [title]="'Вместе с: ' + ach.coRecipientNames.join(', ')"
+                  >
+                    👥 Командой (+{{ ach.coRecipientsCount }})
+                  </span>
+                }
+              </div>
+              <span>{{ ach.issuedAt.slice(0, 10) }}</span>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
