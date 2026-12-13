@@ -198,6 +198,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         work_type TEXT NOT NULL DEFAULT 'EXAMPLE',
         skill_ids TEXT[] NOT NULL DEFAULT '{}'::text[],
         asset_ids TEXT[] NOT NULL DEFAULT '{}'::text[],
+        gallery JSONB NOT NULL DEFAULT '[]'::jsonb,
         cover_url TEXT,
         thumbnail_url TEXT,
         media_asset_id TEXT,
@@ -214,6 +215,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE hero_portfolio_items ADD COLUMN IF NOT EXISTS gallery JSONB NOT NULL DEFAULT '[]'::jsonb;
       CREATE INDEX IF NOT EXISTS idx_hero_portfolio_hero ON hero_portfolio_items(hero_id, sort_order, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_hero_portfolio_skill_ids ON hero_portfolio_items USING GIN (skill_ids);
 

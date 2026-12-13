@@ -100,9 +100,9 @@ export const TOWERS_SEED: TowerProfileSeed[] = [
     subtitle: 'Архитектура, конструктор потоков, спеки, хроники и точки сбора',
     description:
       'Воздух держит форму и смысл: архитектурные спеки, конструктор потоков, Vibe-Roomer, Pocket Cosmos и хроники.',
-    currencyCode: 'BREEZE',
-    currencySymbol: '🌬️',
-    currencyName: 'Бриз',
+    currencyCode: 'WP',
+    currencySymbol: '❄️',
+    currencyName: 'Winter Point',
     accentColor: 'violet',
     sortOrder: 4,
     isOpen: true,

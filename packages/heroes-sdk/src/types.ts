@@ -181,6 +181,19 @@ export interface CharacterShowcaseResponseDto {
 }
 
 export type HeroPortfolioWorkType = 'EXAMPLE' | 'CASE' | 'CONCEPT' | 'SYNERGY';
+export type HeroPortfolioGallerySource = 'SHOWCASE_ASSET' | 'MEDIA_HUB' | 'URL';
+
+export interface HeroPortfolioGalleryItemDto {
+  id: string;
+  url: string;
+  thumbnailUrl?: string | null;
+  mediaAssetId?: string | null;
+  showcaseAssetId?: string | null;
+  source: HeroPortfolioGallerySource;
+  title?: string | null;
+  caption?: string | null;
+  isMain?: boolean;
+}
 
 export interface HeroPortfolioItemDto {
   id: string;
@@ -198,6 +211,7 @@ export interface HeroPortfolioItemDto {
   workType: HeroPortfolioWorkType;
   skillIds: string[];
   assetIds: string[];
+  gallery?: HeroPortfolioGalleryItemDto[];
   coverUrl: string | null;
   thumbnailUrl: string | null;
   mediaAssetId: string | null;
@@ -235,6 +249,7 @@ export interface CreatePortfolioItemInput {
   workType?: HeroPortfolioWorkType;
   skillIds: string[];
   assetIds?: string[];
+  gallery?: HeroPortfolioGalleryItemDto[];
   coverUrl?: string;
   thumbnailUrl?: string;
   mediaAssetId?: string;
@@ -259,6 +274,7 @@ export interface UpdatePortfolioItemInput {
   workType?: HeroPortfolioWorkType;
   skillIds?: string[];
   assetIds?: string[];
+  gallery?: HeroPortfolioGalleryItemDto[];
   coverUrl?: string | null;
   thumbnailUrl?: string | null;
   mediaAssetId?: string | null;

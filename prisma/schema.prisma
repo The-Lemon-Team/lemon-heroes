@@ -185,6 +185,7 @@ model HeroPortfolioItem {
   workType         String   @default("EXAMPLE") @map("work_type")
   skillIds         String[] @default([]) @map("skill_ids")
   assetIds         String[] @default([]) @map("asset_ids")
+  gallery          Json     @default("[]")
   coverUrl         String?  @map("cover_url")
   thumbnailUrl     String?  @map("thumbnail_url")
   mediaAssetId     String?  @map("media_asset_id")

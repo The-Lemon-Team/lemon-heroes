@@ -88,6 +88,7 @@ export class TowersService implements OnModuleInit {
     }
   }
 
+  /** Sync canonical tower profiles (including AIR -> WP / Winter Point) into PostgreSQL. */
   async seedTowers(): Promise<void> {
     for (const tower of TOWERS_SEED) {
       await this.db.query(

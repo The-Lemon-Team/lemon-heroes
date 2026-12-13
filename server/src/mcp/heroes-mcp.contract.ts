@@ -435,6 +435,11 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         workType: { type: 'string', enum: ['EXAMPLE', 'CASE', 'CONCEPT', 'SYNERGY'], default: 'EXAMPLE' },
         skillIds: { type: 'array', items: { type: 'string' }, description: 'One or more hero skill IDs.' },
         assetIds: { type: 'array', items: { type: 'string' }, description: 'Optional linked showcase asset IDs.' },
+        gallery: {
+          type: 'array',
+          items: { type: 'object' },
+          description: 'Optional gallery of images (showcase assets or Media Hub uploads); mark one with isMain: true for the main cover.',
+        },
         coverUrl: { type: 'string' },
         thumbnailUrl: { type: 'string' },
         mediaAssetId: { type: 'string' },
@@ -468,6 +473,11 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         workType: { type: 'string', enum: ['EXAMPLE', 'CASE', 'CONCEPT', 'SYNERGY'] },
         skillIds: { type: 'array', items: { type: 'string' } },
         assetIds: { type: 'array', items: { type: 'string' } },
+        gallery: {
+          type: 'array',
+          items: { type: 'object' },
+          description: 'Updated gallery of images; mark one with isMain: true to set the main card cover.',
+        },
         coverUrl: { type: 'string', nullable: true },
         thumbnailUrl: { type: 'string', nullable: true },
         mediaAssetId: { type: 'string', nullable: true },

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import type { HeroPortfolioWorkType } from '@lemon/heroes-sdk';
+import type { HeroPortfolioGalleryItemDto, HeroPortfolioWorkType } from '@lemon/heroes-sdk';
 
 export const VALID_PORTFOLIO_WORK_TYPES: HeroPortfolioWorkType[] = [
   'EXAMPLE',
@@ -39,6 +39,12 @@ export class CreatePortfolioItemDto {
     type: [String],
   })
   assetIds?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Gallery images (from Showcase Assets, Media Hub uploads, or URLs) with optional isMain cover marker',
+    type: [Object],
+  })
+  gallery?: HeroPortfolioGalleryItemDto[];
 
   @ApiPropertyOptional({ description: 'Cover image URL (e.g. from Media Hub or Showcase asset)' })
   coverUrl?: string;
@@ -104,6 +110,12 @@ export class UpdatePortfolioItemDto {
 
   @ApiPropertyOptional({ type: [String] })
   assetIds?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Updated gallery images array (one may have isMain: true to set the main card cover)',
+    type: [Object],
+  })
+  gallery?: HeroPortfolioGalleryItemDto[];
 
   @ApiPropertyOptional({ nullable: true })
   coverUrl?: string | null;

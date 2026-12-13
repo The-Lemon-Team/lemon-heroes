@@ -632,6 +632,16 @@ export const ACTOR_SKILLS_SEED: Record<string, ActorSkillDto[]> = {
       source: 'CANONICAL',
     },
     {
+      id: 'archetypes',
+      name: 'Архетипы',
+      category: 'CRAFT',
+      level: 5,
+      description: 'Считывает и воплощает культурные и визуальные архетипы — образы-символы, через которые выросшая система перерастает саму себя и удерживает перетягивающий баланс светлых и тёмных эпох.',
+      tags: ['архетипы', 'символы', 'колоссальная-голова', 'миф', 'смыслы', 'город', 'баланс'],
+      isPrimary: true,
+      source: 'CANONICAL',
+    },
+    {
       id: 'vibe-roomer-vision',
       name: 'Переосмысление смыслов и концептинг Vibe-Roomer',
       category: 'STRATEGY',

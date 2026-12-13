@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import type {
   ArenaTower,
+  HeroPortfolioGalleryItemDto,
+  HeroPortfolioGallerySource,
   HeroPortfolioItemDto,
   HeroPortfolioWorkType,
   ListPortfolioQuery,
@@ -58,25 +60,33 @@ export class PortfolioService implements OnModuleInit {
 
   private async seedStarterPortfolio(): Promise<void> {
     for (const item of STARTER_PORTFOLIO_SEED) {
+      const normalizedGallery = this.normalizeGallery(item.gallery);
       await this.db.query(
         `
           INSERT INTO hero_portfolio_items (
             id, hero_id, slug, title, subtitle, description,
-            work_type, skill_ids, asset_ids,
+            work_type, skill_ids, asset_ids, gallery,
             cover_url, thumbnail_url, media_asset_id,
             era, style, prompt, result_url,
             tags, metrics, is_featured, sort_order, visibility
           ) VALUES (
             $1, $2, $3, $4, $5, $6,
-            $7, $8, $9,
-            $10, $11, $12,
-            $13, $14, $15, $16,
-            $17, $18::jsonb, $19, $20, $21
+            $7, $8, $9, $10::jsonb,
+            $11, $12, $13,
+            $14, $15, $16, $17,
+            $18, $19::jsonb, $20, $21, $22
           )
           ON CONFLICT (id) DO UPDATE SET
             cover_url = COALESCE(hero_portfolio_items.cover_url, EXCLUDED.cover_url),
             thumbnail_url = COALESCE(hero_portfolio_items.thumbnail_url, EXCLUDED.thumbnail_url),
-            media_asset_id = COALESCE(hero_portfolio_items.media_asset_id, EXCLUDED.media_asset_id)
+            media_asset_id = COALESCE(hero_portfolio_items.media_asset_id, EXCLUDED.media_asset_id),
+            gallery = CASE
+              WHEN jsonb_array_length(COALESCE(hero_portfolio_items.gallery, '[]'::jsonb)) = 0
+                THEN EXCLUDED.gallery
+              ELSE hero_portfolio_items.gallery
+            END,
+            prompt = COALESCE(hero_portfolio_items.prompt, EXCLUDED.prompt),
+            result_url = COALESCE(hero_portfolio_items.result_url, EXCLUDED.result_url)
         `,
         [
           item.id,
@@ -88,6 +98,7 @@ export class PortfolioService implements OnModuleInit {
           item.workType,
           item.skillIds,
           item.assetIds,
+          JSON.stringify(normalizedGallery),
           item.coverUrl,
           item.thumbnailUrl,
           item.mediaAssetId,
@@ -121,7 +132,73 @@ export class PortfolioService implements OnModuleInit {
     return Array.from(unique);
   }
 
+  private normalizeGallerySource(raw?: unknown): HeroPortfolioGallerySource {
+    const upper = String(raw ?? '').trim().toUpperCase();
+    if (upper === 'SHOWCASE_ASSET' || upper === 'MEDIA_HUB' || upper === 'URL') {
+      return upper;
+    }
+    return 'MEDIA_HUB';
+  }
+
+  private normalizeGallery(raw?: unknown): HeroPortfolioGalleryItemDto[] {
+    if (!Array.isArray(raw)) return [];
+    const seenUrls = new Set<string>();
+    const items: HeroPortfolioGalleryItemDto[] = [];
+
+    for (const entry of raw) {
+      if (!entry || typeof entry !== 'object') continue;
+      const obj = entry as Record<string, unknown>;
+      const url = typeof obj.url === 'string' ? obj.url.trim() : '';
+      if (!url || seenUrls.has(url)) continue;
+      seenUrls.add(url);
+
+      const id =
+        typeof obj.id === 'string' && obj.id.trim()
+          ? obj.id.trim()
+          : `gal-${crypto.randomUUID().slice(0, 10)}`;
+      const thumbnailUrl =
+        typeof obj.thumbnailUrl === 'string' && obj.thumbnailUrl.trim()
+          ? obj.thumbnailUrl.trim()
+          : url;
+      const mediaAssetId =
+        typeof obj.mediaAssetId === 'string' && obj.mediaAssetId.trim()
+          ? obj.mediaAssetId.trim()
+          : null;
+      const showcaseAssetId =
+        typeof obj.showcaseAssetId === 'string' && obj.showcaseAssetId.trim()
+          ? obj.showcaseAssetId.trim()
+          : null;
+      const title =
+        typeof obj.title === 'string' && obj.title.trim() ? obj.title.trim() : null;
+      const caption =
+        typeof obj.caption === 'string' && obj.caption.trim() ? obj.caption.trim() : null;
+
+      items.push({
+        id,
+        url,
+        thumbnailUrl,
+        mediaAssetId,
+        showcaseAssetId,
+        source: this.normalizeGallerySource(obj.source ?? (showcaseAssetId ? 'SHOWCASE_ASSET' : mediaAssetId ? 'MEDIA_HUB' : 'URL')),
+        title,
+        caption,
+        isMain: Boolean(obj.isMain),
+      });
+    }
+
+    if (items.length > 0) {
+      const mainIdx = items.findIndex((i) => i.isMain);
+      const targetIdx = mainIdx >= 0 ? mainIdx : 0;
+      for (let i = 0; i < items.length; i += 1) {
+        items[i].isMain = i === targetIdx;
+      }
+    }
+
+    return items;
+  }
+
   private mapRow(row: any): HeroPortfolioItemDto {
+    const gallery = this.normalizeGallery(row.gallery);
     return {
       id: row.id,
       heroId: row.heroId,
@@ -138,6 +215,7 @@ export class PortfolioService implements OnModuleInit {
       workType: this.normalizeWorkType(row.workType),
       skillIds: Array.isArray(row.skillIds) ? row.skillIds : [],
       assetIds: Array.isArray(row.assetIds) ? row.assetIds : [],
+      gallery,
       coverUrl: row.coverUrl ?? null,
       thumbnailUrl: row.thumbnailUrl ?? row.coverUrl ?? null,
       mediaAssetId: row.mediaAssetId ?? null,
@@ -199,6 +277,7 @@ export class PortfolioService implements OnModuleInit {
           p.work_type AS "workType",
           COALESCE(p.skill_ids, '{}'::text[]) AS "skillIds",
           COALESCE(p.asset_ids, '{}'::text[]) AS "assetIds",
+          COALESCE(p.gallery, '[]'::jsonb) AS gallery,
           p.cover_url AS "coverUrl",
           p.thumbnail_url AS "thumbnailUrl",
           p.media_asset_id AS "mediaAssetId",
@@ -297,7 +376,11 @@ export class PortfolioService implements OnModuleInit {
     }
 
     const skillIds = this.normalizeStringArray(dto.skillIds);
-    const assetIds = this.normalizeStringArray(dto.assetIds);
+    let gallery = this.normalizeGallery(dto.gallery);
+    const galleryAssetIds = gallery
+      .map((g) => g.showcaseAssetId)
+      .filter((id): id is string => Boolean(id));
+    const assetIds = this.normalizeStringArray([...(dto.assetIds ?? []), ...galleryAssetIds]);
 
     let coverUrl = dto.coverUrl?.trim() || null;
     let thumbnailUrl = dto.thumbnailUrl?.trim() || coverUrl;
@@ -317,6 +400,23 @@ export class PortfolioService implements OnModuleInit {
       coverUrl = uploadRes.attachment.url;
       thumbnailUrl = uploadRes.attachment.thumbnailUrl || uploadRes.attachment.url;
       mediaAssetId = uploadRes.attachment.mediaAssetId || mediaAssetId;
+      gallery = this.normalizeGallery([
+        ...gallery.map((g) => ({ ...g, isMain: false })),
+        {
+          id: `gal-${crypto.randomUUID().slice(0, 10)}`,
+          url: coverUrl,
+          thumbnailUrl,
+          mediaAssetId,
+          source: 'MEDIA_HUB' as const,
+          title,
+          isMain: true,
+        },
+      ]);
+    } else if (gallery.length > 0) {
+      const main = gallery.find((g) => g.isMain) ?? gallery[0];
+      coverUrl = main.url;
+      thumbnailUrl = main.thumbnailUrl || main.url;
+      mediaAssetId = main.mediaAssetId ?? null;
     } else if (mediaAssetId && !coverUrl) {
       const resolved = await this.mediaSeasons
         .resolveMediaHubAttachments([mediaAssetId], { trackUsage: false })
@@ -352,6 +452,7 @@ export class PortfolioService implements OnModuleInit {
       workType: this.normalizeWorkType(dto.workType, skillIds),
       skillIds,
       assetIds,
+      gallery,
       coverUrl,
       thumbnailUrl,
       mediaAssetId,
@@ -375,16 +476,16 @@ export class PortfolioService implements OnModuleInit {
         `
           INSERT INTO hero_portfolio_items (
             id, hero_id, slug, title, subtitle, description,
-            work_type, skill_ids, asset_ids,
+            work_type, skill_ids, asset_ids, gallery,
             cover_url, thumbnail_url, media_asset_id,
             era, style, prompt, result_url,
             tags, metrics, is_featured, sort_order, visibility, created_by_profile_id
           ) VALUES (
             $1, $2, $3, $4, $5, $6,
-            $7, $8, $9,
-            $10, $11, $12,
-            $13, $14, $15, $16,
-            $17, $18::jsonb, $19, $20, $21, $22::uuid
+            $7, $8, $9, $10::jsonb,
+            $11, $12, $13,
+            $14, $15, $16, $17,
+            $18, $19::jsonb, $20, $21, $22, $23::uuid
           )
         `,
         [
@@ -397,6 +498,7 @@ export class PortfolioService implements OnModuleInit {
           record.workType,
           record.skillIds,
           record.assetIds,
+          JSON.stringify(record.gallery ?? []),
           record.coverUrl,
           record.thumbnailUrl,
           record.mediaAssetId,
@@ -436,6 +538,11 @@ export class PortfolioService implements OnModuleInit {
     const hero = await this.heroesService.findOne(existing.heroId);
     this.heroesService.assertCanMutateHero(hero, caller);
 
+    let nextGallery =
+      dto.gallery !== undefined
+        ? this.normalizeGallery(dto.gallery)
+        : this.normalizeGallery(existing.gallery);
+
     let coverUrl = dto.coverUrl !== undefined ? dto.coverUrl?.trim() || null : existing.coverUrl;
     let thumbnailUrl =
       dto.thumbnailUrl !== undefined ? dto.thumbnailUrl?.trim() || null : existing.thumbnailUrl;
@@ -456,6 +563,29 @@ export class PortfolioService implements OnModuleInit {
       coverUrl = uploadRes.attachment.url;
       thumbnailUrl = uploadRes.attachment.thumbnailUrl || uploadRes.attachment.url;
       mediaAssetId = uploadRes.attachment.mediaAssetId || mediaAssetId;
+      nextGallery = this.normalizeGallery([
+        ...nextGallery.map((g) => ({ ...g, isMain: false })),
+        {
+          id: `gal-${crypto.randomUUID().slice(0, 10)}`,
+          url: coverUrl,
+          thumbnailUrl,
+          mediaAssetId,
+          source: 'MEDIA_HUB' as const,
+          title: dto.title?.trim() || existing.title,
+          isMain: true,
+        },
+      ]);
+    } else if (dto.gallery !== undefined) {
+      if (nextGallery.length > 0) {
+        const main = nextGallery.find((g) => g.isMain) ?? nextGallery[0];
+        coverUrl = main.url;
+        thumbnailUrl = main.thumbnailUrl || main.url;
+        mediaAssetId = main.mediaAssetId ?? null;
+      } else if (dto.coverUrl === undefined) {
+        coverUrl = null;
+        thumbnailUrl = null;
+        mediaAssetId = null;
+      }
     } else if (mediaAssetId && dto.coverUrl === undefined) {
       const resolved = await this.mediaSeasons
         .resolveMediaHubAttachments([mediaAssetId], { trackUsage: false })
@@ -468,8 +598,12 @@ export class PortfolioService implements OnModuleInit {
 
     const nextSkillIds =
       dto.skillIds !== undefined ? this.normalizeStringArray(dto.skillIds) : existing.skillIds;
-    const nextAssetIds =
+    const galleryAssetIds = nextGallery
+      .map((g) => g.showcaseAssetId)
+      .filter((id): id is string => Boolean(id));
+    const baseAssetIds =
       dto.assetIds !== undefined ? this.normalizeStringArray(dto.assetIds) : existing.assetIds;
+    const nextAssetIds = this.normalizeStringArray([...baseAssetIds, ...galleryAssetIds]);
 
     const updated: HeroPortfolioItemDto = {
       ...existing,
@@ -483,6 +617,7 @@ export class PortfolioService implements OnModuleInit {
           : existing.workType,
       skillIds: nextSkillIds,
       assetIds: nextAssetIds,
+      gallery: nextGallery,
       coverUrl,
       thumbnailUrl: thumbnailUrl ?? coverUrl,
       mediaAssetId,
@@ -519,18 +654,19 @@ export class PortfolioService implements OnModuleInit {
             work_type = $5,
             skill_ids = $6,
             asset_ids = $7,
-            cover_url = $8,
-            thumbnail_url = $9,
-            media_asset_id = $10,
-            era = $11,
-            style = $12,
-            prompt = $13,
-            result_url = $14,
-            tags = $15,
-            metrics = $16::jsonb,
-            is_featured = $17,
-            sort_order = $18,
-            visibility = $19,
+            gallery = $8::jsonb,
+            cover_url = $9,
+            thumbnail_url = $10,
+            media_asset_id = $11,
+            era = $12,
+            style = $13,
+            prompt = $14,
+            result_url = $15,
+            tags = $16,
+            metrics = $17::jsonb,
+            is_featured = $18,
+            sort_order = $19,
+            visibility = $20,
             updated_at = NOW()
           WHERE id = $1
         `,
@@ -542,6 +678,7 @@ export class PortfolioService implements OnModuleInit {
           updated.workType,
           updated.skillIds,
           updated.assetIds,
+          JSON.stringify(updated.gallery ?? []),
           updated.coverUrl,
           updated.thumbnailUrl,
           updated.mediaAssetId,
