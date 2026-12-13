@@ -1,0 +1,49 @@
+<div class="rounded-xl px-3 py-2 bg-surface-container-low/80 border border-outline-variant/25 flex flex-col gap-1.5">
+  <div class="flex items-center justify-between gap-2">
+    <span class="inline-flex items-center gap-1 font-label-code-sm text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
+      <span class="material-symbols-rounded text-sm">account_balance_wallet</span>
+      <span>{{ headingLabel() }}</span>
+    </span>
+    @if (showRefresh()) {
+      <button
+        type="button"
+        (click)="onRefreshClick($event)"
+        [disabled]="loading()"
+        title="Обновить баланс из Lemon Economy"
+        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[10px] font-label-code-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors disabled:opacity-50"
+      >
+        <span class="material-symbols-rounded text-sm" [class.animate-spin]="loading()">refresh</span>
+        <span>Обновить</span>
+      </button>
+    }
+  </div>
+
+  @if (loading() && !balance()) {
+    <div class="flex items-center gap-1.5 py-0.5" aria-busy="true">
+      <span class="h-5 w-16 rounded-full bg-surface-container-high animate-pulse"></span>
+      <span class="h-5 w-14 rounded-full bg-surface-container-high animate-pulse"></span>
+    </div>
+  } @else if (isUnavailable()) {
+    <div class="font-label-code-sm text-[11px] text-on-surface-variant">
+      Экономика недоступна
+    </div>
+  } @else if (entries().length === 0) {
+    <div class="font-label-code-sm text-[11px] text-on-surface-variant">
+      Казна пуста
+    </div>
+  } @else {
+    <div class="flex items-center gap-1.5 flex-wrap">
+      @for (item of entries(); track item.code) {
+        <span
+          [title]="item.label + ' (' + item.code + ')'"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-code-sm text-[11px] font-bold tabular-nums"
+          [class]="item.badgeClass"
+        >
+          <span>{{ item.symbol }}</span>
+          <span>{{ item.formattedAmount }}</span>
+          <span class="opacity-80 text-[10px]">{{ item.code }}</span>
+        </span>
+      }
+    </div>
+  }
+</div>

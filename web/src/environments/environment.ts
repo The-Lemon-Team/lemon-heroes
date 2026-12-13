@@ -10,5 +10,6 @@ export const environment = {
   production: false,
   apiUrl: '/api',
   universeWebUrl: resolveSiblingAppUrl(4210),
+  economyWebUrl: resolveSiblingAppUrl(4220),
   spaceWebUrl: resolveSiblingAppUrl(4240),
 };

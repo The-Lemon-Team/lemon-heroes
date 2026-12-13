@@ -17,6 +17,15 @@
         <span class="material-symbols-rounded text-base">open_in_new</span>
         <span>Открыть в Lemon Space</span>
       </a>
+      <a
+        [href]="economyWebUrl"
+        target="_blank"
+        rel="noopener"
+        class="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant font-label-ui text-xs font-semibold border border-outline-variant/30 no-underline inline-flex items-center gap-1.5"
+      >
+        <span class="material-symbols-rounded text-base">account_balance</span>
+        <span>Lemon Economy</span>
+      </a>
     }
   </div>
 
@@ -53,18 +62,27 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-3 gap-3 shrink-0">
-        <div class="rounded-xl px-4 py-2 bg-surface-container-low border border-outline-variant/30 text-center">
-          <div class="font-headline-sm text-xl font-bold">{{ d.heroes.length }}</div>
-          <div class="font-label-code-sm text-[10px] text-on-surface-variant uppercase">Герои</div>
-        </div>
-        <div class="rounded-xl px-4 py-2 bg-surface-container-low border border-outline-variant/30 text-center">
-          <div class="font-headline-sm text-xl font-bold">{{ d.achievements.length }}</div>
-          <div class="font-label-code-sm text-[10px] text-on-surface-variant uppercase">Достижения</div>
-        </div>
-        <div class="rounded-xl px-4 py-2 bg-surface-container-low border border-outline-variant/30 text-center">
-          <div class="font-headline-sm text-xl font-bold">{{ d.assets.length }}</div>
-          <div class="font-label-code-sm text-[10px] text-on-surface-variant uppercase">Ассеты</div>
+      <div class="flex flex-col gap-2.5 shrink-0 lg:min-w-[280px]">
+        <app-tower-balance-strip
+          [balance]="balance()"
+          [loading]="loadingBalance()"
+          [showRefresh]="true"
+          (refreshRequested)="refreshBalance()"
+        />
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-xl px-4 py-2 bg-surface-container-low border border-outline-variant/30 text-center">
+            <div class="font-headline-sm text-xl font-bold">{{ d.heroes.length }}</div>
+            <div class="font-label-code-sm text-[10px] text-on-surface-variant uppercase">Герои</div>
+          </div>
+          <div class="rounded-xl px-4 py-2 bg-surface-container-low border border-outline-variant/30 text-center">
+            <div class="font-headline-sm text-xl font-bold">{{ d.achievements.length }}</div>
+            <div class="font-label-code-sm text-[10px] text-on-surface-variant uppercase">Достижения</div>
+          </div>
+          <div class="rounded-xl px-4 py-2 bg-surface-container-low border border-outline-variant/30 text-center">
+            <div class="font-headline-sm text-xl font-bold">{{ d.assets.length }}</div>
+            <div class="font-label-code-sm text-[10px] text-on-surface-variant uppercase">Ассеты</div>
+          </div>
         </div>
       </div>
     </header>

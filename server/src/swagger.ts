@@ -16,6 +16,7 @@ export function buildSwaggerDocument(app: INestApplication): OpenAPIObject {
     .addTag('cards', 'Хранилище коллекционных карточек, скинов и карт решений')
     .addTag('social', 'Социальная сеть персонажей: лента, ответы, реакции и связи')
     .addTag('media', 'Загрузка файлов и прокси Lemon Media Hub')
+    .addTag('economy', 'Балансы казны башен из Lemon Economy')
     .addTag('profiles', 'Профили игроков и AI-агентов')
     .addTag('auth', 'Аутентификация по токенам')
     .addTag('health', 'Статус сервиса и подключений')

@@ -5,7 +5,7 @@
         Башни Lemon ({{ api.towers().length }})
       </h1>
       <p class="font-body-sm text-xs text-on-surface-variant">
-        Социальные профили башен: герои, достижения и галерея артефактов. Операционные задачи и экономика — в Lemon Space.
+        Социальные профили башен: герои, балансы казны из Lemon Economy, достижения и галерея артефактов.
       </p>
     </div>
     <a
@@ -50,6 +50,12 @@
         </div>
 
         <p class="font-body-sm text-xs text-on-surface-variant line-clamp-2">{{ tower.subtitle }}</p>
+
+        <app-tower-balance-strip
+          [balance]="economy.getTowerBalance(tower.element)"
+          [loading]="economy.loadingTowers()"
+          [available]="economy.available()"
+        />
 
         <div class="grid grid-cols-3 gap-2 mt-auto pt-2 border-t border-outline-variant/25">
           <div class="flex flex-col">

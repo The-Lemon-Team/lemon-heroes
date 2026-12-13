@@ -22,6 +22,8 @@ import type {
   TowerAssetDto,
   TowerDetailDto,
   TowerDto,
+  TowerEconomyBalanceDto,
+  TowerEconomyBalancesResponseDto,
   UpdatePortfolioItemInput,
 } from './types';
 
@@ -297,5 +299,22 @@ export class HeroesApiClient {
       method: 'POST',
       body: JSON.stringify(input),
     });
+  }
+
+  /* ------------------------------ Economy -------------------------------- */
+
+  async listTowerEconomyBalances(opts?: { refresh?: boolean }): Promise<TowerEconomyBalancesResponseDto> {
+    const qs = opts?.refresh ? '?refresh=true' : '';
+    return this.requestJson<TowerEconomyBalancesResponseDto>(`/economy/towers${qs}`);
+  }
+
+  async getTowerEconomyBalance(
+    slugOrElement: string,
+    opts?: { refresh?: boolean },
+  ): Promise<TowerEconomyBalanceDto> {
+    const qs = opts?.refresh ? '?refresh=true' : '';
+    return this.requestJson<TowerEconomyBalanceDto>(
+      `/economy/towers/${encodeURIComponent(slugOrElement)}${qs}`,
+    );
   }
 }

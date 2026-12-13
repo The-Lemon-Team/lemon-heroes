@@ -356,6 +356,24 @@ export interface TowerCountsDto {
   assets: number;
 }
 
+export type TowerEconomyOwnerType = 'TOWER' | 'EMITTER';
+
+export interface TowerEconomyBalanceDto {
+  towerElement: TowerElement;
+  accountId: string | null;
+  ownerType: TowerEconomyOwnerType | null;
+  displayName: string | null;
+  balances: Record<string, number>;
+  available: boolean;
+  updatedAt: string | null;
+}
+
+export interface TowerEconomyBalancesResponseDto {
+  available: boolean;
+  updatedAt: string | null;
+  items: TowerEconomyBalanceDto[];
+}
+
 export interface TowerDto {
   element: TowerElement;
   slug: string;
