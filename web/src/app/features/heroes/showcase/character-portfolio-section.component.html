@@ -92,17 +92,23 @@
       @for (work of visibleWorks(); track work.id) {
         <article
           data-testid="hero-portfolio-card"
-          class="rounded-xl overflow-hidden bg-surface-container-low/80 border border-outline-variant/30 flex flex-col justify-between transition-colors hover:border-primary/40"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="'Открыть карточку работы: ' + work.title"
+          (click)="previewWork.set(work)"
+          (keydown.enter)="previewWork.set(work)"
+          (keydown.space)="$event.preventDefault(); previewWork.set(work)"
+          class="group rounded-xl overflow-hidden bg-surface-container-low/80 border border-outline-variant/30 flex flex-col justify-between cursor-pointer transition-all hover:border-primary/45 hover:shadow-sm hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-primary"
         >
           <div>
             @if (work.thumbnailUrl || work.coverUrl) {
-              <div class="h-36 relative overflow-hidden bg-surface-container-high">
+              <div class="h-44 relative overflow-hidden bg-slate-950">
                 <img
                   appSmoothImage
                   [src]="work.thumbnailUrl || work.coverUrl"
                   [alt]="work.title"
                   loading="lazy"
-                  class="w-full h-full object-cover"
+                  class="w-full h-full object-cover object-[50%_18%]"
                 />
                 <span
                   class="absolute top-2 left-2 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold backdrop-blur-sm bg-slate-950/75 text-white border-white/20 inline-flex items-center gap-1"
@@ -113,6 +119,12 @@
                 @if (work.skillIds.length >= 2) {
                   <span class="absolute top-2 right-2 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-violet-600/90 text-white font-bold backdrop-blur-sm">
                     ⚡ {{ work.skillIds.length }} скилла
+                  </span>
+                }
+                @if ((work.gallery?.length ?? 0) > 1) {
+                  <span class="absolute bottom-2 left-2 font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-md bg-slate-950/75 text-white border border-white/15 font-bold backdrop-blur-sm inline-flex items-center gap-1">
+                    <span class="material-symbols-rounded text-xs leading-none">photo_library</span>
+                    <span>{{ work.gallery!.length }}</span>
                   </span>
                 }
               </div>
@@ -160,7 +172,7 @@
                   @for (skId of work.skillIds; track skId) {
                     <button
                       type="button"
-                      (click)="toggleSkillFilter(skId)"
+                      (click)="$event.stopPropagation(); toggleSkillFilter(skId)"
                       class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-md border cursor-pointer transition-colors"
                       [class]="
                         selectedSkillId() === skId
@@ -192,6 +204,7 @@
             <a
               [routerLink]="['/feed']"
               [queryParams]="{ portfolioItemId: work.id, intent: 'showcase' }"
+              (click)="$event.stopPropagation()"
               class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-ui font-bold no-underline transition-colors"
             >
               <span class="material-symbols-rounded text-sm leading-none">dynamic_feed</span>
@@ -201,7 +214,7 @@
             <div class="flex items-center gap-1">
               <button
                 type="button"
-                (click)="editWork.emit(work)"
+                (click)="$event.stopPropagation(); editWork.emit(work)"
                 class="p-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-primary cursor-pointer"
                 title="Редактировать работу"
                 aria-label="Редактировать работу"
@@ -210,7 +223,7 @@
               </button>
               <button
                 type="button"
-                (click)="deleteWork.emit(work)"
+                (click)="$event.stopPropagation(); deleteWork.emit(work)"
                 class="p-1 rounded-lg hover:bg-rose-500/15 text-on-surface-variant hover:text-rose-600 cursor-pointer"
                 title="Удалить работу"
                 aria-label="Удалить работу"
@@ -223,4 +236,12 @@
       }
     </div>
   }
+
+  <app-portfolio-detail-modal
+    [item]="previewWork()"
+    [skillLookup]="skillLookup()"
+    (close)="previewWork.set(null)"
+    (edit)="openEditFromPreview($event)"
+    (filterBySkill)="selectSkillId.emit($event)"
+  />
 </div>

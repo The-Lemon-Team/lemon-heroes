@@ -34,16 +34,17 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
+    <div class="grid grid-cols-1 sm:grid-cols-6 lg:grid-cols-12 gap-2">
       <input
         type="text"
         [(ngModel)]="draftTitle"
         placeholder="Заголовок (необязательно)"
-        class="md:col-span-2 px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
+        class="sm:col-span-4 lg:col-span-4 w-full min-w-0 px-3 py-2 leading-4 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
       />
       <select
+        aria-label="Тип публикации"
         [(ngModel)]="draftIntent"
-        class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
+        class="sm:col-span-2 lg:col-span-2 w-full min-w-0 px-3 py-2 leading-4 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface truncate cursor-pointer"
       >
         <option value="showcase">✨ Showcase</option>
         <option value="support">🤝 Support</option>
@@ -52,9 +53,10 @@
         <option value="summary">📜 Summary</option>
       </select>
       <select
+        aria-label="Прикрепить работу из портфолио"
         [ngModel]="draftPortfolioItemId()"
         (ngModelChange)="draftPortfolioItemId.set($event)"
-        class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
+        class="sm:col-span-3 lg:col-span-3 w-full min-w-0 px-3 py-2 leading-4 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface truncate cursor-pointer"
       >
         <option value="">Работа портфолио (опц.)</option>
         @for (item of portfolioItems(); track item.id) {
@@ -62,9 +64,10 @@
         }
       </select>
       <select
+        aria-label="Прикрепить лор-карточку"
         [ngModel]="draftCardId()"
         (ngModelChange)="draftCardId.set($event)"
-        class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface"
+        class="sm:col-span-3 lg:col-span-3 w-full min-w-0 px-3 py-2 leading-4 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface truncate cursor-pointer"
       >
         <option value="">Лор-карточка (опц.)</option>
         @for (card of cards(); track card.id) {

@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { HeroPortfolioItemDto } from '@lemon/heroes-sdk';
+import type { ActorSkillDto, HeroPortfolioItemDto } from '@lemon/heroes-sdk';
 import { SmoothImageDirective } from '../../../core/directives/smooth-image.directive';
 import { ActorSkill } from '../../../core/models/showcase.models';
 import {
   getCardStatEntries,
   PORTFOLIO_WORK_TYPE_META,
 } from '../../../core/utils/hero-ui.utils';
+import { PortfolioDetailModalComponent } from '../../portfolio/portfolio-detail-modal.component';
 
 @Component({
   selector: 'app-character-portfolio-section',
   standalone: true,
-  imports: [RouterLink, SmoothImageDirective],
+  imports: [RouterLink, SmoothImageDirective, PortfolioDetailModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-portfolio-section.component.html',
 })
@@ -28,9 +29,18 @@ export class CharacterPortfolioSectionComponent {
   readonly deleteWork = output<HeroPortfolioItemDto>();
 
   readonly synergyOnly = signal<boolean>(false);
+  readonly previewWork = signal<HeroPortfolioItemDto | null>(null);
 
   protected readonly workTypeMeta = PORTFOLIO_WORK_TYPE_META;
   protected readonly getMetricEntries = getCardStatEntries;
+
+  readonly skillLookup = computed<Record<string, ActorSkillDto>>(() => {
+    const map: Record<string, ActorSkillDto> = {};
+    for (const s of this.skills()) {
+      map[s.id] = s;
+    }
+    return map;
+  });
 
   readonly skillNameMap = computed<Record<string, string>>(() => {
     const map: Record<string, string> = {};
@@ -66,5 +76,10 @@ export class CharacterPortfolioSectionComponent {
 
   toggleSkillFilter(skillId: string): void {
     this.selectSkillId.emit(this.selectedSkillId() === skillId ? null : skillId);
+  }
+
+  openEditFromPreview(work: HeroPortfolioItemDto): void {
+    this.previewWork.set(null);
+    this.editWork.emit(work);
   }
 }

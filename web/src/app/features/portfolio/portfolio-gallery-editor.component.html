@@ -1,0 +1,201 @@
+<div
+  data-testid="portfolio-gallery-editor"
+  class="rounded-xl p-3 bg-surface-container-low/80 border border-outline-variant/30 flex flex-col gap-3"
+>
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div>
+      <span class="font-semibold text-on-surface inline-flex items-center gap-1.5">
+        <span class="material-symbols-rounded text-base text-primary">photo_library</span>
+        <span>Галерея работы ({{ gallery().length }})</span>
+      </span>
+      <p class="text-[11px] text-on-surface-variant m-0 mt-0.5">
+        Соберите примеры из ассетов героя и новых фото через Media Hub — выберите одно фото главным (★) для обложки карточки.
+      </p>
+    </div>
+
+    <label
+      data-testid="portfolio-gallery-upload-label"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 text-[11px] font-bold cursor-pointer transition-colors"
+      [class.opacity-60]="uploading()"
+    >
+      <span class="material-symbols-rounded text-sm leading-none" [class.animate-spin]="uploading()">
+        {{ uploading() ? 'progress_activity' : 'cloud_upload' }}
+      </span>
+      <span>{{ uploading() ? 'Загрузка в Media Hub...' : '+ Загрузить фото (Media Hub)' }}</span>
+      <input
+        type="file"
+        accept="image/*"
+        multiple
+        [disabled]="uploading()"
+        (change)="onFilesPicked($event)"
+        class="hidden"
+      />
+    </label>
+  </div>
+
+  @if (uploadError()) {
+    <div class="p-2 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-semibold">
+      {{ uploadError() }}
+    </div>
+  }
+
+  @if (gallery().length > 0) {
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      @for (photo of gallery(); track photo.id; let idx = $index) {
+        <div
+          data-testid="portfolio-gallery-editor-item"
+          (click)="selectedItemId.set(photo.id)"
+          class="group rounded-xl overflow-hidden border-2 bg-surface-container-lowest cursor-pointer transition-all flex flex-col"
+          [class]="
+            selectedItem()?.id === photo.id
+              ? 'border-primary ring-2 ring-primary/25'
+              : 'border-outline-variant/30 hover:border-primary/45'
+          "
+        >
+          <div class="h-28 relative bg-slate-950 p-1 flex items-center justify-center overflow-hidden">
+            <img
+              [src]="photo.thumbnailUrl || photo.url"
+              [alt]="photo.title || 'Фото ' + (idx + 1)"
+              class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg"
+            />
+            <span class="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded bg-slate-950/80 text-white/90 text-[9px] font-label-code-sm border border-white/10">
+              {{ getSourceLabel(photo.source) }}
+            </span>
+          </div>
+
+          <div class="px-2 py-1.5 bg-surface-container-lowest border-t border-outline-variant/20 flex flex-col gap-1">
+            <div class="text-[10px] font-semibold text-on-surface truncate">
+              {{ photo.title || 'Без подписи · #' + (idx + 1) }}
+            </div>
+
+            <div class="flex items-center justify-between gap-1">
+              @if (photo.isMain) {
+                <span class="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/35 text-[9px] font-bold">
+                  ★ Главное
+                </span>
+              } @else {
+                <button
+                  type="button"
+                  (click)="$event.stopPropagation(); setMain(photo.id)"
+                  data-testid="portfolio-gallery-make-main-btn"
+                  class="px-1.5 py-0.5 rounded-md bg-surface-container-high hover:bg-amber-500/25 text-on-surface-variant hover:text-amber-800 dark:hover:text-amber-200 text-[9px] font-bold cursor-pointer transition-colors"
+                  title="Сделать главным фото карточки"
+                >
+                  ☆ Главным
+                </button>
+              }
+
+              <div class="flex items-center gap-0.5">
+                @if (gallery().length > 1 && idx > 0) {
+                  <button
+                    type="button"
+                    (click)="$event.stopPropagation(); moveItem(idx, -1)"
+                    aria-label="Сдвинуть влево"
+                    class="w-5 h-5 rounded bg-surface-container-high hover:bg-primary/15 text-on-surface-variant hover:text-primary flex items-center justify-center cursor-pointer"
+                  >
+                    <span class="material-symbols-rounded text-xs leading-none">chevron_left</span>
+                  </button>
+                }
+                @if (gallery().length > 1 && idx < gallery().length - 1) {
+                  <button
+                    type="button"
+                    (click)="$event.stopPropagation(); moveItem(idx, 1)"
+                    aria-label="Сдвинуть вправо"
+                    class="w-5 h-5 rounded bg-surface-container-high hover:bg-primary/15 text-on-surface-variant hover:text-primary flex items-center justify-center cursor-pointer"
+                  >
+                    <span class="material-symbols-rounded text-xs leading-none">chevron_right</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  (click)="$event.stopPropagation(); removeItem(photo.id)"
+                  aria-label="Удалить из галереи"
+                  class="w-5 h-5 rounded bg-surface-container-high hover:bg-rose-500/20 text-on-surface-variant hover:text-rose-600 flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <span class="material-symbols-rounded text-xs leading-none">close</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (selectedItem(); as active) {
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-outline-variant/20">
+        <label class="flex flex-col gap-1">
+          <span class="text-[10px] font-semibold text-on-surface-variant">Название выбранного фото</span>
+          <input
+            type="text"
+            [ngModel]="active.title || ''"
+            (ngModelChange)="updateSelectedMeta('title', $event)"
+            placeholder="Напр. Моаи Острова Пасхи"
+            class="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface"
+          />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-[10px] font-semibold text-on-surface-variant">Подпись / пояснение к фото</span>
+          <input
+            type="text"
+            [ngModel]="active.caption || ''"
+            (ngModelChange)="updateSelectedMeta('caption', $event)"
+            placeholder="Что именно иллюстрирует этот пример"
+            class="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface"
+          />
+        </label>
+      </div>
+    }
+  } @else {
+    <div class="rounded-lg border border-dashed border-outline-variant/40 p-3 text-center text-[11px] text-on-surface-variant">
+      Пока нет изображений — загрузите фото через Media Hub, выберите ассет героя ниже или добавьте ссылку.
+    </div>
+  }
+
+  @if (imageAssets().length > 0) {
+    <div class="flex flex-col gap-1.5 pt-1 border-t border-outline-variant/20">
+      <span class="text-[11px] font-semibold text-on-surface-variant">
+        Добавить из уже загруженных ассетов героя ({{ imageAssets().length }})
+      </span>
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        @for (asset of imageAssets().slice(0, 14); track asset.id) {
+          <button
+            type="button"
+            (click)="toggleShowcaseAsset(asset)"
+            data-testid="portfolio-gallery-pick-asset"
+            class="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 cursor-pointer p-0.5 bg-slate-950 flex items-center justify-center transition-all"
+            [class]="
+              isAssetInGallery(asset)
+                ? 'border-primary ring-2 ring-primary/30'
+                : 'border-outline-variant/30 hover:border-primary/50'
+            "
+            [title]="(asset.title || asset.filename || 'Ассет') + (isAssetInGallery(asset) ? ' (в галерее)' : ' — добавить в галерею')"
+          >
+            <img [src]="asset.thumbnailUrl || asset.url" [alt]="asset.title || ''" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+            @if (isAssetInGallery(asset)) {
+              <span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-primary text-on-primary text-[10px] font-bold flex items-center justify-center">
+                ✓
+              </span>
+            }
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="flex items-center gap-2">
+    <input
+      type="text"
+      [(ngModel)]="manualUrl"
+      (keyup.enter)="addManualUrl()"
+      placeholder="Или добавить фото по URL (/api/media/... или https://...)"
+      class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface"
+    />
+    <button
+      type="button"
+      (click)="addManualUrl()"
+      class="px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-primary/15 text-on-surface hover:text-primary text-[11px] font-bold cursor-pointer shrink-0"
+    >
+      + По URL
+    </button>
+  </div>
+</div>

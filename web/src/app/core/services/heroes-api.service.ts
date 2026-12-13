@@ -5,6 +5,8 @@ import {
   ACTORS_SEED,
   ArenaActorCardDto,
   ArenaTower,
+  CharacterShowcaseAssetDto,
+  CharacterShowcaseResponseDto,
   CollectibleHeroCardDto,
   CreatePortfolioItemInput,
   HeroCardProfileDto,
@@ -175,6 +177,18 @@ export class HeroesApiService {
     return firstValueFrom(
       this.http.get<HeroCardProfileDto>(`${this.base}/heroes/${encodeURIComponent(idOrHandle)}`),
     );
+  }
+
+  async listHeroShowcaseAssets(heroId: string): Promise<CharacterShowcaseAssetDto[]> {
+    const clean = heroId.trim();
+    if (!clean) return [];
+    const res = await firstValueFrom(
+      this.http.get<CharacterShowcaseResponseDto>(
+        `${this.base}/heroes/${encodeURIComponent(clean)}/showcase`,
+        { params: new HttpParams().set('includeSeasons', 'false') },
+      ),
+    );
+    return Array.isArray(res?.assets) ? res.assets : [];
   }
 
   async updateHero(
