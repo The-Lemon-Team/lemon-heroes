@@ -1,0 +1,127 @@
+<div class="flex flex-col gap-4">
+  @if (metrics().length > 0) {
+    <section class="flex flex-col gap-2" aria-label="Метрики работы">
+      <span class="font-label-code-sm text-[10px] uppercase tracking-wider font-bold text-on-surface-variant">
+        Показатели и эффект
+      </span>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        @for (m of metrics(); track m.key) {
+          <div class="rounded-2xl p-3 bg-surface-container-low/85 border border-outline-variant/25 flex flex-col gap-1.5">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="font-label-code-sm text-[10px] uppercase tracking-wide text-on-surface-variant truncate">
+                {{ m.label }}
+              </span>
+              <span class="font-headline-sm text-sm font-bold text-on-surface shrink-0">
+                {{ m.value }}
+              </span>
+            </div>
+            @if (m.percent !== null) {
+              <div class="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-gradient-to-r transition-all duration-500"
+                  [class]="theme().metricBarClass"
+                  [style.width.%]="m.percent"
+                ></div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (skills().length > 0) {
+    <section class="rounded-2xl p-3.5 bg-surface-container-low/75 border border-outline-variant/25 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="font-label-ui text-xs font-bold text-on-surface inline-flex items-center gap-1.5">
+          <span class="material-symbols-rounded text-base text-primary">
+            {{ skills().length >= 2 ? 'hub' : 'bolt' }}
+          </span>
+          <span>
+            {{ skills().length >= 2 ? 'Синергия скиллов (' + skills().length + ')' : 'Задействованный скилл' }}
+          </span>
+        </span>
+        <span class="font-label-code-sm text-[10px] text-on-surface-variant">
+          Нажмите, чтобы отфильтровать работы
+        </span>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        @for (sk of skills(); track sk.id) {
+          <button
+            type="button"
+            (click)="selectSkill.emit(sk.id)"
+            data-testid="portfolio-detail-skill-btn"
+            class="group px-3 py-1.5 rounded-xl bg-surface-container-lowest hover:bg-primary/10 border border-outline-variant/30 hover:border-primary/45 text-left inline-flex items-center gap-2 cursor-pointer transition-all shadow-xs"
+          >
+            @if (sk.category && skillCategoryMeta[sk.category]; as cat) {
+              <span class="material-symbols-rounded text-sm text-primary leading-none">{{ cat.icon }}</span>
+            }
+            <span class="font-label-ui text-xs font-bold text-on-surface group-hover:text-primary transition-colors">
+              {{ sk.name }}
+            </span>
+            @if (sk.level) {
+              <span class="inline-flex items-center gap-0.5 ml-0.5" [title]="'Уровень ' + sk.level + '/5'">
+                @for (dot of levelDots; track dot) {
+                  <span
+                    class="w-1.5 h-1.5 rounded-full"
+                    [class]="dot <= sk.level ? 'bg-primary' : 'bg-outline-variant/40'"
+                  ></span>
+                }
+              </span>
+            }
+            @if (sk.isPrimary) {
+              <span class="text-[10px] text-amber-500 font-bold" title="Ключевой навык">★</span>
+            }
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  @if (prompt(); as promptText) {
+    <section class="rounded-2xl p-3.5 bg-surface-container-low border border-outline-variant/25 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-label-code-sm text-[10px] uppercase tracking-wider font-bold text-primary inline-flex items-center gap-1">
+          <span class="material-symbols-rounded text-sm leading-none">terminal</span>
+          <span>Prompt / Рецепт</span>
+        </span>
+        <button
+          type="button"
+          (click)="copyPrompt.emit(promptText)"
+          data-testid="portfolio-detail-copy-prompt"
+          class="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-[11px] font-bold text-on-surface hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+        >
+          <span class="material-symbols-rounded text-xs leading-none">{{ copiedPrompt() ? 'check' : 'content_copy' }}</span>
+          <span>{{ copiedPrompt() ? 'Скопировано' : 'Копировать' }}</span>
+        </button>
+      </div>
+      <p class="font-label-code-sm text-xs text-on-surface-variant whitespace-pre-line break-words select-text m-0">
+        {{ promptText }}
+      </p>
+    </section>
+  }
+
+  @if (tags().length > 0 || resultUrl()) {
+    <div class="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        @for (tag of tags(); track tag) {
+          <span class="font-label-code-sm text-[10px] px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/25 text-on-surface-variant">
+            #{{ tag }}
+          </span>
+        }
+      </div>
+      @if (resultUrl(); as url) {
+        <a
+          [href]="url"
+          target="_blank"
+          rel="noopener"
+          class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-label-ui font-bold no-underline transition-colors"
+        >
+          <span class="material-symbols-rounded text-sm leading-none">open_in_new</span>
+          <span>Открыть результат</span>
+        </a>
+      }
+    </div>
+  }
+</div>

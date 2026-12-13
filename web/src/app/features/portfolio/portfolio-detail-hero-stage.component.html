@@ -1,0 +1,205 @@
+<div class="border-b border-outline-variant/25 flex flex-col">
+  <!-- Clean unobstructed artwork showcase stage -->
+  <div
+    class="group relative overflow-hidden"
+    [class]="mediaUrl() ? 'bg-slate-950' : 'min-h-[200px] sm:min-h-[224px] ' + theme().stageBgClass"
+  >
+    @if (mediaUrl(); as src) {
+      <img
+        [src]="src"
+        alt=""
+        aria-hidden="true"
+        class="absolute inset-0 w-full h-full object-cover scale-110 blur-3xl opacity-30 pointer-events-none select-none"
+      />
+      <div
+        class="relative z-10 w-full flex items-center justify-center"
+        [class]="fillFrame() ? 'h-[300px] sm:h-[360px]' : 'h-[300px] sm:h-[380px] p-3 sm:p-4'"
+      >
+        <img
+          appSmoothImage
+          [src]="src"
+          [alt]="activePhoto()?.title || item().title"
+          (click)="openLightbox.emit()"
+          title="Нажмите, чтобы открыть во весь экран"
+          class="transition-all duration-300 cursor-zoom-in"
+          [class]="
+            fillFrame()
+              ? 'w-full h-full object-cover object-[50%_20%]'
+              : 'max-w-full max-h-full w-auto h-auto object-contain rounded-xl shadow-2xl ring-1 ring-white/10'
+          "
+        />
+      </div>
+
+      @if (gallery().length > 1) {
+        <button
+          type="button"
+          (click)="stepPhoto(-1)"
+          data-testid="portfolio-gallery-prev-photo"
+          aria-label="Предыдущее фото в галерее"
+          class="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-slate-950/65 hover:bg-slate-950/90 text-white border border-white/15 backdrop-blur-md flex items-center justify-center cursor-pointer opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shadow-md"
+        >
+          <span class="material-symbols-rounded text-xl leading-none">chevron_left</span>
+        </button>
+        <button
+          type="button"
+          (click)="stepPhoto(1)"
+          data-testid="portfolio-gallery-next-photo"
+          aria-label="Следующее фото в галерее"
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-slate-950/65 hover:bg-slate-950/90 text-white border border-white/15 backdrop-blur-md flex items-center justify-center cursor-pointer opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shadow-md"
+        >
+          <span class="material-symbols-rounded text-xl leading-none">chevron_right</span>
+        </button>
+      }
+    } @else {
+      <div class="portfolio-stage-grid absolute inset-0 pointer-events-none"></div>
+      <div
+        class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-52 h-52 rounded-full blur-3xl opacity-75"
+        [class]="theme().haloClass"
+      ></div>
+      <div class="relative z-10 min-h-[200px] sm:min-h-[224px] px-6 py-6 flex flex-col items-center justify-center gap-3 text-center">
+        <div class="relative">
+          <app-actor-avatar
+            [avatar]="item().heroAvatarIcon || 'yunosha'"
+            [imageUrl]="item().heroAvatarImageUrl"
+            variant="full"
+            [containerClass]="'w-24 h-24 rounded-3xl shadow-2xl ring-4 ' + theme().avatarRingClass"
+          />
+          <span
+            class="absolute -bottom-2 -right-2 w-8 h-8 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-md flex items-center justify-center text-primary"
+            aria-hidden="true"
+          >
+            <span class="material-symbols-rounded text-base leading-none">{{ workTypeMeta[item().workType].icon }}</span>
+          </span>
+        </div>
+        <span class="font-label-code-sm text-[10px] tracking-[0.18em] uppercase font-bold text-on-surface-variant">
+          {{ theme().eyebrowLabel }}
+        </span>
+      </div>
+    }
+  </div>
+
+  <!-- Dedicated Photo Caption & Controls Bar (never blocks artwork) -->
+  @if (mediaUrl(); as src) {
+    <div class="px-4 sm:px-5 py-2.5 bg-surface-container-low/95 border-t border-outline-variant/20 flex items-center justify-between gap-3 flex-wrap">
+      <div class="min-w-0 flex-1">
+        @if (activePhoto(); as photo) {
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-label-ui font-bold text-on-surface truncate">
+              {{ photo.title || item().title }}
+            </span>
+            @if (photo.isMain && gallery().length > 1) {
+              <span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/35 font-label-code-sm font-bold">
+                ★ Главное
+              </span>
+            }
+            <span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-label-code-sm">
+              {{ getSourceLabel(photo.source) }}
+            </span>
+          </div>
+          @if (photo.caption) {
+            <p class="text-[11px] text-on-surface-variant leading-snug mt-0.5 mb-0">
+              {{ photo.caption }}
+            </p>
+          }
+        }
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+        @if (activePhoto(); as photo) {
+          @if (gallery().length > 1 && !photo.isMain && canEdit()) {
+            <button
+              type="button"
+              (click)="setAsMain.emit(photo)"
+              [disabled]="settingMain()"
+              data-testid="portfolio-detail-set-main-btn"
+              class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 border border-amber-500/40 text-[11px] font-label-ui font-bold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-60"
+              title="Выбрать это изображение как главное фото карточки"
+            >
+              <span class="material-symbols-rounded text-sm leading-none">star</span>
+              <span>{{ settingMain() ? 'Сохранение...' : 'Сделать главным' }}</span>
+            </button>
+          }
+        }
+
+        <button
+          type="button"
+          (click)="toggleFill.emit()"
+          data-testid="portfolio-detail-toggle-fit"
+          class="px-2 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface-variant hover:text-primary text-[11px] font-label-ui font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+          [title]="fillFrame() ? 'Показать целиком без обрезки' : 'Заполнить кадр'"
+        >
+          <span class="material-symbols-rounded text-sm leading-none">{{ fillFrame() ? 'fit_screen' : 'crop_free' }}</span>
+          <span>{{ fillFrame() ? 'Целиком' : 'Заполнить' }}</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="openLightbox.emit()"
+          data-testid="portfolio-detail-fullscreen-btn"
+          class="px-2 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface-variant hover:text-primary text-[11px] font-label-ui font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+          title="Открыть во весь экран"
+        >
+          <span class="material-symbols-rounded text-sm leading-none">fullscreen</span>
+        </button>
+
+        <a
+          [href]="src"
+          target="_blank"
+          rel="noopener"
+          class="px-2 py-1 rounded-lg bg-surface-container-high hover:bg-primary/15 text-on-surface-variant hover:text-primary text-[11px] font-label-ui font-semibold inline-flex items-center gap-1 no-underline transition-colors"
+          title="Открыть оригинал в новой вкладке"
+        >
+          <span class="material-symbols-rounded text-sm leading-none">open_in_new</span>
+        </a>
+      </div>
+    </div>
+  }
+
+  <!-- True-Aspect Gallery Filmstrip -->
+  @if (gallery().length > 1) {
+    <div
+      data-testid="portfolio-detail-gallery-strip"
+      class="px-4 sm:px-5 py-2.5 bg-surface-container-lowest/90 border-t border-outline-variant/20 flex items-center gap-2 overflow-x-auto"
+    >
+      <div class="shrink-0 flex flex-col pr-2 border-r border-outline-variant/25">
+        <span class="font-label-code-sm text-[10px] font-bold text-on-surface uppercase tracking-wide">
+          Галерея
+        </span>
+        <span class="font-label-code-sm text-[10px] text-on-surface-variant tabular-nums">
+          {{ activeIndex() + 1 }} / {{ gallery().length }}
+        </span>
+      </div>
+
+      @for (photo of gallery(); track photo.id; let idx = $index) {
+        <button
+          type="button"
+          (click)="selectGalleryIndex.emit(idx)"
+          data-testid="portfolio-detail-gallery-thumb"
+          [attr.aria-pressed]="idx === activeIndex()"
+          [title]="(photo.title || 'Фото ' + (idx + 1)) + ' · ' + getSourceLabel(photo.source)"
+          class="relative shrink-0 w-20 h-16 rounded-xl overflow-hidden border-2 p-0.5 bg-slate-950 cursor-pointer transition-all flex items-center justify-center"
+          [class]="
+            idx === activeIndex()
+              ? 'border-primary ring-2 ring-primary/35 shadow-sm'
+              : 'border-outline-variant/30 opacity-75 hover:opacity-100 hover:border-primary/50'
+          "
+        >
+          <img
+            [src]="photo.thumbnailUrl || photo.url"
+            [alt]="photo.title || 'Пример ' + (idx + 1)"
+            loading="lazy"
+            class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg"
+          />
+          @if (photo.isMain) {
+            <span
+              class="absolute top-1 left-1 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold flex items-center justify-center shadow-sm"
+              title="Главное фото карточки"
+            >
+              ★
+            </span>
+          }
+        </button>
+      }
+    </div>
+  }
+</div>

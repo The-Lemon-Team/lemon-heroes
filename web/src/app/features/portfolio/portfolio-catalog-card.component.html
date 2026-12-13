@@ -1,0 +1,160 @@
+<article
+  data-testid="portfolio-catalog-card"
+  role="button"
+  tabindex="0"
+  [attr.aria-label]="'Открыть карточку работы: ' + item().title"
+  (click)="onCardActivate()"
+  (keydown.enter)="onCardActivate()"
+  (keydown.space)="$event.preventDefault(); onCardActivate()"
+  class="group rounded-2xl overflow-hidden bg-surface-container-lowest border border-outline-variant/30 hover:border-primary/45 shadow-xs hover:shadow-md hover:-translate-y-0.5 flex flex-col justify-between cursor-pointer transition-all duration-200 focus-visible:outline-2 focus-visible:outline-primary"
+>
+  <div>
+    <div
+      class="h-48 relative flex items-center justify-center overflow-hidden"
+      [class]="item().thumbnailUrl || item().coverUrl ? 'bg-slate-950' : theme().stageBgClass"
+    >
+      @if (item().thumbnailUrl || item().coverUrl) {
+        <img
+          appSmoothImage
+          [src]="item().thumbnailUrl || item().coverUrl"
+          [alt]="item().title"
+          loading="lazy"
+          class="w-full h-full object-cover object-[50%_18%] transition-transform duration-300 group-hover:scale-[1.04]"
+        />
+      } @else {
+        <app-actor-avatar
+          [avatar]="item().heroAvatarIcon || 'yunosha'"
+          [imageUrl]="item().heroAvatarImageUrl"
+          [containerClass]="'w-20 h-20 rounded-2xl shadow-md ring-2 transition-transform duration-300 group-hover:scale-105 ' + theme().avatarRingClass"
+        />
+      }
+
+      <span class="absolute top-2.5 left-2.5 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold backdrop-blur-sm bg-slate-950/80 text-white border-white/20 inline-flex items-center gap-1">
+        <span class="material-symbols-rounded text-[12px] leading-none">{{ workTypeMeta[item().workType].icon }}</span>
+        <span>{{ workTypeMeta[item().workType].shortLabel }}</span>
+      </span>
+
+      @if (item().skillIds.length >= 2) {
+        <span class="absolute top-2.5 right-2.5 font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-violet-600/90 text-white font-bold backdrop-blur-sm">
+          ⚡ Синергия ({{ item().skillIds.length }})
+        </span>
+      }
+
+      @if ((item().gallery?.length ?? 0) > 1) {
+        <span
+          data-testid="portfolio-card-gallery-count"
+          class="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg bg-slate-950/75 text-white border border-white/15 text-[10px] font-label-code-sm font-bold backdrop-blur-sm inline-flex items-center gap-1"
+        >
+          <span class="material-symbols-rounded text-xs leading-none">photo_library</span>
+          <span>{{ item().gallery!.length }}</span>
+        </span>
+      }
+
+      <span class="pointer-events-none absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-slate-950/75 text-white text-[10px] font-label-ui font-semibold backdrop-blur-sm inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+        <span class="material-symbols-rounded text-xs leading-none">open_in_full</span>
+        <span>Открыть</span>
+      </span>
+    </div>
+
+    <div class="px-space-md pt-space-md pb-3 flex flex-col gap-2">
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary transition-colors leading-snug min-w-0">
+          {{ item().title }}
+        </h2>
+        @if (item().era) {
+          <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant shrink-0">
+            {{ item().era }}
+          </span>
+        }
+      </div>
+      @if (item().subtitle) {
+        <p class="font-body-sm text-[11px] font-semibold text-on-surface-variant">{{ item().subtitle }}</p>
+      }
+      @if (item().description) {
+        <p class="font-body-sm text-xs text-on-surface-variant line-clamp-3">{{ item().description }}</p>
+      }
+
+      @if (item().skillIds.length > 0) {
+        <div class="flex items-center gap-1 flex-wrap pt-0.5">
+          @for (skId of item().skillIds; track skId) {
+            <button
+              type="button"
+              (click)="onSkillClick($event, skId)"
+              class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 font-semibold cursor-pointer"
+            >
+              {{ skillLabel(skId) }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (metricEntries().length > 0) {
+        <div class="flex items-center gap-1 flex-wrap">
+          @for (m of metricEntries(); track m.key) {
+            <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant border border-outline-variant/20">
+              {{ m.key }}: <strong class="text-on-surface">{{ m.value }}</strong>
+            </span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="mt-auto">
+    <div
+      data-testid="portfolio-card-author-row"
+      class="px-space-md pb-3 pt-1 flex items-center gap-2 flex-wrap"
+    >
+      <a
+        [routerLink]="['/heroes', item().heroId]"
+        (click)="$event.stopPropagation()"
+        data-testid="portfolio-card-author-link"
+        [attr.title]="'Открыть профиль: ' + (item().heroName || item().heroId)"
+        class="inline-flex items-center gap-1.5 min-w-0 text-xs font-label-ui font-bold text-primary no-underline hover:underline"
+      >
+        <app-actor-avatar
+          [avatar]="item().heroAvatarIcon || 'yunosha'"
+          [imageUrl]="item().heroAvatarImageUrl"
+          containerClass="w-7 h-7 rounded-lg shadow-2xs ring-1 ring-primary/25 shrink-0"
+        />
+        <span class="truncate">{{ item().heroName || item().heroId }}</span>
+      </a>
+      @if (item().heroTower; as tower) {
+        <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold shrink-0" [class]="towerMeta[tower].badgeClass">
+          {{ tower }}
+        </span>
+      }
+    </div>
+
+    <footer class="px-space-md py-2.5 border-t border-outline-variant/20 flex items-center justify-between gap-2 text-[11px]">
+      <a
+        [routerLink]="['/feed']"
+        [queryParams]="{ portfolioItemId: item().id, intent: 'showcase' }"
+        (click)="$event.stopPropagation()"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-label-ui font-bold no-underline transition-colors"
+      >
+        <span class="material-symbols-rounded text-sm leading-none">dynamic_feed</span>
+        <span>В ленту</span>
+      </a>
+
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          (click)="onEditClick($event)"
+          class="p-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-primary cursor-pointer"
+          title="Редактировать"
+          aria-label="Редактировать"
+        >
+          <span class="material-symbols-rounded text-sm leading-none">edit</span>
+        </button>
+        <a
+          [routerLink]="['/heroes', item().heroId]"
+          (click)="$event.stopPropagation()"
+          class="font-label-ui font-semibold text-on-surface-variant hover:text-primary no-underline hover:underline"
+        >
+          Профиль →
+        </a>
+      </div>
+    </footer>
+  </div>
+</article>

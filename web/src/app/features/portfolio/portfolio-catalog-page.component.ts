@@ -1,19 +1,18 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import type {
+  ActorSkillDto,
   ArenaTower,
+  HeroCardProfileDto,
+  HeroPortfolioGalleryItemDto,
   HeroPortfolioItemDto,
   HeroPortfolioWorkType,
 } from '@lemon/heroes-sdk';
-import { SmoothImageDirective } from '../../core/directives/smooth-image.directive';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
-import {
-  getCardStatEntries,
-  PORTFOLIO_WORK_TYPE_META,
-  TOWER_META,
-} from '../../core/utils/hero-ui.utils';
-import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
+import { resolvePortfolioGallery } from './portfolio-card-theme.utils';
+import { PortfolioCatalogCardComponent } from './portfolio-catalog-card.component';
+import { PortfolioDetailModalComponent } from './portfolio-detail-modal.component';
 import {
   PortfolioItemModalComponent,
   PortfolioItemModalSavePayload,
@@ -24,9 +23,8 @@ import {
   standalone: true,
   imports: [
     FormsModule,
-    RouterLink,
-    ActorAvatarComponent,
-    SmoothImageDirective,
+    PortfolioCatalogCardComponent,
+    PortfolioDetailModalComponent,
     PortfolioItemModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,9 +35,6 @@ export class PortfolioCatalogPageComponent implements OnInit {
   private readonly router = inject(Router);
   protected readonly heroesApi = inject(HeroesApiService);
 
-  protected readonly towerMeta = TOWER_META;
-  protected readonly workTypeMeta = PORTFOLIO_WORK_TYPE_META;
-  protected readonly getMetricEntries = getCardStatEntries;
   protected readonly workTypeTabs: Array<{ id: 'ALL' | HeroPortfolioWorkType; label: string; icon: string }> = [
     { id: 'ALL', label: 'Все работы', icon: 'work_history' },
     { id: 'EXAMPLE', label: 'Примеры', icon: 'auto_awesome' },
@@ -51,8 +46,10 @@ export class PortfolioCatalogPageComponent implements OnInit {
   readonly items = signal<HeroPortfolioItemDto[]>([]);
   readonly loading = signal<boolean>(false);
   readonly saving = signal<boolean>(false);
+  readonly settingMainPhoto = signal<boolean>(false);
   readonly modalOpen = signal<boolean>(false);
   readonly editingItem = signal<HeroPortfolioItemDto | null>(null);
+  readonly selectedItemId = signal<string | null>(null);
   readonly selectedWorkType = signal<'ALL' | HeroPortfolioWorkType>('ALL');
   readonly selectedTower = signal<'ALL' | ArenaTower>('ALL');
   readonly filterHeroId = signal<string>('');
@@ -60,12 +57,20 @@ export class PortfolioCatalogPageComponent implements OnInit {
   readonly synergyOnly = signal<boolean>(false);
   readonly searchQuery = signal<string>('');
 
-  readonly skillNameById = computed<Record<string, string>>(() => {
-    const map: Record<string, string> = {};
+  readonly skillLookup = computed<Record<string, ActorSkillDto>>(() => {
+    const map: Record<string, ActorSkillDto> = {};
     for (const hero of this.heroesApi.heroes()) {
       for (const s of hero.skills ?? []) {
-        map[s.id] = s.name;
+        map[s.id] = s;
       }
+    }
+    return map;
+  });
+
+  readonly skillNameById = computed<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    for (const [id, skill] of Object.entries(this.skillLookup())) {
+      map[id] = skill.name;
     }
     return map;
   });
@@ -108,12 +113,36 @@ export class PortfolioCatalogPageComponent implements OnInit {
     });
   });
 
+  readonly selectedItem = computed<HeroPortfolioItemDto | null>(() => {
+    const id = this.selectedItemId();
+    if (!id) return null;
+    return this.items().find((entry) => entry.id === id) ?? null;
+  });
+
+  readonly selectedItemHero = computed<HeroCardProfileDto | null>(() => {
+    const current = this.selectedItem();
+    if (!current) return null;
+    return this.heroesApi.heroes().find((h) => h.id === current.heroId) ?? null;
+  });
+
   ngOnInit(): void {
     void this.heroesApi.loadHeroes();
     this.route.queryParamMap.subscribe((params) => {
-      this.filterHeroId.set(params.get('heroId') || '');
-      this.filterSkillId.set(params.get('skillId') || '');
-      void this.loadPortfolio();
+      const nextHeroId = params.get('heroId') || '';
+      const nextSkillId = params.get('skillId') || '';
+      const nextItemId = params.get('itemId') || null;
+      const shouldReload =
+        this.items().length === 0 ||
+        nextHeroId !== this.filterHeroId() ||
+        nextSkillId !== this.filterSkillId();
+
+      this.filterHeroId.set(nextHeroId);
+      this.filterSkillId.set(nextSkillId);
+      this.selectedItemId.set(nextItemId);
+
+      if (shouldReload) {
+        void this.loadPortfolio();
+      }
     });
   }
 
@@ -134,6 +163,11 @@ export class PortfolioCatalogPageComponent implements OnInit {
     }
   }
 
+  applySkillFilter(skillId: string): void {
+    this.filterSkillId.set(skillId);
+    void this.loadPortfolio();
+  }
+
   clearFilters(): void {
     this.filterHeroId.set('');
     this.filterSkillId.set('');
@@ -146,6 +180,33 @@ export class PortfolioCatalogPageComponent implements OnInit {
       queryParams: { heroId: null, skillId: null },
       queryParamsHandling: 'merge',
     });
+  }
+
+  openDetail(item: HeroPortfolioItemDto): void {
+    this.selectedItemId.set(item.id);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { itemId: item.id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  closeDetail(): void {
+    this.selectedItemId.set(null);
+    if (this.route.snapshot.queryParamMap.has('itemId')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { itemId: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+  }
+
+  openEditFromDetail(item: HeroPortfolioItemDto): void {
+    this.closeDetail();
+    this.openEdit(item);
   }
 
   openCreate(): void {
@@ -171,6 +232,29 @@ export class PortfolioCatalogPageComponent implements OnInit {
       await this.loadPortfolio();
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  async handleSetMainGalleryItem(ev: {
+    item: HeroPortfolioItemDto;
+    galleryItem: HeroPortfolioGalleryItemDto;
+  }): Promise<void> {
+    if (this.settingMainPhoto()) return;
+    this.settingMainPhoto.set(true);
+    try {
+      const nextGallery = resolvePortfolioGallery(ev.item).map((g) => ({
+        ...g,
+        isMain: g.id === ev.galleryItem.id,
+      }));
+      const updated = await this.heroesApi.updatePortfolioItem(ev.item.id, {
+        gallery: nextGallery,
+        coverUrl: ev.galleryItem.url,
+        thumbnailUrl: ev.galleryItem.thumbnailUrl || ev.galleryItem.url,
+        mediaAssetId: ev.galleryItem.mediaAssetId ?? null,
+      });
+      this.items.update((list) => list.map((entry) => (entry.id === updated.id ? updated : entry)));
+    } finally {
+      this.settingMainPhoto.set(false);
     }
   }
 

@@ -1,0 +1,5 @@
+.portfolio-stage-grid {
+  background-image: radial-gradient(rgb(var(--c-on-surface) / 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(circle at center, black 35%, transparent 88%);
+}
