@@ -120,8 +120,12 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       ALTER TABLE heroes ADD COLUMN IF NOT EXISTS guild_rank TEXT;
+      ALTER TABLE heroes ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE';
+      ALTER TABLE heroes ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
+      ALTER TABLE heroes ADD COLUMN IF NOT EXISTS archived_reason TEXT;
       CREATE INDEX IF NOT EXISTS heroes_tower_idx ON heroes(tower);
       CREATE INDEX IF NOT EXISTS heroes_category_idx ON heroes(category);
+      CREATE INDEX IF NOT EXISTS heroes_status_idx ON heroes(status);
     `);
 
     await this.pool.query(`

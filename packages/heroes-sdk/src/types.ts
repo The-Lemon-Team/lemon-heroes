@@ -31,11 +31,48 @@ export type {
   TowerElement,
 };
 
+export type HeroLifecycleStatus = 'ACTIVE' | 'ARCHIVED';
+
+export interface HeroLevelSummaryDto {
+  level: number;
+  totalXp: number;
+  currentLevelXp: number;
+  nextLevelXp: number;
+  progressPct: number;
+}
+
+export interface HeroOffboardingSummaryDto {
+  heroId: string;
+  name: string;
+  status: HeroLifecycleStatus;
+  isCanonical: boolean;
+  tower: ArenaTower | null;
+  level: number;
+  totalXp: number;
+  rewardsCount: number;
+  achievementsCount: number;
+  activeZonesCount: number;
+  portfolioCount: number;
+  assetsCount: number;
+  cardsCount: number;
+  postsCount: number;
+  economyBalances: Record<string, number>;
+  returnTreasuryAccountId: string;
+  recommendedAction: 'ARCHIVE' | 'PURGE';
+  recommendationReason: string;
+}
+
 export type HeroCardProfileDto = ArenaActorCardDto & {
   era?: string | null;
   visibility?: 'PUBLIC' | 'PRIVATE';
   isCanonical?: boolean;
   updatedAt?: string;
+  status?: HeroLifecycleStatus;
+  archivedAt?: string | null;
+  archivedReason?: string | null;
+  level?: number;
+  totalXp?: number;
+  progression?: HeroLevelSummaryDto;
 };
 
 export interface ListHeroesQuery {
@@ -45,6 +82,8 @@ export interface ListHeroesQuery {
   guildRank?: GuildRank | string;
   isLead?: string | boolean;
   skill?: string;
+  includeArchived?: boolean;
+  status?: HeroLifecycleStatus | 'ALL' | string;
 }
 
 export interface MatchHeroesForTaskInput {
@@ -157,7 +196,7 @@ export interface CharacterDevelopmentVectorDto {
 }
 
 export interface CharacterShowcaseResponseDto {
-  actor: ArenaActorCardDto;
+  actor: HeroCardProfileDto;
   folderPath: string;
   seasonsFeedSlug: string;
   assets: CharacterShowcaseAssetDto[];

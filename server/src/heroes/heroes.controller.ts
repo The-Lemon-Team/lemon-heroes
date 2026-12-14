@@ -41,6 +41,8 @@ export class HeroesController {
   @ApiQuery({ name: 'guildRank', required: false, enum: ['INITIATE', 'ADEPT', 'VETERAN', 'MENTOR', 'MASTER'] })
   @ApiQuery({ name: 'isLead', required: false, type: Boolean })
   @ApiQuery({ name: 'skill', required: false })
+  @ApiQuery({ name: 'includeArchived', required: false, type: Boolean })
+  @ApiQuery({ name: 'status', required: false, enum: ['ACTIVE', 'ARCHIVED', 'ALL'] })
   findAll(
     @Query('category') category?: string,
     @Query('search') search?: string,
@@ -48,6 +50,8 @@ export class HeroesController {
     @Query('guildRank') guildRank?: string,
     @Query('isLead') isLead?: string,
     @Query('skill') skill?: string,
+    @Query('includeArchived') includeArchived?: string,
+    @Query('status') status?: string,
   ) {
     return this.heroesService.findAll({
       category,
@@ -56,6 +60,8 @@ export class HeroesController {
       guildRank: guildRank as any,
       isLead,
       skill,
+      includeArchived: includeArchived === 'true',
+      status,
     });
   }
 
@@ -123,15 +129,64 @@ export class HeroesController {
     return this.heroesService.updateHero(idOrHandle, dto, this.callerFromReq(req, profileId));
   }
 
-  @Delete(':idOrHandle')
-  @ApiOperation({ summary: 'Delete a non-canonical hero card (or canonical if admin)' })
+  @Get(':idOrHandle/offboarding-summary')
+  @ApiOperation({ summary: 'Preflight impact summary before archiving or purging a hero (XP, AP balances, portfolio, active zones)' })
   @ApiParam({ name: 'idOrHandle' })
-  remove(
+  getOffboardingSummary(@Param('idOrHandle') idOrHandle: string) {
+    return this.heroesService.getOffboardingSummary(idOrHandle);
+  }
+
+  @Post(':idOrHandle/archive')
+  @ApiOperation({ summary: 'Soft-archive hero to Hall of Memory: preserves XP/portfolio, vacates Space zones, returns AP balances to Tower treasury' })
+  @ApiParam({ name: 'idOrHandle' })
+  archive(
+    @Param('idOrHandle') idOrHandle: string,
+    @Body() body?: { reason?: string },
+    @Req() req?: AuthenticatedRequest,
+    @Headers('x-profile-id') profileId?: string,
+  ) {
+    return this.heroesService.archiveHero(idOrHandle, body?.reason, this.callerFromReq(req, profileId));
+  }
+
+  @Post(':idOrHandle/restore')
+  @ApiOperation({ summary: 'Restore an archived hero from Hall of Memory back to ACTIVE status' })
+  @ApiParam({ name: 'idOrHandle' })
+  restore(
     @Param('idOrHandle') idOrHandle: string,
     @Req() req?: AuthenticatedRequest,
     @Headers('x-profile-id') profileId?: string,
   ) {
-    return this.heroesService.deleteHero(idOrHandle, this.callerFromReq(req, profileId));
+    return this.heroesService.restoreHero(idOrHandle, this.callerFromReq(req, profileId));
+  }
+
+  @Post(':idOrHandle/purge')
+  @ApiOperation({ summary: 'Permanently purge a test hero: returns AP to acc:emitter, voids Space XP/zones, and deletes hero record' })
+  @ApiParam({ name: 'idOrHandle' })
+  purge(
+    @Param('idOrHandle') idOrHandle: string,
+    @Body() body?: { reason?: string },
+    @Req() req?: AuthenticatedRequest,
+    @Headers('x-profile-id') profileId?: string,
+  ) {
+    return this.heroesService.purgeHero(idOrHandle, body?.reason, this.callerFromReq(req, profileId));
+  }
+
+  @Delete(':idOrHandle')
+  @ApiOperation({ summary: 'Soft-archive hero by default (Hall of Memory), or permanently purge test hero with ?purge=true' })
+  @ApiParam({ name: 'idOrHandle' })
+  @ApiQuery({ name: 'purge', required: false, type: Boolean })
+  @ApiQuery({ name: 'reason', required: false })
+  remove(
+    @Param('idOrHandle') idOrHandle: string,
+    @Query('purge') purge?: string,
+    @Query('reason') reason?: string,
+    @Req() req?: AuthenticatedRequest,
+    @Headers('x-profile-id') profileId?: string,
+  ) {
+    return this.heroesService.deleteHero(idOrHandle, this.callerFromReq(req, profileId), {
+      purge: purge === 'true',
+      reason,
+    });
   }
 
   @Get(':idOrHandle/skills')

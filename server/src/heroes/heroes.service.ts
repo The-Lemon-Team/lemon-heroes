@@ -7,6 +7,7 @@ import {
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
+import { computeLevelFromXp } from '@lemon/contracts';
 import {
   ACTORS_SEED,
   ActorSkillCategory,
@@ -20,6 +21,9 @@ import {
   getGuildRankLabel,
   GuildRank,
   HeroCardProfileDto,
+  HeroLevelSummaryDto,
+  HeroLifecycleStatus,
+  HeroOffboardingSummaryDto,
   HeroPhraseItemDto,
   HeroPhraseKind,
   HeroSampleVoicesDto,
@@ -96,6 +100,13 @@ export interface HeroCallerContext {
 @Injectable()
 export class HeroesService implements OnModuleInit {
   private readonly logger = new Logger(HeroesService.name);
+  private readonly spaceApiUrl = (
+    process.env.LEMON_SPACE_API_URL || 'http://127.0.0.1:3040/api/space'
+  ).replace(/\/+$/, '');
+  private readonly economyApiUrl = (
+    process.env.LEMON_ECONOMY_URL || 'http://127.0.0.1:3020'
+  ).replace(/\/+$/, '');
+  private spaceLevelsCache: { at: number; map: Record<string, HeroLevelSummaryDto> } | null = null;
   private readonly memoryHeroes = new Map<string, HeroCardProfileDto>(
     ACTORS_SEED.map((a) => [
       a.id,
@@ -113,6 +124,15 @@ export class HeroesService implements OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    this.bus?.events$('lemon.lemon-space.>').subscribe((env) => {
+      if (
+        (env.domain === 'hero' && env.event === 'leveled_up') ||
+        (env.domain === 'reward' && env.event === 'issued') ||
+        env.domain === 'achievement'
+      ) {
+        this.spaceLevelsCache = null;
+      }
+    });
     try {
       await this.db.ensureSchema();
       await this.seedCanonicalHeroes();
@@ -354,6 +374,9 @@ export class HeroesService implements OnModuleInit {
         : seed?.workConditions
           ? { workConditions: seed.workConditions }
           : {}),
+      status: (row.status === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE') as HeroLifecycleStatus,
+      archivedAt: row.archivedAt ? new Date(row.archivedAt).toISOString() : null,
+      archivedReason: row.archivedReason ?? null,
       sampleVoices: normalizeSampleVoices(sampleVoices, seed?.sampleVoices),
       isLead: guildRank === 'MASTER',
       era: row.era ?? null,
@@ -375,6 +398,45 @@ export class HeroesService implements OnModuleInit {
     );
   }
 
+  private async fetchSpaceLevels(): Promise<Record<string, HeroLevelSummaryDto>> {
+    const now = Date.now();
+    if (this.spaceLevelsCache && now - this.spaceLevelsCache.at < 5000) {
+      return this.spaceLevelsCache.map;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1500);
+    try {
+      const res = await fetch(`${this.spaceApiUrl}/heroes/levels`, { signal: ctrl.signal });
+      if (!res.ok) return this.spaceLevelsCache?.map ?? {};
+      const raw = (await res.json()) as Record<string, HeroLevelSummaryDto>;
+      const normalized: Record<string, HeroLevelSummaryDto> = {};
+      for (const [k, v] of Object.entries(raw || {})) {
+        if (v && typeof v.level === 'number') {
+          normalized[k.toLowerCase()] = v;
+        }
+      }
+      this.spaceLevelsCache = { at: now, map: normalized };
+      return normalized;
+    } catch {
+      return this.spaceLevelsCache?.map ?? {};
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private enrichHeroWithLevel(
+    hero: HeroCardProfileDto,
+    levels: Record<string, HeroLevelSummaryDto>,
+  ): HeroCardProfileDto {
+    const prog = levels[hero.id.toLowerCase()] ?? computeLevelFromXp(0);
+    return {
+      ...hero,
+      level: prog.level,
+      totalXp: prog.totalXp,
+      progression: prog,
+    };
+  }
+
   async findAll(query: ListHeroesQuery = {}): Promise<HeroCardProfileDto[]> {
     let cards: HeroCardProfileDto[];
     try {
@@ -392,6 +454,7 @@ export class HeroesService implements OnModuleInit {
             tower, engineering_role AS "engineeringRole", everyday_role AS "everydayRole",
             COALESCE(work_conditions, '{}'::text[]) AS "workConditions",
             era, visibility, is_lead AS "isLead", is_canonical AS "isCanonical",
+            COALESCE(status, 'ACTIVE') AS status, archived_at AS "archivedAt", archived_reason AS "archivedReason",
             created_at AS "createdAt", updated_at AS "updatedAt"
           FROM heroes
           ORDER BY is_lead DESC, is_canonical DESC, created_at ASC, name ASC
@@ -404,7 +467,16 @@ export class HeroesService implements OnModuleInit {
     } catch {
       cards = Array.from(this.memoryHeroes.values());
     }
-    return filterHeroCards(cards, query) as HeroCardProfileDto[];
+    const statusFilter = (query.status || '').toString().trim().toUpperCase();
+    const statusFiltered = cards.filter((h) => {
+      const st = h.status ?? 'ACTIVE';
+      if (statusFilter === 'ALL' || (query.includeArchived && !statusFilter)) return true;
+      if (statusFilter === 'ARCHIVED') return st === 'ARCHIVED';
+      return st !== 'ARCHIVED';
+    });
+    const filtered = filterHeroCards(statusFiltered, query) as HeroCardProfileDto[];
+    const levels = await this.fetchSpaceLevels();
+    return filtered.map((h) => this.enrichHeroWithLevel(h, levels));
   }
 
   async findOne(idOrHandle: string): Promise<HeroCardProfileDto> {
@@ -413,6 +485,7 @@ export class HeroesService implements OnModuleInit {
       throw new NotFoundException('Идентификатор героя обязателен.');
     }
 
+    let found: HeroCardProfileDto | null = null;
     try {
       const { rows } = await this.db.query(
         `
@@ -428,6 +501,7 @@ export class HeroesService implements OnModuleInit {
             tower, engineering_role AS "engineeringRole", everyday_role AS "everydayRole",
             COALESCE(work_conditions, '{}'::text[]) AS "workConditions",
             era, visibility, is_lead AS "isLead", is_canonical AS "isCanonical",
+            COALESCE(status, 'ACTIVE') AS status, archived_at AS "archivedAt", archived_reason AS "archivedReason",
             created_at AS "createdAt", updated_at AS "updatedAt"
           FROM heroes
           WHERE id = $1 OR LOWER(handle) = LOWER($1)
@@ -436,19 +510,26 @@ export class HeroesService implements OnModuleInit {
         [clean],
       );
       if (rows[0]) {
-        return this.mapRowToHero(rows[0]);
+        found = this.mapRowToHero(rows[0]);
       }
     } catch {
       // Fallback to memory below
     }
 
-    const lower = clean.toLowerCase();
-    for (const hero of this.memoryHeroes.values()) {
-      if (hero.id === clean || hero.handle.toLowerCase() === lower) {
-        return structuredClone(hero);
+    if (!found) {
+      const lower = clean.toLowerCase();
+      for (const hero of this.memoryHeroes.values()) {
+        if (hero.id === clean || hero.handle.toLowerCase() === lower) {
+          found = structuredClone(hero);
+          break;
+        }
       }
     }
-    throw new NotFoundException(`Герой '${clean}' не найден.`);
+    if (!found) {
+      throw new NotFoundException(`Герой '${clean}' не найден.`);
+    }
+    const levels = await this.fetchSpaceLevels();
+    return this.enrichHeroWithLevel(found, levels);
   }
 
   async createHero(dto: CreateHeroDto, caller?: HeroCallerContext): Promise<HeroCardProfileDto> {
@@ -802,15 +883,270 @@ export class HeroesService implements OnModuleInit {
     return next;
   }
 
-  async deleteHero(
+  private async callUpstreamJson(url: string, init?: RequestInit): Promise<any | null> {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3000);
+    try {
+      const res = await fetch(url, { ...init, signal: ctrl.signal });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async getOffboardingSummary(idOrHandle: string): Promise<HeroOffboardingSummaryDto> {
+    const hero = await this.findOne(idOrHandle);
+
+    let portfolioCount = 0;
+    let assetsCount = 0;
+    let cardsCount = 0;
+    let postsCount = 0;
+    try {
+      const [pRes, aRes, cRes, postRes] = await Promise.all([
+        this.db.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM hero_portfolio_items WHERE hero_id = $1`, [hero.id]),
+        this.db.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM hero_showcase_assets WHERE hero_id = $1`, [hero.id]),
+        this.db.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM hero_cards WHERE hero_id = $1`, [hero.id]),
+        this.db.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM hero_posts WHERE hero_id = $1`, [hero.id]),
+      ]);
+      portfolioCount = Number(pRes.rows[0]?.cnt ?? 0);
+      assetsCount = Number(aRes.rows[0]?.cnt ?? 0);
+      cardsCount = Number(cRes.rows[0]?.cnt ?? 0);
+      postsCount = Number(postRes.rows[0]?.cnt ?? 0);
+    } catch {
+      // DB offline fallback
+    }
+
+    const spacePath = await this.callUpstreamJson(`${this.spaceApiUrl}/heroes/${encodeURIComponent(hero.id)}/path`);
+    const level = Number(spacePath?.progression?.level ?? hero.level ?? 1);
+    const totalXp = Number(spacePath?.progression?.totalXp ?? hero.totalXp ?? 0);
+    const rewardsCount = Number(spacePath?.summary?.rewardsCount ?? (spacePath?.rewards?.length ?? 0));
+    const achievementsCount = Number(spacePath?.summary?.achievementsCount ?? (spacePath?.achievements?.length ?? 0));
+    const activeZonesCount = Number(spacePath?.summary?.activeZonesCount ?? (spacePath?.activeZones?.length ?? 0));
+
+    let economyBalances: Record<string, number> = {};
+    const ecoAccounts = await this.callUpstreamJson(`${this.economyApiUrl}/api/economy/accounts`);
+    const returnTreasuryAccountId =
+      hero.tower && ['EARTH', 'FIRE', 'WATER', 'AIR'].includes(hero.tower)
+        ? `acc:tower:${hero.tower}`
+        : 'acc:emitter';
+    if (Array.isArray(ecoAccounts)) {
+      const matched = ecoAccounts.find(
+        (a: any) => a?.ownerId === hero.id || a?.id === `acc:char:${hero.id}`,
+      );
+      if (matched?.balances && typeof matched.balances === 'object') {
+        economyBalances = matched.balances;
+      }
+    }
+
+    const hasRealWork = totalXp > 0 || rewardsCount > 0 || achievementsCount > 0 || portfolioCount > 0 || cardsCount > 0;
+    const recommendedAction: 'ARCHIVE' | 'PURGE' = hasRealWork || hero.isCanonical ? 'ARCHIVE' : 'PURGE';
+    const recommendationReason =
+      recommendedAction === 'ARCHIVE'
+        ? `У героя есть реальный вклад (${totalXp} XP, наград: ${rewardsCount}, портфолио: ${portfolioCount}) — рекомендуется перевод в «Зал Памяти» (Soft-Archive) с сохранением опыта и возвратом остатка валют в ${returnTreasuryAccountId}.`
+        : 'У героя нет заработанного опыта и портфолио — можно безопасно выполнить полную очистку (Purge).';
+
+    return {
+      heroId: hero.id,
+      name: hero.name,
+      status: hero.status ?? 'ACTIVE',
+      isCanonical: Boolean(hero.isCanonical),
+      tower: hero.tower ?? null,
+      level,
+      totalXp,
+      rewardsCount,
+      achievementsCount,
+      activeZonesCount,
+      portfolioCount,
+      assetsCount,
+      cardsCount,
+      postsCount,
+      economyBalances,
+      returnTreasuryAccountId,
+      recommendedAction,
+      recommendationReason,
+    };
+  }
+
+  /**
+   * Soft-Archive («Зал Памяти»): переводит героя в статус ARCHIVED, сохраняя весь его XP,
+   * портфолио, карточки и историю задач, освобождает активные зоны в Space и возвращает
+   * остаток валют в казну башни / acc:emitter через Double-Entry TRANSFER (HPB-13, HPB-15).
+   */
+  async archiveHero(
+    idOrHandle: string,
+    reason?: string | null,
+    caller?: HeroCallerContext,
+  ): Promise<{
+    archived: boolean;
+    id: string;
+    status: HeroLifecycleStatus;
+    archivedAt: string;
+    economyReturn: any;
+    spaceRetire: any;
+  }> {
+    const existing = await this.findOne(idOrHandle);
+    this.assertCanMutateHero(existing, caller);
+    if (existing.isCanonical && !caller?.isAdmin) {
+      throw new ForbiddenException('Канонического героя может архивировать только администратор.');
+    }
+
+    const archivedAt = new Date().toISOString();
+    const cleanReason = reason?.trim() || null;
+    const updated: HeroCardProfileDto = {
+      ...existing,
+      status: 'ARCHIVED',
+      archivedAt,
+      archivedReason: cleanReason,
+      updatedAt: archivedAt,
+    };
+    this.memoryHeroes.set(existing.id, structuredClone(updated));
+    try {
+      await this.db.query(
+        `UPDATE heroes SET status = 'ARCHIVED', archived_at = $2::timestamptz, archived_reason = $3, updated_at = NOW() WHERE id = $1`,
+        [existing.id, archivedAt, cleanReason],
+      );
+    } catch {
+      // Memory fallback updated
+    }
+
+    const economyReturn = await this.callUpstreamJson(
+      `${this.economyApiUrl}/api/economy/accounts/${encodeURIComponent(existing.id)}/return-balances`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'ARCHIVE', reason: cleanReason ?? undefined }),
+      },
+    );
+
+    const spaceRetire = await this.callUpstreamJson(
+      `${this.spaceApiUrl}/heroes/${encodeURIComponent(existing.id)}/retire`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: cleanReason ?? undefined }),
+      },
+    );
+
+    this.spaceLevelsCache = null;
+
+    void this.bus?.publish({
+      domain: 'hero',
+      event: 'archived',
+      dedupKey: `hero:archived:${existing.id}:${Date.now()}`,
+      tags: ['hero', 'archived', 'hall-of-memory', ...(existing.tower ? [`tower:${existing.tower.toLowerCase()}`] : [])],
+      payload: {
+        heroId: existing.id,
+        actorId: existing.id,
+        name: existing.name,
+        tower: existing.tower ?? null,
+        reason: cleanReason,
+        archivedAt,
+        economyReturn,
+      },
+    });
+
+    return {
+      archived: true,
+      id: existing.id,
+      status: 'ARCHIVED',
+      archivedAt,
+      economyReturn,
+      spaceRetire,
+    };
+  }
+
+  async restoreHero(
     idOrHandle: string,
     caller?: HeroCallerContext,
-  ): Promise<{ deleted: boolean; id: string }> {
+  ): Promise<HeroCardProfileDto> {
+    const existing = await this.findOne(idOrHandle);
+    this.assertCanMutateHero(existing, caller);
+
+    const now = new Date().toISOString();
+    const updated: HeroCardProfileDto = {
+      ...existing,
+      status: 'ACTIVE',
+      archivedAt: null,
+      archivedReason: null,
+      updatedAt: now,
+    };
+    this.memoryHeroes.set(existing.id, structuredClone(updated));
+    try {
+      await this.db.query(
+        `UPDATE heroes SET status = 'ACTIVE', archived_at = NULL, archived_reason = NULL, updated_at = NOW() WHERE id = $1`,
+        [existing.id],
+      );
+    } catch {
+      // Memory fallback updated
+    }
+
+    await this.callUpstreamJson(
+      `${this.spaceApiUrl}/heroes/${encodeURIComponent(existing.id)}/restore`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
+    );
+
+    this.spaceLevelsCache = null;
+
+    void this.bus?.publish({
+      domain: 'hero',
+      event: 'restored',
+      dedupKey: `hero:restored:${existing.id}:${Date.now()}`,
+      tags: ['hero', 'restored', ...(existing.tower ? [`tower:${existing.tower.toLowerCase()}`] : [])],
+      payload: {
+        heroId: existing.id,
+        actorId: existing.id,
+        name: existing.name,
+        tower: existing.tower ?? null,
+      },
+    });
+
+    return this.findOne(existing.id);
+  }
+
+  /**
+   * Полная очистка тестового персонажа (Purge): возвращает весь баланс в acc:emitter,
+   * аннулирует тестовые награды и зоны в Space, шлёт `hero.deleted` (mode: PURGE) в NATS
+   * и физически удаляет запись из `heroes`.
+   */
+  async purgeHero(
+    idOrHandle: string,
+    reason?: string | null,
+    caller?: HeroCallerContext,
+  ): Promise<{
+    deleted: boolean;
+    purged: boolean;
+    id: string;
+    economyReturn: any;
+    spacePurge: any;
+  }> {
     const existing = await this.findOne(idOrHandle);
     this.assertCanMutateHero(existing, caller);
     if (existing.isCanonical && !caller?.isAdmin) {
       throw new ForbiddenException('Канонического героя может удалить только администратор.');
     }
+
+    const cleanReason = reason?.trim() || 'Очистка тестового персонажа (Purge)';
+
+    const economyReturn = await this.callUpstreamJson(
+      `${this.economyApiUrl}/api/economy/accounts/${encodeURIComponent(existing.id)}/return-balances`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'PURGE', reason: cleanReason }),
+      },
+    );
+
+    const spacePurge = await this.callUpstreamJson(
+      `${this.spaceApiUrl}/heroes/${encodeURIComponent(existing.id)}/purge`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: cleanReason }),
+      },
+    );
 
     this.memoryHeroes.delete(existing.id);
     try {
@@ -818,7 +1154,44 @@ export class HeroesService implements OnModuleInit {
     } catch {
       // Memory fallback updated
     }
-    return { deleted: true, id: existing.id };
+
+    this.spaceLevelsCache = null;
+
+    void this.bus?.publish({
+      domain: 'hero',
+      event: 'deleted',
+      dedupKey: `hero:deleted:${existing.id}:${Date.now()}`,
+      tags: ['hero', 'deleted', 'purge', ...(existing.tower ? [`tower:${existing.tower.toLowerCase()}`] : [])],
+      payload: {
+        heroId: existing.id,
+        actorId: existing.id,
+        name: existing.name,
+        tower: existing.tower ?? null,
+        mode: 'PURGE',
+        reason: cleanReason,
+        economyReturn,
+      },
+    });
+
+    return {
+      deleted: true,
+      purged: true,
+      id: existing.id,
+      economyReturn,
+      spacePurge,
+    };
+  }
+
+  async deleteHero(
+    idOrHandle: string,
+    caller?: HeroCallerContext,
+    opts?: { purge?: boolean; reason?: string },
+  ): Promise<{ deleted: boolean; archived?: boolean; purged?: boolean; id: string }> {
+    if (opts?.purge) {
+      return this.purgeHero(idOrHandle, opts.reason, caller);
+    }
+    const res = await this.archiveHero(idOrHandle, opts?.reason, caller);
+    return { deleted: false, archived: true, id: res.id };
   }
 
   async setAvatarImageUrl(heroId: string, avatarImageUrl: string | null): Promise<void> {
