@@ -42,6 +42,9 @@ services:
       LEMON_BOARDS_URL: ${LEMON_BOARDS_URL:-http://host.docker.internal:3060}
       LEMON_BOARDS_WEB_URL: ${LEMON_BOARDS_WEB_URL:-http://192.168.1.100:4260}
       LEMON_ECONOMY_URL: ${LEMON_ECONOMY_URL:-http://host.docker.internal:3020}
+      LEMON_SPACE_API_URL: ${LEMON_SPACE_API_URL:-http://host.docker.internal:3040/api/space}
+      NATS_URL: ${NATS_URL:-nats://host.docker.internal:4222}
+      LEMON_BUS_DRIVER: ${LEMON_BUS_DRIVER:-auto}
       LEMON_HEROES_NOTIFICATIONS_BOARD_SLUG: ${LEMON_HEROES_NOTIFICATIONS_BOARD_SLUG:-lemon-heroes-notifications}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       NO_PROXY: "localhost,127.0.0.1,postgres,api,host.docker.internal,192.168.1.100"

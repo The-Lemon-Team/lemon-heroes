@@ -34,10 +34,14 @@ try {
     $serverPkgs = @(
       "..\lemon-actions\packages\core-combinator",
       "..\lemon-actions\packages\core-combinator-sdk",
+      "..\lemon-actions\packages\lemon-contracts",
       "..\lemon-actions\packages\lemon-media-hub-neurons",
-      "..\lemon-actions\packages\lemon-seasons-neurons"
+      "..\lemon-actions\packages\lemon-seasons-neurons",
+      "..\lemon-space\packages\space-sdk"
     )
     $webPkgs = @(
+      "..\lemon-actions\packages\lemon-contracts",
+      "..\lemon-space\packages\space-sdk",
       "..\lemon-themes"
     )
 

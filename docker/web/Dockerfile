@@ -9,8 +9,12 @@ COPY web/.docker-deps ./web/.docker-deps
 RUN node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('web/package.json','utf8'));for(const [k,v] of Object.entries(p.dependencies||{})){if(typeof v==='string'&&v.startsWith('file:'))delete p.dependencies[k];}for(const k of Object.keys(p.devDependencies||{})){if(k.includes('karma')||k.includes('jasmine'))delete p.devDependencies[k];}fs.writeFileSync('web/package.json',JSON.stringify(p,null,2));" \
   && npm --prefix web install --no-audit --no-fund --no-package-lock --maxsockets=4 --fetch-retries=5 --fetch-timeout=60000 \
   && mkdir -p /workspace/web/node_modules/@lemon/heroes-sdk \
+    /workspace/web/node_modules/@lemon/contracts \
+    /workspace/web/node_modules/@lemon/space-sdk \
     /workspace/web/node_modules/@lemon/themes \
   && cp -r /workspace/packages/heroes-sdk/package.json /workspace/packages/heroes-sdk/dist /workspace/web/node_modules/@lemon/heroes-sdk/ \
+  && tar -xzf /workspace/web/.docker-deps/lemon-contracts-*.tgz --strip-components=1 -C /workspace/web/node_modules/@lemon/contracts \
+  && tar -xzf /workspace/web/.docker-deps/lemon-space-sdk-*.tgz --strip-components=1 -C /workspace/web/node_modules/@lemon/space-sdk \
   && tar -xzf /workspace/web/.docker-deps/lemon-themes-*.tgz --strip-components=1 -C /workspace/web/node_modules/@lemon/themes
 
 COPY web ./web
