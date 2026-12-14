@@ -23,4 +23,5 @@ RUN npm --prefix web run build
 FROM nginx:1.27-alpine
 COPY docker/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /workspace/web/dist/lemon-heroes-web/browser /usr/share/nginx/html
+RUN chmod -R a+rX /usr/share/nginx/html
 EXPOSE 80
