@@ -28,6 +28,28 @@ const SEED_ANNOUNCEMENTS: HeroNotificationDto[] = [
     createdAt: '2026-12-11T08:58:00.000Z',
     expiresAt: null,
   },
+  {
+    id: 'notif-choose-your-tower-2026-12',
+    source: 'NATIVE',
+    priority: 1,
+    title: 'Выберите свою Башню: первый переход от Эмитента — бесплатно (0%)',
+    message:
+      'Персонажи без закреплённой башни могут бесплатно выбрать Башню Огня, Воды, Земли или Воздуха. После заселения смена башни на другую сопровождается взносом 40% от остатка в казну прежней башни (опыт и достижения прошлых задач остаются за той башней, где они были выполнены).',
+    badge: 'Башни · Расселение',
+    emoji: '🏰',
+    actorId: 'actor-antigravity-agent',
+    actorName: 'AI Agents',
+    coActorId: null,
+    coActorName: null,
+    ctaLabel: 'Выбрать Башню',
+    ctaUrl: '/towers',
+    dateKey: '2026-12-14',
+    time: '17:00',
+    isPinned: true,
+    tags: ['towers', 'relocation', 'heroic-path', 'economy'],
+    createdAt: '2026-12-14T17:00:00.000Z',
+    expiresAt: null,
+  },
 ];
 
 @Injectable()

@@ -136,6 +136,23 @@ export class HeroesController {
     return this.heroesService.getOffboardingSummary(idOrHandle);
   }
 
+  @Get(':idOrHandle/relocation-preview')
+  @ApiOperation({ summary: 'Preflight preview of relocating a hero to another tower (0% from unassigned/GENESIS, 40% contribution to old tower treasury on inter-tower switch)' })
+  @ApiParam({ name: 'idOrHandle' })
+  @ApiQuery({ name: 'toTower', required: true, enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] })
+  @ApiQuery({ name: 'waiveFee', required: false, type: Boolean })
+  getRelocationPreview(
+    @Param('idOrHandle') idOrHandle: string,
+    @Query('toTower') toTower: string,
+    @Query('waiveFee') waiveFee?: string,
+  ) {
+    return this.heroesService.getRelocationPreview(
+      idOrHandle,
+      toTower,
+      waiveFee === 'true' || waiveFee === '1',
+    );
+  }
+
   @Post(':idOrHandle/archive')
   @ApiOperation({ summary: 'Soft-archive hero to Hall of Memory: preserves XP/portfolio, vacates Space zones, returns AP balances to Tower treasury' })
   @ApiParam({ name: 'idOrHandle' })

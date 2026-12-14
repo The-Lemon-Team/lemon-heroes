@@ -850,6 +850,21 @@ export class HeroesService implements OnModuleInit {
     }
 
     if ((existing.tower ?? null) !== (next.tower ?? null)) {
+      const economyRelocation = await this.callUpstreamJson(
+        `${this.economyApiUrl}/api/economy/accounts/${encodeURIComponent(next.id)}/relocate-tower`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fromTower: existing.tower ?? null,
+            toTower: next.tower ?? null,
+            displayName: next.name,
+            waiveFee: Boolean(dto.waiveRelocationFee),
+            reason: dto.relocationReason,
+          }),
+        },
+      );
+
       void this.bus?.publish({
         domain: 'hero',
         event: 'tower_changed',
@@ -860,6 +875,9 @@ export class HeroesService implements OnModuleInit {
           name: next.name,
           fromTower: existing.tower ?? null,
           toTower: next.tower ?? null,
+          feeRateApplied: economyRelocation?.feeRateApplied ?? 0,
+          feeByCurrency: economyRelocation?.feeByCurrency ?? {},
+          remainingByCurrency: economyRelocation?.remainingByCurrency ?? {},
         },
       });
     }
@@ -895,6 +913,83 @@ export class HeroesService implements OnModuleInit {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  async getRelocationPreview(
+    idOrHandle: string,
+    toTowerRaw: string,
+    waiveFee = false,
+  ): Promise<{
+    heroId: string;
+    name: string;
+    fromTower: string | null;
+    toTower: string;
+    isInitialChoice: boolean;
+    feeRateApplied: number;
+    destinationTreasuryAccountId: string | null;
+    currentBalances: Record<string, number>;
+    feeByCurrency: Record<string, number>;
+    remainingByCurrency: Record<string, number>;
+    summary: string;
+  }> {
+    const hero = await this.findOne(idOrHandle);
+    const toTower = String(toTowerRaw || '').trim().toUpperCase();
+    if (!toTower || !['FIRE', 'AIR', 'EARTH', 'WATER'].includes(toTower)) {
+      throw new BadRequestException(`Недопустимая целевая башня '${toTowerRaw}'. Ожидается FIRE | AIR | EARTH | WATER.`);
+    }
+
+    const fromTower: string | null = hero.tower ?? null;
+    const preview = await this.callUpstreamJson(
+      `${this.economyApiUrl}/api/economy/accounts/${encodeURIComponent(hero.id)}/relocate-tower`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fromTower,
+          toTower,
+          displayName: hero.name,
+          waiveFee,
+          dryRun: true,
+        }),
+      },
+    );
+
+    const isInitialChoice = !fromTower || fromTower === 'GENESIS';
+    const feeRateApplied = preview?.feeRateApplied ?? (waiveFee || isInitialChoice || fromTower === toTower ? 0 : 0.4);
+    const feeByCurrency: Record<string, number> = preview?.feeByCurrency ?? {};
+    const remainingByCurrency: Record<string, number> = preview?.remainingByCurrency ?? {};
+    const currentBalances: Record<string, number> = preview?.currentBalances ?? {};
+    const destinationTreasuryAccountId: string | null = preview?.destinationTreasuryAccountId ?? null;
+
+    let summary: string;
+    if (fromTower === toTower) {
+      summary = `${hero.name} уже закреплён за башней ${toTower}.`;
+    } else if (isInitialChoice) {
+      summary = `Первичный выбор башни ${toTower} от Эмитента — бесплатно (0%). Все балансы сохраняются за героем.`;
+    } else if (waiveFee || feeRateApplied === 0) {
+      summary = `Переезд ${fromTower} → ${toTower} без взноса (амнистия переезда, 0%). Прошлый опыт и достижения остаются закреплёнными за ${fromTower}.`;
+    } else {
+      const feeText = Object.entries(feeByCurrency)
+        .map(([c, amt]) => `${amt} ${c}`)
+        .join(', ');
+      summary = feeText
+        ? `Переезд ${fromTower} → ${toTower}: взнос ${Math.round(feeRateApplied * 100)}% (${feeText}) уйдёт в казну ${destinationTreasuryAccountId}, остальное останется у героя. Прошлый опыт и достижения останутся за ${fromTower}.`
+        : `Переезд ${fromTower} → ${toTower}: баланс героя 0, списания не будет. Прошлый опыт и достижения останутся за ${fromTower}.`;
+    }
+
+    return {
+      heroId: hero.id,
+      name: hero.name,
+      fromTower,
+      toTower,
+      isInitialChoice,
+      feeRateApplied,
+      destinationTreasuryAccountId,
+      currentBalances,
+      feeByCurrency,
+      remainingByCurrency,
+      summary,
+    };
   }
 
   async getOffboardingSummary(idOrHandle: string): Promise<HeroOffboardingSummaryDto> {

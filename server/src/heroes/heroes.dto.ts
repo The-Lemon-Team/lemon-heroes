@@ -164,6 +164,12 @@ export class UpdateHeroDto {
   @ApiPropertyOptional({ description: 'Optional Master comment recorded in chronology when changing guildRank' })
   rankComment?: string;
 
+  @ApiPropertyOptional({ description: 'Waive the 40% inter-tower relocation fee (Master amnesty)' })
+  waiveRelocationFee?: boolean;
+
+  @ApiPropertyOptional({ description: 'Reason for relocating to another tower (recorded in ledger & chronology)' })
+  relocationReason?: string;
+
   @ApiPropertyOptional({ description: 'Sample voices & flexible quotes/paradoxes { support, counter, paradox, phrases }' })
   sampleVoices?: {
     support?: string;
