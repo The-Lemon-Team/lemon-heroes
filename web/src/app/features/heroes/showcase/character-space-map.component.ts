@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { pluralizeRu } from '../../../core/utils/hero-ui.utils';
 import type {
   HeroZonePresenceDto,
   HeroicPathPointDto,
@@ -52,6 +53,7 @@ const STAGE_STYLES: Record<string, { label: string; icon: string; color: string 
 export class CharacterSpaceMapComponent {
   readonly actorId = input.required<string>();
   readonly actorName = input<string>('');
+  protected readonly pluralizeRu = pluralizeRu;
   readonly spacePath = input<(HeroicPathResponseDto & { spaceConnected?: boolean }) | null>(null);
   readonly presenceMap = input<(SpacePresenceMapResponseDto & { spaceConnected?: boolean }) | null>(null);
 

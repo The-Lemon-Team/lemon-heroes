@@ -8,12 +8,12 @@
         </span>
         @if (activeZones().length > 0) {
           <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-semibold">
-            📍 {{ activeZones().length }} активн. зон
+            📍 {{ pluralizeRu(activeZones().length, 'активн. зона', 'активн. зоны', 'активн. зон') }}
           </span>
         }
         @if (heroPoints().length > 0) {
           <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 font-semibold">
-            🧭 {{ heroPoints().length }} точек пути
+            🧭 {{ pluralizeRu(heroPoints().length, 'точка пути', 'точки пути', 'точек пути') }}
           </span>
         }
       </div>

@@ -14,6 +14,7 @@ import type {
   XpLedgerEntryDto,
 } from '@lemon/space-sdk';
 import { CharacterSpaceMapComponent } from './character-space-map.component';
+import { pluralizeRu } from '../../../core/utils/hero-ui.utils';
 
 @Component({
   selector: 'app-character-xp-path-chapter',
@@ -25,6 +26,7 @@ import { CharacterSpaceMapComponent } from './character-space-map.component';
 export class CharacterXpPathChapterComponent {
   readonly actorId = input.required<string>();
   readonly actorName = input<string>('');
+  protected readonly pluralizeRu = pluralizeRu;
   readonly spacePath = input<(HeroicPathResponseDto & { spaceConnected?: boolean }) | null>(null);
   readonly spacePresenceMap = input<(SpacePresenceMapResponseDto & { spaceConnected?: boolean }) | null>(null);
   readonly progression = input<(HeroProgressionDto & { spaceConnected?: boolean }) | null>(null);

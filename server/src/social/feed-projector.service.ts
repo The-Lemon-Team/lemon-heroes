@@ -584,9 +584,15 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
 
     if (domain === 'waypoint') {
       const wp = p.waypoint ?? p;
-      const wpId = String(wp.id || p.waypointId || '');
-      const wpTitle = String(wp.title || p.waypointTitle || wpId || 'Waypoint');
+      const wpId = String(wp.id || p.waypointId || '').trim();
+      const rawTitle = String(wp.title || p.waypointTitle || '').trim();
+      // HPB-33: ignore nameless internal waypoint pings so feed never shows duplicate "Новый Waypoint: Waypoint"
+      if (!rawTitle || rawTitle.toLowerCase() === 'waypoint') {
+        return;
+      }
+      const wpTitle = rawTitle;
       const stage = wp.stage || p.stage || null;
+      const dedupExtId = wpId ? `waypoint:${wpId}:${event}:${String(stage ?? '')}` : extId;
       const title =
         event === 'graduated'
           ? `🚀 Waypoint вырос в станцию: ${wpTitle}`
@@ -599,7 +605,7 @@ export class FeedProjectorService implements OnModuleInit, OnModuleDestroy {
         sourceApp: 'lemon-space',
         postType: 'action',
         intent: 'summary',
-        externalEventId: extId,
+        externalEventId: dedupExtId,
         tower,
         moodEmoji: '🧭',
         title,

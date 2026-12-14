@@ -61,7 +61,7 @@
     <div class="flex flex-col gap-2.5">
       <div class="flex items-center justify-between">
         <h3 class="font-label-ui text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-          🛰️ Сейчас в работе ({{ activeZones().length }} зон)
+          🛰️ Сейчас в работе ({{ pluralizeRu(activeZones().length, 'зона', 'зоны', 'зон') }})
         </h3>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">

@@ -11,7 +11,7 @@ import { HeroPostDto, resolveTowerProfile, TowerDetailDto, TowerEconomyBalanceDt
 import { environment } from '../../../environments/environment';
 import { EconomyService } from '../../core/services/economy.service';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
-import { getAccentPillClasses, getFeedEventKindMeta, isAudioMedia, isVideoMedia } from '../../core/utils/hero-ui.utils';
+import { getAccentPillClasses, getFeedEventKindMeta, isAudioMedia, isVideoMedia, pluralizeRu } from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
 import { TowerBalanceStripComponent } from './tower-balance-strip.component';
 import { TowerMembersListComponent } from './tower-members-list.component';
@@ -30,6 +30,7 @@ export class TowerProfilePageComponent {
   protected readonly economy = inject(EconomyService);
   protected readonly accentPill = getAccentPillClasses;
   protected readonly eventKindMeta = getFeedEventKindMeta;
+  protected readonly pluralizeRu = pluralizeRu;
   protected readonly isAudioMedia = isAudioMedia;
   protected readonly isVideoMedia = isVideoMedia;
   protected readonly spaceWebUrl = environment.spaceWebUrl;

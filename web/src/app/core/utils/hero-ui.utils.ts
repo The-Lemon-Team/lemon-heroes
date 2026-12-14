@@ -159,6 +159,19 @@ export function getShowcaseSlotLabel(slot: ShowcaseAssetSlot): string {
   return SHOWCASE_SLOT_TABS.find((t) => t.id === slot)?.label ?? slot;
 }
 
+/** Russian pluralization helper: pluralizeRu(2, 'зона', 'зоны', 'зон') -> '2 зоны' */
+export function pluralizeRu(count: number, one: string, few: string, many: string): string {
+  const n = Math.abs(Math.floor(Number.isFinite(count) ? count : 0));
+  const mod100 = n % 100;
+  const mod10 = n % 10;
+  let form = many;
+  if (mod100 < 11 || mod100 > 14) {
+    if (mod10 === 1) form = one;
+    else if (mod10 >= 2 && mod10 <= 4) form = few;
+  }
+  return `${count} ${form}`;
+}
+
 export const SKILL_CATEGORY_META: Record<
   ActorSkillCategory,
   { label: string; icon: string; badgeClass: string }

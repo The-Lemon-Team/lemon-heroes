@@ -118,7 +118,7 @@
     />
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
-      <div class="lg:col-span-7">
+      <div class="lg:col-span-7 lg:sticky lg:top-20">
         <app-character-showcase-gallery
           [actorName]="data.actor.name"
           [folderPath]="data.folderPath"
@@ -136,7 +136,7 @@
         />
       </div>
 
-      <div class="lg:col-span-5">
+      <div class="lg:col-span-5 lg:max-h-[760px] lg:overflow-y-auto lg:pr-1">
         <app-character-views-stream
           [actorName]="data.actor.name"
           [seasonsFeedSlug]="data.seasonsFeedSlug"

@@ -142,16 +142,22 @@
         </div>
 
         <footer class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/20">
-          <button
-            type="button"
-            (click)="profile.setActiveHero(hero.id)"
-            class="px-2.5 py-1 rounded-lg text-[11px] font-label-ui font-bold cursor-pointer"
-            [class]="profile.activeHeroId() === hero.id
-              ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
-              : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'"
-          >
-            {{ profile.activeHeroId() === hero.id ? '✓ Активный герой' : 'Выбрать для постов' }}
-          </button>
+          @if (hero.status === 'ARCHIVED') {
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-label-ui font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300">
+              🏛️ Зал Памяти
+            </span>
+          } @else {
+            <button
+              type="button"
+              (click)="profile.setActiveHero(hero.id)"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-label-ui font-bold cursor-pointer"
+              [class]="profile.activeHeroId() === hero.id
+                ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'"
+            >
+              {{ profile.activeHeroId() === hero.id ? '✓ Активный герой' : 'Выбрать для постов' }}
+            </button>
+          }
 
           <div class="flex items-center gap-1.5">
             <a
