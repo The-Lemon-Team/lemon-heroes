@@ -164,8 +164,9 @@ export class TowersService implements OnModuleInit {
       const res = await this.db.query(`
         SELECT t.*,
           (SELECT count(*)::int FROM heroes h
-            WHERE h.tower = t.element
-               OR (t.element = 'GENESIS' AND (h.tower IS NULL OR h.tower = ''))) AS heroes_count,
+            WHERE COALESCE(h.status, 'ACTIVE') <> 'ARCHIVED'
+              AND (h.tower = t.element
+               OR (t.element = 'GENESIS' AND (h.tower IS NULL OR h.tower = '')))) AS heroes_count,
           (SELECT count(*)::int FROM tower_achievements a WHERE a.tower_element = t.element) AS achievements_count,
           (SELECT count(*)::int FROM tower_assets s WHERE s.tower_element = t.element) AS assets_count
         FROM towers t

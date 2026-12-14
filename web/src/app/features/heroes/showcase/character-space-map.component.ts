@@ -145,7 +145,7 @@ export class CharacterSpaceMapComponent {
   /** Hero active zones that are NOT represented by a station node */
   readonly customZoneNodes = computed<MapNodePoint[]>(() => {
     const stationIds = new Set(this.worldStations().map((s) => s.id));
-    return this.activeZones()
+    const raw = this.activeZones()
       .filter((z) => !stationIds.has(z.zoneId))
       .map((z) => {
         const p = this.project(z.x, z.y);
@@ -158,12 +158,29 @@ export class CharacterSpaceMapComponent {
           title: z.title,
           emoji: z.emoji,
           accent: '#34d399',
-          kind: 'zone',
+          kind: 'zone' as const,
           badge: `${z.workPoints} PP`,
           subtitle: z.currentWorkSummary ?? z.role ?? undefined,
           isHighlighted: true,
         };
       });
+
+    // HPB-29: spread overlapping zone markers that share identical/close coordinates so labels never collide
+    const placed: MapNodePoint[] = [];
+    for (const node of raw) {
+      let nx = node.nx;
+      let ny = node.ny;
+      const nearby = placed.filter((other) => Math.hypot(other.nx - nx, other.ny - ny) < 64);
+      if (nearby.length > 0) {
+        const idx = placed.length;
+        const angle = (idx * 137.5 * Math.PI) / 180;
+        const dist = 74 + Math.floor(idx / 4) * 32;
+        nx = Math.max(70, Math.min(730, Math.round(nx + Math.cos(angle) * dist)));
+        ny = Math.max(46, Math.min(294, Math.round(ny + Math.sin(angle) * (dist * 0.65))));
+      }
+      placed.push({ ...node, nx, ny });
+    }
+    return placed;
   });
 
   readonly waypointNodes = computed<MapNodePoint[]>(() => {

@@ -91,6 +91,64 @@
 
     <section class="flex flex-col gap-3">
       <div class="flex items-center justify-between gap-2">
+        <h2 class="font-headline-sm text-lg font-bold">Лента башни и переезды героев</h2>
+        <span class="font-label-code-sm text-[11px] text-on-surface-variant">
+          {{ towerFeed().length }} событий
+        </span>
+      </div>
+
+      @if (loadingFeed()) {
+        <div class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 text-sm text-on-surface-variant">
+          Загрузка ленты башни...
+        </div>
+      } @else if (towerFeed().length === 0) {
+        <div class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 text-sm text-on-surface-variant">
+          В ленте башни пока нет событий и переходов героев.
+        </div>
+      } @else {
+        <div class="flex flex-col gap-2.5">
+          @for (post of towerFeed(); track post.id) {
+            <article class="rounded-2xl p-3.5 bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex items-start gap-3">
+              <a [routerLink]="['/heroes', post.heroId]" class="shrink-0">
+                <app-actor-avatar
+                  [avatar]="post.heroAvatarIcon"
+                  [imageUrl]="post.heroAvatarImageUrl"
+                  containerClass="w-10 h-10 rounded-xl"
+                />
+              </a>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <a
+                    [routerLink]="['/heroes', post.heroId]"
+                    class="font-headline-sm text-sm font-bold text-on-surface no-underline hover:underline"
+                  >
+                    {{ post.heroName }}
+                  </a>
+                  @if (eventKindMeta(post.eventKind); as meta) {
+                    <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-semibold inline-flex items-center gap-1" [class]="meta.badgeClass">
+                      <span class="material-symbols-rounded text-[13px]">{{ meta.icon }}</span>
+                      {{ meta.label }}
+                    </span>
+                  }
+                  <span class="font-label-code-sm text-[10px] text-on-surface-variant ml-auto">
+                    {{ post.createdAt.slice(0, 16).replace('T', ' ') }}
+                  </span>
+                </div>
+                @if (post.title) {
+                  <h3 class="font-headline-sm text-sm font-semibold mt-1">{{ post.title }}</h3>
+                }
+                @if (post.text) {
+                  <p class="font-body-sm text-xs text-on-surface-variant mt-0.5 whitespace-pre-line">{{ post.text }}</p>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
         <h2 class="font-headline-sm text-lg font-bold">Стена достижений</h2>
         <span class="font-label-code-sm text-[11px] text-on-surface-variant">{{ d.achievements.length }} наград</span>
       </div>

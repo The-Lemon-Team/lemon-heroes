@@ -546,8 +546,17 @@ export class SocialService implements OnModuleInit {
       .filter((p) => (query.includeReplies ? true : !p.parentPostId))
       .map((raw) => toDto(raw, repliesByParent.get(raw.id) ?? []))
       .filter((post) => {
-        if (towerFilter && towerFilter !== 'ALL' && (post.tower || '').toUpperCase() !== towerFilter) {
-          return false;
+        if (towerFilter && towerFilter !== 'ALL') {
+          const postTower = (post.tower || '').toUpperCase();
+          const meta = (post.eventMeta || {}) as Record<string, unknown>;
+          const fromTower = String(meta['fromTower'] ?? '').toUpperCase();
+          const toTower = String(meta['toTower'] ?? '').toUpperCase();
+          const matchesRelocation =
+            (post.eventKind || '').toLowerCase() === 'tower_changed' &&
+            (fromTower === towerFilter || toTower === towerFilter);
+          if (postTower !== towerFilter && !matchesRelocation) {
+            return false;
+          }
         }
         if (
           heroFilter &&

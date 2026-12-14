@@ -7,11 +7,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { resolveTowerProfile, TowerDetailDto, TowerEconomyBalanceDto } from '@lemon/heroes-sdk';
+import { HeroPostDto, resolveTowerProfile, TowerDetailDto, TowerEconomyBalanceDto } from '@lemon/heroes-sdk';
 import { environment } from '../../../environments/environment';
 import { EconomyService } from '../../core/services/economy.service';
 import { HeroesApiService } from '../../core/services/heroes-api.service';
-import { getAccentPillClasses, isAudioMedia, isVideoMedia } from '../../core/utils/hero-ui.utils';
+import { getAccentPillClasses, getFeedEventKindMeta, isAudioMedia, isVideoMedia } from '../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../shared/components/actor-avatar.component';
 import { TowerBalanceStripComponent } from './tower-balance-strip.component';
 import { TowerMembersListComponent } from './tower-members-list.component';
@@ -29,6 +29,7 @@ export class TowerProfilePageComponent {
   protected readonly api = inject(HeroesApiService);
   protected readonly economy = inject(EconomyService);
   protected readonly accentPill = getAccentPillClasses;
+  protected readonly eventKindMeta = getFeedEventKindMeta;
   protected readonly isAudioMedia = isAudioMedia;
   protected readonly isVideoMedia = isVideoMedia;
   protected readonly spaceWebUrl = environment.spaceWebUrl;
@@ -39,6 +40,8 @@ export class TowerProfilePageComponent {
   readonly error = signal<string | null>(null);
   readonly balance = signal<TowerEconomyBalanceDto | null>(null);
   readonly loadingBalance = signal<boolean>(false);
+  readonly towerFeed = signal<HeroPostDto[]>([]);
+  readonly loadingFeed = signal<boolean>(false);
 
   private currentSlug = 'genesis';
   private loadSeq = 0;
@@ -69,6 +72,7 @@ export class TowerProfilePageComponent {
       const detail = await this.api.getTower(slug);
       if (seq !== this.loadSeq) return;
       this.detail.set(detail);
+      void this.loadTowerFeed(detail.tower.element, seq);
     } catch (err) {
       if (seq !== this.loadSeq) return;
       this.error.set(err instanceof Error ? err.message : String(err));
@@ -101,6 +105,22 @@ export class TowerProfilePageComponent {
     } finally {
       if (seq === this.loadSeq) {
         this.loadingBalance.set(false);
+      }
+    }
+  }
+
+  private async loadTowerFeed(towerElement: string, seq: number): Promise<void> {
+    this.loadingFeed.set(true);
+    try {
+      const feed = await this.api.listFeed({ tower: towerElement, limit: 15 });
+      if (seq !== this.loadSeq) return;
+      this.towerFeed.set(feed);
+    } catch {
+      if (seq !== this.loadSeq) return;
+      this.towerFeed.set([]);
+    } finally {
+      if (seq === this.loadSeq) {
+        this.loadingFeed.set(false);
       }
     }
   }

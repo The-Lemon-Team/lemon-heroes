@@ -197,20 +197,57 @@ export class MediaController {
       }
     }
 
+    const fetchWithRetry = async (url: string): Promise<globalThis.Response | undefined> => {
+      const maxAttempts = 3;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
+        try {
+          let upstream = await fetch(url, {
+            headers: {
+              ...this.mediaSeasons.getMediaHubAuthHeaders(),
+              ...(rangeHeader ? { Range: rangeHeader } : {}),
+            },
+            signal: ctrl.signal,
+          });
+          if (upstream.status === 401) {
+            await this.mediaSeasons.ensureMediaHubAuth(true);
+            upstream = await fetch(url, {
+              headers: {
+                ...this.mediaSeasons.getMediaHubAuthHeaders(),
+                ...(rangeHeader ? { Range: rangeHeader } : {}),
+              },
+              signal: ctrl.signal,
+            });
+          }
+          clearTimeout(timer);
+          if (upstream.status >= 500 && upstream.status <= 504 && attempt < maxAttempts) {
+            await new Promise((r) => setTimeout(r, 150 * attempt));
+            continue;
+          }
+          return upstream;
+        } catch {
+          clearTimeout(timer);
+          if (attempt < maxAttempts) {
+            await new Promise((r) => setTimeout(r, 150 * attempt));
+            continue;
+          }
+          return undefined;
+        }
+      }
+      return undefined;
+    };
+
     const fetchUpstream = async (): Promise<globalThis.Response | undefined> => {
       await this.mediaSeasons.ensureMediaHubAuth();
-      const requestUpstream = () =>
-        fetch(targetUrl, {
-          headers: {
-            ...this.mediaSeasons.getMediaHubAuthHeaders(),
-            ...(rangeHeader ? { Range: rangeHeader } : {}),
-          },
-        });
-
-      let upstream = await requestUpstream();
-      if (upstream.status === 401) {
-        await this.mediaSeasons.ensureMediaHubAuth(true);
-        upstream = await requestUpstream();
+      let upstream = await fetchWithRetry(targetUrl);
+      // Fallback: if /file/thumb transiently fails or returns 404/5xx, try /file/full
+      if ((!upstream || !upstream.ok) && variant === 'thumb') {
+        const fullUrl = `${this.mediaSeasons.mediaHubUrl}/api/media/${cleanId}/file/full${qs ? `?${qs}` : ''}`;
+        const fallback = await fetchWithRetry(fullUrl);
+        if (fallback && fallback.ok) {
+          upstream = fallback;
+        }
       }
       return upstream;
     };
