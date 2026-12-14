@@ -52,6 +52,31 @@
     </div>
   } @else {
     @if (activeShowcase(); as data) {
+    @if (data.actor.status === 'ARCHIVED') {
+      <div
+        data-testid="hero-archived-banner"
+        class="rounded-2xl p-4 bg-amber-500/12 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div class="flex flex-col gap-0.5">
+          <div class="font-label-ui text-xs font-bold text-amber-800 dark:text-amber-200">
+            🏛️ Герой находится в Зале Памяти (Архив)
+          </div>
+          <p class="font-body-sm text-xs text-on-surface-variant">
+            Весь накопленный опыт (Lv.{{ data.actor.level ?? 1 }} · {{ data.actor.totalXp ?? 0 }} XP), портфолио и история задач сохранены; активные зоны освобождены, остаток AP возвращён в казну.
+            @if (data.actor.archivedReason) {
+              <span> Причина: «{{ data.actor.archivedReason }}».</span>
+            }
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="handleRestoreArchivedHero(data.actor.id)"
+          class="px-3.5 py-1.5 rounded-xl bg-amber-500 text-white font-label-ui text-xs font-bold cursor-pointer border-0 shrink-0"
+        >
+          Вернуть в строй
+        </button>
+      </div>
+    }
     <app-character-showcase-hero-header
       [actor]="data.actor"
       [summaryPromptHint]="data.agentBrief.summaryPromptHint"
@@ -60,6 +85,7 @@
       [cardsCount]="data.cards.length"
       [assetsCount]="data.assets.length"
       [isOwnHero]="profile.activeHeroId() === data.actor.id"
+      [progression]="spaceProgression()?.overall ?? data.actor.progression ?? null"
       (previewAvatar)="openAvatarPreview($event)"
       (avatarFileSelected)="onAvatarFileSelected($event)"
       (cropAvatar)="openExistingAvatarCrop($event)"
@@ -163,6 +189,7 @@
       [actorId]="data.actor.id"
       [actorName]="data.actor.name"
       [spacePath]="spacePath()"
+      [spacePresenceMap]="spacePresenceMap()"
       [progression]="spaceProgression()"
       [pathwayEvents]="pathwayEvents()"
     />

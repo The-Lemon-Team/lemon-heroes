@@ -4,7 +4,9 @@ import { firstValueFrom } from 'rxjs';
 import type {
   HeroAchievementsResponseDto,
   HeroProgressionDto,
+  HeroZonePresenceDto,
   HeroicPathResponseDto,
+  SpacePresenceMapResponseDto,
 } from '@lemon/space-sdk';
 import {
   ACTORS_SEED,
@@ -113,8 +115,15 @@ export class HeroesApiService {
     return this.defaultLoadInFlight;
   }
 
-  async loadHeroes(query?: { tower?: string; category?: string; search?: string }): Promise<HeroCardProfileDto[]> {
-    const isUnfiltered = !query?.tower && !query?.category && !query?.search;
+  async loadHeroes(query?: {
+    tower?: string;
+    category?: string;
+    search?: string;
+    includeArchived?: boolean;
+    status?: 'ACTIVE' | 'ARCHIVED' | 'ALL';
+  }): Promise<HeroCardProfileDto[]> {
+    const isUnfiltered =
+      !query?.tower && !query?.category && !query?.search && !query?.includeArchived && !query?.status;
     if (isUnfiltered && this.defaultLoadInFlight) {
       return this.defaultLoadInFlight;
     }
@@ -125,6 +134,8 @@ export class HeroesApiService {
       if (query?.tower) params = params.set('tower', query.tower);
       if (query?.category) params = params.set('category', query.category);
       if (query?.search) params = params.set('search', query.search);
+      if (query?.includeArchived) params = params.set('includeArchived', 'true');
+      if (query?.status) params = params.set('status', query.status);
 
       const list = await firstValueFrom(
         this.http.get<HeroCardProfileDto[]>(`${this.base}/heroes`, { params }),
@@ -143,6 +154,48 @@ export class HeroesApiService {
     } finally {
       this.loadingHeroes.set(false);
     }
+  }
+
+  async getOffboardingSummary(idOrHandle: string): Promise<any> {
+    return firstValueFrom(
+      this.http.get<any>(`${this.base}/heroes/${encodeURIComponent(idOrHandle)}/offboarding-summary`),
+    );
+  }
+
+  async archiveHero(idOrHandle: string, reason?: string): Promise<any> {
+    const res = await firstValueFrom(
+      this.http.post<any>(
+        `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/archive`,
+        { reason },
+        { headers: this.profile.authHeaders() },
+      ),
+    );
+    await this.loadHeroes();
+    return res;
+  }
+
+  async restoreHero(idOrHandle: string): Promise<HeroCardProfileDto> {
+    const restored = await firstValueFrom(
+      this.http.post<HeroCardProfileDto>(
+        `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/restore`,
+        {},
+        { headers: this.profile.authHeaders() },
+      ),
+    );
+    await this.loadHeroes();
+    return restored;
+  }
+
+  async purgeHero(idOrHandle: string, reason?: string): Promise<any> {
+    const res = await firstValueFrom(
+      this.http.post<any>(
+        `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/purge`,
+        { reason },
+        { headers: this.profile.authHeaders() },
+      ),
+    );
+    await this.loadHeroes();
+    return res;
   }
 
   updateHeroAvatar(heroId: string, avatarImageUrl: string | null): void {
@@ -422,6 +475,33 @@ export class HeroesApiService {
     return firstValueFrom(
       this.http.get<HeroAchievementsResponseDto & { spaceConnected?: boolean }>(
         `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/space/achievements`,
+      ),
+    );
+  }
+
+  getHeroSpaceZones(
+    idOrHandle: string,
+  ): Promise<{ actorId: string; zones: HeroZonePresenceDto[]; spaceConnected?: boolean }> {
+    return firstValueFrom(
+      this.http.get<{ actorId: string; zones: HeroZonePresenceDto[]; spaceConnected?: boolean }>(
+        `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/space/zones`,
+      ),
+    );
+  }
+
+  getSpacePresenceMap(query?: {
+    zoneId?: string;
+    towerElement?: string;
+    epochId?: string;
+  }): Promise<SpacePresenceMapResponseDto & { spaceConnected?: boolean }> {
+    let params = new HttpParams();
+    if (query?.zoneId) params = params.set('zoneId', query.zoneId);
+    if (query?.towerElement) params = params.set('towerElement', query.towerElement);
+    if (query?.epochId) params = params.set('epochId', query.epochId);
+    return firstValueFrom(
+      this.http.get<SpacePresenceMapResponseDto & { spaceConnected?: boolean }>(
+        `${this.base}/space/presence`,
+        { params },
       ),
     );
   }

@@ -12,7 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { CharacterShowcaseResponseDto } from '@lemon/heroes-sdk';
+import type { CharacterShowcaseResponseDto, HeroLevelSummaryDto } from '@lemon/heroes-sdk';
 import { getAccentPillClasses, getHeroRankBadge } from '../../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
 
@@ -34,6 +34,13 @@ export class CharacterShowcaseHeroHeaderComponent {
   readonly cardsCount = input.required<number>();
   readonly assetsCount = input.required<number>();
   readonly isOwnHero = input.required<boolean>();
+  readonly progression = input<HeroLevelSummaryDto | null>(null);
+
+  readonly resolvedProgression = computed<HeroLevelSummaryDto | null>(
+    () => this.progression() ?? this.actor().progression ?? null,
+  );
+  readonly heroLevel = computed<number>(() => this.resolvedProgression()?.level ?? this.actor().level ?? 1);
+  readonly heroTotalXp = computed<number>(() => this.resolvedProgression()?.totalXp ?? this.actor().totalXp ?? 0);
 
   readonly previewAvatar = output<Event>();
   readonly avatarFileSelected = output<Event>();

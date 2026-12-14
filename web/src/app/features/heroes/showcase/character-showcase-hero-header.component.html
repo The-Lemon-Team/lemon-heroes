@@ -66,6 +66,18 @@
           <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold">
             {{ getHeroRankBadge(actor().guildRank, actor().rankLabel) }}
           </span>
+          <a
+            href="#chapter-xp-path"
+            data-testid="hero-header-level-badge"
+            [title]="
+              resolvedProgression()
+                ? 'Уровень ' + heroLevel() + ' · ' + heroTotalXp() + ' XP (' + resolvedProgression()!.currentLevelXp + '/' + resolvedProgression()!.nextLevelXp + ' до Lv.' + (heroLevel() + 1) + ')'
+                : 'Уровень ' + heroLevel() + ' · ' + heroTotalXp() + ' XP'
+            "
+            class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 font-extrabold no-underline hover:bg-indigo-500/25 transition-colors"
+          >
+            Lv.{{ heroLevel() }} · {{ heroTotalXp() }} XP
+          </a>
         </div>
         <h1 class="font-headline-sm text-xl font-bold text-on-surface mt-1">
           {{ actor().name }} · Character Showcase

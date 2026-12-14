@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import {
+  GUILD_RANK_LEVEL_HINTS,
   TOWER_ELEMENT_META,
   TowerElement,
   computeLevelFromXp,
@@ -9,13 +10,15 @@ import type { HeroPathwayEventDto } from '@lemon/heroes-sdk';
 import type {
   HeroProgressionDto,
   HeroicPathResponseDto,
+  SpacePresenceMapResponseDto,
   XpLedgerEntryDto,
 } from '@lemon/space-sdk';
+import { CharacterSpaceMapComponent } from './character-space-map.component';
 
 @Component({
   selector: 'app-character-xp-path-chapter',
   standalone: true,
-  imports: [],
+  imports: [CharacterSpaceMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-xp-path-chapter.component.html',
 })
@@ -23,6 +26,7 @@ export class CharacterXpPathChapterComponent {
   readonly actorId = input.required<string>();
   readonly actorName = input<string>('');
   readonly spacePath = input<(HeroicPathResponseDto & { spaceConnected?: boolean }) | null>(null);
+  readonly spacePresenceMap = input<(SpacePresenceMapResponseDto & { spaceConnected?: boolean }) | null>(null);
   readonly progression = input<(HeroProgressionDto & { spaceConnected?: boolean }) | null>(null);
   readonly pathwayEvents = input<HeroPathwayEventDto[]>([]);
 
@@ -56,6 +60,14 @@ export class CharacterXpPathChapterComponent {
   readonly suggestedRankLabel = computed(() => {
     const rank = this.progression()?.suggestedGuildRank ?? 'INITIATE';
     return getGuildRankLabel(rank);
+  });
+
+  readonly nextRankHint = computed(() => {
+    const currentLvl = this.overall().level;
+    const ascending = [...GUILD_RANK_LEVEL_HINTS].sort((a, b) => a.minLevel - b.minLevel);
+    const next = ascending.find((h) => h.minLevel > currentLvl);
+    if (!next) return null;
+    return `след. ${getGuildRankLabel(next.rank)} на Lv.${next.minLevel}`;
   });
 
   toggleSkillFilter(skillId: string): void {

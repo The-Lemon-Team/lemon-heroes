@@ -12,6 +12,7 @@ import type {
   HeroAchievementsResponseDto,
   HeroProgressionDto,
   HeroicPathResponseDto,
+  SpacePresenceMapResponseDto,
 } from '@lemon/space-sdk';
 import {
   CharacterShowcaseAsset,
@@ -102,6 +103,7 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   readonly pathwayEvents = signal<HeroPathwayEventDto[]>([]);
   readonly heroAchievements = signal<TowerAchievementDto[]>([]);
   readonly spacePath = signal<(HeroicPathResponseDto & { spaceConnected?: boolean }) | null>(null);
+  readonly spacePresenceMap = signal<(SpacePresenceMapResponseDto & { spaceConnected?: boolean }) | null>(null);
   readonly spaceProgression = signal<(HeroProgressionDto & { spaceConnected?: boolean }) | null>(null);
   readonly spaceAchievements = signal<(HeroAchievementsResponseDto & { spaceConnected?: boolean }) | null>(null);
 
@@ -157,16 +159,18 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
   }
 
   private async loadHeroProgress(idOrHandle: string): Promise<void> {
-    const [pathway, achievements, sPath, sProg, sAch] = await Promise.all([
+    const [pathway, achievements, sPath, sPresence, sProg, sAch] = await Promise.all([
       this.heroesApi.getHeroPathway?.(idOrHandle)?.catch(() => []) ?? Promise.resolve([]),
       this.heroesApi.listAchievements?.({ heroId: idOrHandle })?.catch(() => []) ?? Promise.resolve([]),
       this.heroesApi.getHeroSpacePath?.(idOrHandle)?.catch(() => null) ?? Promise.resolve(null),
+      this.heroesApi.getSpacePresenceMap?.()?.catch(() => null) ?? Promise.resolve(null),
       this.heroesApi.getHeroSpaceProgression?.(idOrHandle)?.catch(() => null) ?? Promise.resolve(null),
       this.heroesApi.getHeroSpaceAchievements?.(idOrHandle)?.catch(() => null) ?? Promise.resolve(null),
     ]);
     this.pathwayEvents.set(pathway);
     this.heroAchievements.set(achievements);
     this.spacePath.set(sPath);
+    this.spacePresenceMap.set(sPresence);
     this.spaceProgression.set(sProg);
     this.spaceAchievements.set(sAch);
   }
@@ -389,6 +393,12 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
       mimeType: payload.mimeType,
     });
     this.closeCropModal();
+  }
+
+  async handleRestoreArchivedHero(actorId: string): Promise<void> {
+    await this.heroesApi.restoreHero(actorId);
+    await this.showcaseService.loadShowcase(actorId, { includeSeasons: true });
+    await this.loadHeroProgress(actorId);
   }
 }
 

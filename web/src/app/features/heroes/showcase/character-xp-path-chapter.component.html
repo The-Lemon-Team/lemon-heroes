@@ -15,7 +15,7 @@
             Героический путь &amp; Шкала опыта (XP Ledger)
           </span>
           <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
-            Ориентир ранга: {{ suggestedRankLabel() }}
+            Ориентир ранга: {{ suggestedRankLabel() }}@if (nextRankHint(); as nextHint) { · {{ nextHint }} }
           </span>
         </div>
         <h2 class="font-headline-sm text-lg font-bold text-on-surface mt-1">
@@ -47,6 +47,14 @@
       }
     </div>
   </div>
+
+  <!-- Interactive Lemon Space Map: Hero Zone + Heroic Path Waypoints <-> Shared World Map -->
+  <app-character-space-map
+    [actorId]="actorId()"
+    [actorName]="actorName()"
+    [spacePath]="spacePath()"
+    [presenceMap]="spacePresenceMap()"
+  />
 
   <!-- Active Multi-Zones ("Сейчас в работе" — hero can be on 2+ zones simultaneously) -->
   @if (activeZones().length > 0) {
@@ -130,8 +138,11 @@
       @if (skillsSummary().length > 0) {
         <div class="lg:col-span-7 flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <h3 class="font-label-ui text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-              ⚡ Прослеживаемость навыков (клик фильтрует ленту XP)
+            <h3
+              class="font-label-ui text-xs font-bold uppercase tracking-wide text-on-surface-variant"
+              title="Каждому применённому навыку засчитывается полный XP задачи/достижения (поэтому сумма по навыкам может превышать общий XP героя)"
+            >
+              ⚡ Прослеживаемость навыков (XP задач с навыком · клик фильтрует ленту)
             </h3>
             @if (selectedSkillId()) {
               <button

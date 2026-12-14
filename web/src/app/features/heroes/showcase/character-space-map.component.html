@@ -1,0 +1,257 @@
+@if (hasAnyMapData()) {
+  <div class="rounded-2xl p-4 bg-surface-container-low border border-outline-variant/30 flex flex-col gap-3.5">
+    <!-- Map Header + Scope Toggle -->
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="font-label-ui text-xs font-bold uppercase tracking-wide text-on-surface">
+          🗺️ Карта Lemon Space &amp; Героический путь
+        </span>
+        @if (activeZones().length > 0) {
+          <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-semibold">
+            📍 {{ activeZones().length }} активн. зон
+          </span>
+        }
+        @if (heroPoints().length > 0) {
+          <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 font-semibold">
+            🧭 {{ heroPoints().length }} точек пути
+          </span>
+        }
+      </div>
+
+      <div class="inline-flex items-center gap-1 p-0.5 rounded-xl bg-surface-container-high border border-outline-variant/30">
+        <button
+          type="button"
+          (click)="mapScope.set('hero'); selectedZoneId.set(null)"
+          [class]="
+            mapScope() === 'hero'
+              ? 'bg-primary text-on-primary font-bold shadow-xs'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+          class="px-2.5 py-1 rounded-lg font-label-ui text-[11px] transition cursor-pointer"
+        >
+          📍 Герой ({{ actorName() || actorId() }})
+        </button>
+        <button
+          type="button"
+          (click)="mapScope.set('world')"
+          [class]="
+            mapScope() === 'world'
+              ? 'bg-primary text-on-primary font-bold shadow-xs'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+          class="px-2.5 py-1 rounded-lg font-label-ui text-[11px] transition cursor-pointer"
+        >
+          🌍 Общая карта ({{ worldHeroes().length }})
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Cosmic Map SVG -->
+    <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800/90">
+      <svg viewBox="0 0 800 340" class="w-full h-[250px] sm:h-[290px] block select-none">
+        <defs>
+          <radialGradient id="spaceMapGlow" cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#1e293b" stop-opacity="0.7" />
+            <stop offset="100%" stop-color="#020617" stop-opacity="1" />
+          </radialGradient>
+        </defs>
+
+        <rect x="0" y="0" width="800" height="340" fill="url(#spaceMapGlow)" />
+
+        <!-- Subtle orbital rings -->
+        <ellipse cx="400" cy="170" rx="310" ry="125" fill="none" stroke="#334155" stroke-opacity="0.25" stroke-dasharray="4 6" />
+        <ellipse cx="400" cy="170" rx="185" ry="75" fill="none" stroke="#334155" stroke-opacity="0.25" stroke-dasharray="3 5" />
+
+        <!-- Route & Tether Edges -->
+        @for (edge of mapEdges(); track edge.id) {
+          <path
+            [attr.d]="edge.d"
+            fill="none"
+            [attr.stroke]="edge.stroke"
+            [attr.stroke-opacity]="edge.opacity"
+            stroke-width="2.2"
+            [attr.stroke-dasharray]="edge.dashed ? '6 5' : null"
+          />
+        }
+
+        <!-- Station Nodes -->
+        @for (st of stationNodes(); track st.id) {
+          <g
+            [attr.transform]="'translate(' + st.nx + ',' + st.ny + ')'"
+            [attr.opacity]="st.isHighlighted ? 1 : 0.48"
+            class="cursor-pointer"
+            (click)="toggleStationFilter(st.id)"
+          >
+            @if (st.isHighlighted) {
+              <circle r="24" fill="none" [attr.stroke]="st.accent" stroke-width="1.8" stroke-opacity="0.6" stroke-dasharray="4 3" />
+            }
+            <circle
+              r="18"
+              fill="#0f172a"
+              [attr.stroke]="selectedZoneId() === st.id ? '#facc15' : st.accent"
+              [attr.stroke-width]="selectedZoneId() === st.id ? 2.8 : 2"
+            />
+            <text text-anchor="middle" dominant-baseline="central" font-size="14">{{ st.emoji }}</text>
+            <text
+              y="30"
+              text-anchor="middle"
+              fill="#e2e8f0"
+              font-size="10"
+              font-weight="600"
+            >
+              {{ st.title.length > 22 ? st.title.slice(0, 21) + '…' : st.title }}
+            </text>
+            @if (st.badge) {
+              <text
+                y="-23"
+                text-anchor="middle"
+                [attr.fill]="st.accent"
+                font-size="9.5"
+                font-weight="700"
+              >
+                {{ st.badge }}
+              </text>
+            }
+          </g>
+        }
+
+        <!-- Custom Hero Active Zones (non-station) -->
+        @for (zn of customZoneNodes(); track zn.id) {
+          <g [attr.transform]="'translate(' + zn.nx + ',' + zn.ny + ')'">
+            <circle r="24" fill="none" stroke="#34d399" stroke-width="1.8" stroke-opacity="0.7" stroke-dasharray="5 3" />
+            <circle r="17" fill="#064e3b" stroke="#34d399" stroke-width="2" />
+            <text text-anchor="middle" dominant-baseline="central" font-size="14">{{ zn.emoji }}</text>
+            <text y="30" text-anchor="middle" fill="#a7f3d0" font-size="10" font-weight="600">
+              {{ zn.title.length > 22 ? zn.title.slice(0, 21) + '…' : zn.title }}
+            </text>
+            @if (zn.badge) {
+              <text y="-23" text-anchor="middle" fill="#34d399" font-size="9.5" font-weight="700">
+                📍 {{ zn.badge }}
+              </text>
+            }
+          </g>
+        }
+
+        <!-- Heroic Path Waypoint Nodes -->
+        @for (wp of waypointNodes(); track wp.id) {
+          <g
+            [attr.transform]="'translate(' + wp.nx + ',' + wp.ny + ')'"
+            [attr.opacity]="wp.isHighlighted || mapScope() === 'hero' ? 1 : 0.62"
+          >
+            <circle r="14" fill="#1e1b4b" [attr.stroke]="wp.accent" stroke-width="2.2" />
+            <text text-anchor="middle" dominant-baseline="central" font-size="12">{{ wp.emoji }}</text>
+            <text y="25" text-anchor="middle" fill="#fef08a" font-size="9.5" font-weight="600">
+              {{ wp.title.length > 24 ? wp.title.slice(0, 23) + '…' : wp.title }}
+            </text>
+            @if (wp.badge) {
+              <text y="-19" text-anchor="middle" [attr.fill]="wp.accent" font-size="9" font-weight="700">
+                {{ wp.badge }}
+              </text>
+            }
+          </g>
+        }
+      </svg>
+
+      <!-- Map Legend -->
+      <div class="px-3 py-1.5 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between gap-2 flex-wrap text-[10px] font-label-code-sm text-slate-300">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span class="inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Активная зона
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+            Точка Героического пути
+          </span>
+        </div>
+        @if (mapScope() === 'world' && selectedZoneId()) {
+          <button
+            type="button"
+            (click)="selectedZoneId.set(null)"
+            class="text-amber-300 hover:underline cursor-pointer"
+          >
+            Сбросить фильтр зоны ✕
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- HERO MODE: Heroic Path Waypoints List -->
+    @if (mapScope() === 'hero' && heroPoints().length > 0) {
+      <div class="flex flex-col gap-2">
+        <div class="font-label-ui text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">
+          🧭 Пройденные и активные точки Героического пути ({{ heroPoints().length }})
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          @for (pt of heroPoints(); track pt.id) {
+            <div class="rounded-xl p-3 bg-surface-container-lowest border border-outline-variant/25 flex flex-col gap-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-base leading-none">{{ pt.emoji }}</span>
+                  <span class="font-label-ui text-xs font-bold text-on-surface truncate">{{ pt.title }}</span>
+                </div>
+                <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 font-bold whitespace-nowrap">
+                  +{{ pt.heroWorkPoints }} PP
+                </span>
+              </div>
+              <p class="font-body-sm text-[11px] text-on-surface-variant line-clamp-2">{{ pt.subtitle }}</p>
+              <div class="flex items-center justify-between gap-2 flex-wrap text-[10px] font-label-code-sm text-on-surface-variant">
+                <span>{{ stageInfo(pt.stage).icon }} {{ stageInfo(pt.stage).label }} · {{ pt.heroRole }}</span>
+                @if (pt.coActorIds.length > 0) {
+                  <span>👥 {{ pt.coActorIds.join(', ') }}</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- WORLD MODE: All Active Heroes Roster -->
+    @if (mapScope() === 'world') {
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="font-label-ui text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">
+            🌍 Герои на общей карте Lemon Space ({{ filteredWorldHeroes().length }})
+          </span>
+          <span class="font-label-code-sm text-[10px] text-on-surface-variant">
+            Клик по станции на карте фильтрует героев по зоне
+          </span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          @for (hero of filteredWorldHeroes(); track hero.actorId) {
+            <a
+              [routerLink]="['/heroes', hero.actorId]"
+              class="rounded-xl p-2.5 bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/25 hover:border-primary/45 transition flex flex-col gap-1 no-underline"
+              [class.ring-2]="hero.actorId === actorId()"
+              [class.ring-primary]="hero.actorId === actorId()"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label-ui text-xs font-bold text-on-surface truncate">
+                  {{ hero.primaryZone?.emoji || '🧭' }} {{ heroLabel(hero) }}
+                </span>
+                <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-primary/12 text-primary font-bold shrink-0">
+                  Lv.{{ hero.progression.level }}
+                </span>
+              </div>
+              <div class="font-body-sm text-[11px] text-on-surface-variant truncate">
+                @if (hero.primaryZone) {
+                  📍 {{ hero.primaryZone.title }}
+                  @if (hero.activeZones.length > 1) {
+                    <span> (+{{ hero.activeZones.length - 1 }})</span>
+                  }
+                } @else {
+                  Свободная орбита
+                }
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-label-code-sm text-on-surface-variant">
+                <span>{{ hero.progression.totalXp }} XP · {{ hero.pointsCount }} точек</span>
+                <span>🏆 {{ hero.achievementsCount }}</span>
+              </div>
+            </a>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}

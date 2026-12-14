@@ -45,6 +45,17 @@
           {{ cat === 'ALL' ? 'Все типы' : cat }}
         </button>
       }
+      <button
+        type="button"
+        (click)="toggleArchivedView()"
+        data-testid="hero-directory-archive-toggle"
+        class="px-3 py-1.5 rounded-xl text-xs font-label-ui font-semibold border cursor-pointer"
+        [class]="showArchived()
+          ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40'
+          : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30'"
+      >
+        🏛️ Зал Памяти{{ showArchived() ? ' (активно)' : '' }}
+      </button>
     </div>
 
     <input
@@ -81,6 +92,18 @@
                 <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full font-bold" [class]="getAccentPillClasses(hero.accentColor)">
                   {{ getHeroRankBadge(hero.guildRank, hero.rankLabel) }}
                 </span>
+                <span
+                  data-testid="hero-directory-level-badge"
+                  [title]="'Уровень ' + (hero.level ?? hero.progression?.level ?? 1) + ' · ' + (hero.totalXp ?? hero.progression?.totalXp ?? 0) + ' XP'"
+                  class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 font-extrabold"
+                >
+                  Lv.{{ hero.level ?? hero.progression?.level ?? 1 }}
+                </span>
+                @if (hero.status === 'ARCHIVED') {
+                  <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold">
+                    🏛️ В архиве
+                  </span>
+                }
               </div>
               <a [routerLink]="['/heroes', hero.handle]" class="font-headline-sm text-base font-bold text-on-surface hover:text-primary no-underline block mt-1 truncate">
                 {{ hero.name }}

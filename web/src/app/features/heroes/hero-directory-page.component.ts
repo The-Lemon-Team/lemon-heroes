@@ -30,17 +30,29 @@ export class HeroDirectoryPageComponent implements OnInit {
 
   readonly selectedTower = signal<'ALL' | ArenaTower>('ALL');
   readonly selectedCategory = signal<'ALL' | ArenaActorCategory>('ALL');
+  readonly showArchived = signal<boolean>(false);
+  readonly archivedHeroes = signal<HeroCardProfileDto[]>([]);
   readonly createModalOpen = signal<boolean>(false);
   readonly savingHero = signal<boolean>(false);
   readonly searchQuery = signal<string>('');
 
   readonly filteredHeroes = computed<HeroCardProfileDto[]>(() => {
-    return filterHeroCards(this.heroesApi.heroes(), {
+    const source = this.showArchived() ? this.archivedHeroes() : this.heroesApi.heroes();
+    return filterHeroCards(source, {
       tower: this.selectedTower() === 'ALL' ? undefined : this.selectedTower(),
       category: this.selectedCategory() === 'ALL' ? undefined : this.selectedCategory(),
       search: this.searchQuery(),
     }) as HeroCardProfileDto[];
   });
+
+  async toggleArchivedView(): Promise<void> {
+    const next = !this.showArchived();
+    this.showArchived.set(next);
+    if (next) {
+      const list = await this.heroesApi.loadHeroes({ status: 'ARCHIVED' });
+      this.archivedHeroes.set(list);
+    }
+  }
 
   ngOnInit(): void {
     void this.heroesApi.loadHeroes();
