@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type {
@@ -132,6 +132,19 @@ export class CharacterShowcasePageComponent implements OnInit, OnDestroy {
     }
     return data;
   });
+
+  private lastIncludeTestSeen: boolean | null = null;
+
+  constructor() {
+    effect(() => {
+      const flag = this.heroesApi.includeTestSessions?.() ?? false;
+      const id = this.actorId();
+      if (this.lastIncludeTestSeen !== null && this.lastIncludeTestSeen !== flag && id) {
+        void this.loadHeroProgress(id);
+      }
+      this.lastIncludeTestSeen = flag;
+    });
+  }
 
   ngOnInit(): void {
     void this.heroesApi.loadHeroes?.().catch(() => undefined);

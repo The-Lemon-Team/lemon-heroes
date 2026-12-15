@@ -41,6 +41,15 @@ import { registerRealHeroAvatar } from '../../shared/components/actor-avatar.com
 import { ProfileService } from './profile.service';
 
 const AVATAR_CACHE_STORAGE_KEY = 'lemon_heroes_avatar_cache_v1';
+const INCLUDE_TEST_STORAGE_KEY = 'lemon_heroes_include_test_sessions_v1';
+
+function readIncludeTestFlag(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(INCLUDE_TEST_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 function readCachedAvatarMap(): Record<string, string> {
   try {
@@ -449,42 +458,77 @@ export class HeroesApiService {
     );
   }
 
+  readonly includeTestSessions = signal<boolean>(readIncludeTestFlag());
+
+  toggleIncludeTestSessions(): boolean {
+    const next = !this.includeTestSessions();
+    this.includeTestSessions.set(next);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(INCLUDE_TEST_STORAGE_KEY, String(next));
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+    return next;
+  }
+
   getHeroSpacePath(
     idOrHandle: string,
+    opts?: { includeTest?: boolean },
   ): Promise<HeroicPathResponseDto & { spaceConnected?: boolean }> {
+    const includeTest = opts?.includeTest ?? this.includeTestSessions();
+    let params = new HttpParams();
+    if (includeTest) params = params.set('includeTest', 'true');
     return firstValueFrom(
       this.http.get<HeroicPathResponseDto & { spaceConnected?: boolean }>(
         `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/space/path`,
+        { params },
       ),
     );
   }
 
   getHeroSpaceProgression(
     idOrHandle: string,
+    opts?: { includeTest?: boolean },
   ): Promise<HeroProgressionDto & { spaceConnected?: boolean }> {
+    const includeTest = opts?.includeTest ?? this.includeTestSessions();
+    let params = new HttpParams();
+    if (includeTest) params = params.set('includeTest', 'true');
     return firstValueFrom(
       this.http.get<HeroProgressionDto & { spaceConnected?: boolean }>(
         `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/space/progression`,
+        { params },
       ),
     );
   }
 
   getHeroSpaceAchievements(
     idOrHandle: string,
+    opts?: { includeTest?: boolean },
   ): Promise<HeroAchievementsResponseDto & { spaceConnected?: boolean }> {
+    const includeTest = opts?.includeTest ?? this.includeTestSessions();
+    let params = new HttpParams();
+    if (includeTest) params = params.set('includeTest', 'true');
     return firstValueFrom(
       this.http.get<HeroAchievementsResponseDto & { spaceConnected?: boolean }>(
         `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/space/achievements`,
+        { params },
       ),
     );
   }
 
   getHeroSpaceZones(
     idOrHandle: string,
+    opts?: { includeTest?: boolean },
   ): Promise<{ actorId: string; zones: HeroZonePresenceDto[]; spaceConnected?: boolean }> {
+    const includeTest = opts?.includeTest ?? this.includeTestSessions();
+    let params = new HttpParams();
+    if (includeTest) params = params.set('includeTest', 'true');
     return firstValueFrom(
       this.http.get<{ actorId: string; zones: HeroZonePresenceDto[]; spaceConnected?: boolean }>(
         `${this.base}/heroes/${encodeURIComponent(idOrHandle)}/space/zones`,
+        { params },
       ),
     );
   }
@@ -493,16 +537,52 @@ export class HeroesApiService {
     zoneId?: string;
     towerElement?: string;
     epochId?: string;
+    includeTest?: boolean;
   }): Promise<SpacePresenceMapResponseDto & { spaceConnected?: boolean }> {
     let params = new HttpParams();
     if (query?.zoneId) params = params.set('zoneId', query.zoneId);
     if (query?.towerElement) params = params.set('towerElement', query.towerElement);
     if (query?.epochId) params = params.set('epochId', query.epochId);
+    if (query?.includeTest ?? this.includeTestSessions()) {
+      params = params.set('includeTest', 'true');
+    }
     return firstValueFrom(
       this.http.get<SpacePresenceMapResponseDto & { spaceConnected?: boolean }>(
         `${this.base}/space/presence`,
         { params },
       ),
+    );
+  }
+
+  getHeroEconomyBalance(
+    actorId: string,
+    opts?: { includeTest?: boolean },
+  ): Promise<{
+    actorId: string;
+    accountId: string | null;
+    available: boolean;
+    includeTest: boolean;
+    balances: Record<string, number>;
+    verifiedBalances: Record<string, number>;
+    testDelta: Record<string, number>;
+    effectiveBalances: Record<string, number>;
+    updatedAt: string | null;
+  }> {
+    const includeTest = opts?.includeTest ?? this.includeTestSessions();
+    let params = new HttpParams();
+    if (includeTest) params = params.set('includeTest', 'true');
+    return firstValueFrom(
+      this.http.get<{
+        actorId: string;
+        accountId: string | null;
+        available: boolean;
+        includeTest: boolean;
+        balances: Record<string, number>;
+        verifiedBalances: Record<string, number>;
+        testDelta: Record<string, number>;
+        effectiveBalances: Record<string, number>;
+        updatedAt: string | null;
+      }>(`${this.base}/economy/heroes/${encodeURIComponent(actorId)}`, { params }),
     );
   }
 

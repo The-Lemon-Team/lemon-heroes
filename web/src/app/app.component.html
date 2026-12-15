@@ -58,6 +58,22 @@
 
           <button
             type="button"
+            (click)="heroesApi.toggleIncludeTestSessions()"
+            [attr.aria-pressed]="heroesApi.includeTestSessions()"
+            title="Показывать тестовые сессии GodMode (XP, путь, ачивки, тестовый AP)"
+            class="h-8 px-2 rounded-lg flex items-center gap-1 cursor-pointer text-[11px] font-label-code-sm font-bold transition-colors"
+            [class]="
+              heroesApi.includeTestSessions()
+                ? 'bg-amber-500/20 text-amber-500 ring-1 ring-amber-500/40'
+                : 'hover:bg-surface-container-highest text-on-surface-variant'
+            "
+          >
+            <span>🧪</span>
+            <span class="hidden md:inline">{{ heroesApi.includeTestSessions() ? 'Тест ON' : 'Тест' }}</span>
+          </button>
+
+          <button
+            type="button"
             (click)="theme.togglePalette()"
             title="Переключить палитру (Atom / Slate)"
             class="h-8 px-2 rounded-lg hover:bg-surface-container-highest text-on-surface flex items-center gap-1 cursor-pointer text-[11px] font-label-code-sm font-bold transition-colors"
