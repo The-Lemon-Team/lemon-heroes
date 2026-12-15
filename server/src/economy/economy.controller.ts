@@ -28,4 +28,17 @@ export class EconomyController {
   ) {
     return this.economy.getTowerBalance(slugOrElement, { refresh: refresh === 'true' });
   }
+
+  @Get('heroes/:actorId')
+  @ApiOperation({
+    summary: 'Get hero economy balances (verified, testDelta, effective) from Lemon Economy',
+  })
+  @ApiParam({ name: 'actorId', example: 'actor-berkhoven' })
+  @ApiQuery({ name: 'includeTest', required: false, type: Boolean })
+  getHeroBalance(
+    @Param('actorId') actorId: string,
+    @Query('includeTest') includeTest?: string,
+  ) {
+    return this.economy.getHeroBalance(actorId, { includeTest: includeTest === 'true' });
+  }
 }

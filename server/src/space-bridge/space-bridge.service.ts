@@ -49,7 +49,7 @@ export class SpaceBridgeService {
 
   async getHeroSpacePath(
     idOrHandle: string,
-    query?: { epochId?: string },
+    query?: { epochId?: string; includeTest?: boolean },
   ): Promise<HeroicPathResponseDto & SpaceBridgeStatus> {
     const actorId = await this.resolveCanonicalActorId(idOrHandle);
     try {
@@ -84,7 +84,7 @@ export class SpaceBridgeService {
 
   async getHeroSpaceProgression(
     idOrHandle: string,
-    query?: { limit?: number },
+    query?: { limit?: number; includeTest?: boolean },
   ): Promise<HeroProgressionDto & SpaceBridgeStatus> {
     const actorId = await this.resolveCanonicalActorId(idOrHandle);
     try {
@@ -110,10 +110,13 @@ export class SpaceBridgeService {
     }
   }
 
-  async getHeroSpaceZones(idOrHandle: string): Promise<HeroZonesBridgeResponse> {
+  async getHeroSpaceZones(
+    idOrHandle: string,
+    query?: { includeTest?: boolean },
+  ): Promise<HeroZonesBridgeResponse> {
     const actorId = await this.resolveCanonicalActorId(idOrHandle);
     try {
-      const zones = await this.client.listHeroZones(actorId);
+      const zones = await this.client.listHeroZones(actorId, query);
       return { actorId, zones, baseUrl: this.baseUrl, spaceConnected: true };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -132,6 +135,7 @@ export class SpaceBridgeService {
     zoneId?: string;
     towerElement?: string;
     epochId?: string;
+    includeTest?: boolean;
   }): Promise<SpacePresenceMapResponseDto & SpaceBridgeStatus> {
     try {
       const [map, dbHeroes] = await Promise.all([
@@ -199,7 +203,7 @@ export class SpaceBridgeService {
 
   async getHeroSpaceAchievements(
     idOrHandle: string,
-    query?: { epochId?: string },
+    query?: { epochId?: string; includeTest?: boolean },
   ): Promise<HeroAchievementsResponseDto & SpaceBridgeStatus> {
     const actorId = await this.resolveCanonicalActorId(idOrHandle);
     try {

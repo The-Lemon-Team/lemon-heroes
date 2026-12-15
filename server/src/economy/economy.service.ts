@@ -17,6 +17,21 @@ export interface EconomyAccountPayload {
   displayName?: string | null;
   towerElement?: string | null;
   balances?: Record<string, unknown> | null;
+  verifiedBalances?: Record<string, unknown> | null;
+  testDelta?: Record<string, unknown> | null;
+  effectiveBalances?: Record<string, unknown> | null;
+}
+
+export interface HeroEconomyBalanceDto {
+  actorId: string;
+  accountId: string | null;
+  available: boolean;
+  includeTest: boolean;
+  balances: Record<string, number>;
+  verifiedBalances: Record<string, number>;
+  testDelta: Record<string, number>;
+  effectiveBalances: Record<string, number>;
+  updatedAt: string | null;
 }
 
 export interface EconomyServiceOptions {
@@ -134,6 +149,87 @@ export class EconomyService {
       snapshot.itemsByElement.get(profile.element) ??
       this.buildEmptyBalance(profile.element, true, snapshot.updatedAt)
     );
+  }
+
+  async getHeroBalance(
+    actorId: string,
+    opts?: { includeTest?: boolean },
+  ): Promise<HeroEconomyBalanceDto> {
+    const clean = actorId.trim();
+    const includeTest = Boolean(opts?.includeTest);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const qs = includeTest ? '?ownerType=CHARACTER&includeTest=true' : '?ownerType=CHARACTER';
+      const res = await this.fetchImpl(`${this.economyApiUrl}/api/economy/accounts${qs}`, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        return {
+          actorId: clean,
+          accountId: null,
+          available: false,
+          includeTest,
+          balances: {},
+          verifiedBalances: {},
+          testDelta: {},
+          effectiveBalances: {},
+          updatedAt: null,
+        };
+      }
+      const accounts = (await res.json()) as EconomyAccountPayload[];
+      const normKey = clean.toLowerCase();
+      const matched = (Array.isArray(accounts) ? accounts : []).find(
+        (a) =>
+          String(a.ownerId ?? '').toLowerCase() === normKey ||
+          String(a.id ?? '').toLowerCase() === `acc:char:${normKey}` ||
+          String(a.id ?? '').toLowerCase() === normKey,
+      );
+      const updatedAt = new Date().toISOString();
+      if (!matched) {
+        return {
+          actorId: clean,
+          accountId: `acc:char:${clean}`,
+          available: true,
+          includeTest,
+          balances: {},
+          verifiedBalances: {},
+          testDelta: {},
+          effectiveBalances: {},
+          updatedAt,
+        };
+      }
+      const balances = normalizeBalances(matched.balances);
+      const verifiedBalances = normalizeBalances(matched.verifiedBalances ?? matched.balances);
+      const testDelta = normalizeBalances(matched.testDelta);
+      const effectiveBalances = normalizeBalances(matched.effectiveBalances ?? matched.balances);
+      return {
+        actorId: clean,
+        accountId: matched.id || `acc:char:${clean}`,
+        available: true,
+        includeTest,
+        balances: includeTest ? effectiveBalances : verifiedBalances,
+        verifiedBalances,
+        testDelta,
+        effectiveBalances,
+        updatedAt,
+      };
+    } catch {
+      return {
+        actorId: clean,
+        accountId: null,
+        available: false,
+        includeTest,
+        balances: {},
+        verifiedBalances: {},
+        testDelta: {},
+        effectiveBalances: {},
+        updatedAt: null,
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private orderedTowers() {
