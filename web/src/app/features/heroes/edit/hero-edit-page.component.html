@@ -120,6 +120,51 @@
               </select>
             </label>
             <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Главная специализация (first spec)</span>
+              <select
+                [ngModel]="draft.specialization"
+                (ngModelChange)="setPrimarySpecialization($event)"
+                name="editSpecialization"
+                class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
+              >
+                <option value="">Не задана</option>
+                @for (spec of specializations; track spec) {
+                  <option [value]="spec">{{ specMeta[spec].emoji }} {{ specMeta[spec].label }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-semibold text-on-surface-variant">Формат участия (workMode)</span>
+              <select
+                [(ngModel)]="draft.workMode"
+                name="editWorkMode"
+                class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
+              >
+                <option value="">Не задан</option>
+                @for (mode of workModes; track mode) {
+                  <option [value]="mode">{{ workModeMeta[mode].emoji }} {{ workModeMeta[mode].label }}</option>
+                }
+              </select>
+            </label>
+            <div class="sm:col-span-2 flex flex-col gap-1.5">
+              <span class="font-semibold text-on-surface-variant">Вторая / смежные специализации (second spec)</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                @for (spec of specializations; track spec) {
+                  <button
+                    type="button"
+                    [disabled]="draft.specialization === spec"
+                    (click)="toggleSecondarySpecialization(spec)"
+                    class="px-2.5 py-1 rounded-xl text-[11px] font-label-ui font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    [class]="isSecondarySpecialization(spec)
+                      ? 'bg-primary text-on-primary border-primary'
+                      : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30 hover:text-on-surface'"
+                  >
+                    {{ specMeta[spec].emoji }} {{ specMeta[spec].shortLabel }}
+                  </button>
+                }
+              </div>
+            </div>
+            <label class="flex flex-col gap-1">
               <span class="font-semibold text-on-surface-variant">Эпоха (era)</span>
               <input type="text" [(ngModel)]="draft.era" name="editEra" placeholder="напр. cyberpunk, cyber-nature" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />
             </label>

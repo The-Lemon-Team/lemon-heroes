@@ -83,6 +83,51 @@
           </label>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Главная специализация (first spec)</span>
+            <select
+              [ngModel]="specialization"
+              (ngModelChange)="setPrimarySpecialization($event)"
+              class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
+            >
+              @for (spec of specializations; track spec) {
+                <option [value]="spec">{{ specMeta[spec].emoji }} {{ specMeta[spec].label }}</option>
+              }
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-semibold text-on-surface-variant">Формат участия (workMode)</span>
+            <select
+              [(ngModel)]="workMode"
+              class="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface"
+            >
+              @for (mode of workModes; track mode) {
+                <option [value]="mode">{{ workModeMeta[mode].emoji }} {{ workModeMeta[mode].label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <span class="font-semibold text-on-surface-variant">Смежные специализации (second spec)</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            @for (spec of specializations; track spec) {
+              <button
+                type="button"
+                [disabled]="specialization === spec"
+                (click)="toggleSecondarySpecialization(spec)"
+                class="px-2 py-1 rounded-xl text-[11px] font-label-ui font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                [class]="isSecondarySpecialization(spec)
+                  ? 'bg-primary text-on-primary border-primary'
+                  : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30'"
+              >
+                {{ specMeta[spec].emoji }} {{ specMeta[spec].shortLabel }}
+              </button>
+            }
+          </div>
+        </div>
+
         <label class="flex flex-col gap-1">
           <span class="font-semibold text-on-surface-variant">Цитата</span>
           <input type="text" [(ngModel)]="quote" placeholder="Фраза-визитка персонажа" class="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface" />

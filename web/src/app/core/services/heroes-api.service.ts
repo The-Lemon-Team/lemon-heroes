@@ -25,6 +25,8 @@ import {
   HeroPostDto,
   HeroRelationDto,
   HeroRelationType,
+  HeroSpecialization,
+  HeroWorkMode,
   ListPortfolioQuery,
   registerRealHeroAvatars,
   ShowcaseAssetIntent,
@@ -127,12 +129,20 @@ export class HeroesApiService {
   async loadHeroes(query?: {
     tower?: string;
     category?: string;
+    specialization?: HeroSpecialization | string;
+    workMode?: HeroWorkMode | string;
     search?: string;
     includeArchived?: boolean;
     status?: 'ACTIVE' | 'ARCHIVED' | 'ALL';
   }): Promise<HeroCardProfileDto[]> {
     const isUnfiltered =
-      !query?.tower && !query?.category && !query?.search && !query?.includeArchived && !query?.status;
+      !query?.tower &&
+      !query?.category &&
+      !query?.specialization &&
+      !query?.workMode &&
+      !query?.search &&
+      !query?.includeArchived &&
+      !query?.status;
     if (isUnfiltered && this.defaultLoadInFlight) {
       return this.defaultLoadInFlight;
     }
@@ -142,6 +152,8 @@ export class HeroesApiService {
       let params = new HttpParams();
       if (query?.tower) params = params.set('tower', query.tower);
       if (query?.category) params = params.set('category', query.category);
+      if (query?.specialization) params = params.set('specialization', query.specialization);
+      if (query?.workMode) params = params.set('workMode', query.workMode);
       if (query?.search) params = params.set('search', query.search);
       if (query?.includeArchived) params = params.set('includeArchived', 'true');
       if (query?.status) params = params.set('status', query.status);
@@ -260,10 +272,18 @@ export class HeroesApiService {
 
   async updateHero(
     idOrHandle: string,
-    payload: Partial<Omit<HeroCardProfileDto, 'tower' | 'engineeringRole' | 'everydayRole'>> & {
+    payload: Partial<
+      Omit<
+        HeroCardProfileDto,
+        'tower' | 'engineeringRole' | 'everydayRole' | 'specialization' | 'secondarySpecializations' | 'workMode'
+      >
+    > & {
       tower?: ArenaTower | null;
       engineeringRole?: string | null;
       everydayRole?: string | null;
+      specialization?: HeroSpecialization | null;
+      secondarySpecializations?: HeroSpecialization[];
+      workMode?: HeroWorkMode | null;
     },
   ): Promise<HeroCardProfileDto> {
     const updated = await firstValueFrom(

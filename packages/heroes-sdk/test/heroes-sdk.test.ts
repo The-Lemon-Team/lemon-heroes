@@ -68,6 +68,18 @@ test('matchHeroesForTask ranks heroes for engineering/tower tasks', () => {
     limit: 3,
   });
   assert.ok(ansyMatches.some((m) => m.actor.id === 'actor-ansy'));
+
+  const devs = filterHeroCards(ACTORS_SEED, { specialization: 'DEVELOPER' });
+  assert.ok(devs.some((a) => a.id === 'actor-lemon-coder'));
+  assert.ok(devs.some((a) => a.id === 'actor-berkhoven'));
+  // Primary DEVELOPER ranks before secondary DEVELOPER (e.g., actor-professor has ARCHITECT primary + DEVELOPER secondary)
+  const coderIdx = devs.findIndex((a) => a.id === 'actor-lemon-coder');
+  const profIdx = devs.findIndex((a) => a.id === 'actor-professor');
+  assert.ok(coderIdx !== -1 && profIdx !== -1 && coderIdx < profIdx);
+
+  const advisors = filterHeroCards(ACTORS_SEED, { workMode: 'ADVISOR' });
+  assert.ok(advisors.some((a) => a.id === 'actor-baron'));
+  assert.ok(!advisors.some((a) => a.id === 'actor-lemon-coder'));
 });
 
 test('resolveHeroAvatarImageUrl resolves canonical Alisa avatar, thumb variant, signed URLs, and SVG fallback', () => {

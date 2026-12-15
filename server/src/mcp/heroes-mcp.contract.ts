@@ -46,6 +46,16 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
       properties: {
         category: { type: 'string', description: 'Hero category filter (HUMAN, MYTHIC, CYBER, SAGE).' },
         tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'], description: 'Filter by Space Tower.' },
+        specialization: {
+          type: 'string',
+          enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER'],
+          description: 'Filter by primary or secondary employee specialization.',
+        },
+        workMode: {
+          type: 'string',
+          enum: ['LEAD', 'EXECUTOR', 'ADVISOR', 'REVIEWER'],
+          description: 'Filter by collaboration/dialogue mode.',
+        },
         guildRank: {
           type: 'string',
           enum: ['INITIATE', 'ADEPT', 'VETERAN', 'MENTOR', 'MASTER'],
@@ -87,6 +97,18 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         category: { type: 'string', enum: ['HUMAN', 'MYTHIC', 'CYBER', 'SAGE'], default: 'CYBER' },
         categoryLabel: { type: 'string', description: 'Human-readable category badge.' },
         tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
+        specialization: {
+          type: 'string',
+          enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER'],
+        },
+        secondarySpecializations: {
+          type: 'array',
+          items: { type: 'string' },
+        },
+        workMode: {
+          type: 'string',
+          enum: ['LEAD', 'EXECUTOR', 'ADVISOR', 'REVIEWER'],
+        },
         avatarIcon: { type: 'string', default: 'alisa' },
         avatarImageUrl: { type: 'string', description: 'Optional real image avatar URL.' },
         accentColor: { type: 'string', enum: ['amber', 'emerald', 'indigo', 'rose', 'cyan', 'violet'], default: 'violet' },
@@ -140,6 +162,17 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         favoriteDesire: { type: 'string' },
         affinities: { type: 'array', items: { type: 'string' } },
         tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'], nullable: true },
+        specialization: {
+          type: 'string',
+          enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER'],
+          nullable: true,
+        },
+        secondarySpecializations: { type: 'array', items: { type: 'string' } },
+        workMode: {
+          type: 'string',
+          enum: ['LEAD', 'EXECUTOR', 'ADVISOR', 'REVIEWER'],
+          nullable: true,
+        },
         engineeringRole: { type: 'string', nullable: true },
         everydayRole: { type: 'string', nullable: true },
         workConditions: { type: 'array', items: { type: 'string' } },
@@ -160,6 +193,8 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         task: { type: 'string', description: 'Task title or description.' },
         requiredSkills: { type: 'array', items: { type: 'string' } },
         requiredConditions: { type: 'array', items: { type: 'string' } },
+        requiredSpecializations: { type: 'array', items: { type: 'string' } },
+        workMode: { type: 'string', enum: ['LEAD', 'EXECUTOR', 'ADVISOR', 'REVIEWER'] },
         tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
         limit: { type: 'number', minimum: 1, maximum: 24, default: 5 },
       },

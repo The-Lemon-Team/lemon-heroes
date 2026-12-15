@@ -35,18 +35,46 @@ describe('TowerMembersListComponent', () => {
     expect(el.querySelectorAll('li').length).toBe(0);
   });
 
-  it('renders compact social member chips with links and tooltips', () => {
+  it('renders compact social member chips with links, specialization icons, and hover card popup', () => {
     const fixture = TestBed.createComponent(TowerMembersListComponent);
-    const heroes = [makeHero(1), makeHero(2), makeHero(3)];
+    const heroes: TowerMemberItem[] = [
+      {
+        ...makeHero(1),
+        specialization: 'DEVELOPER',
+        workMode: 'EXECUTOR',
+        quote: 'Чистый код и быстрые стримы!',
+        skills: [
+          {
+            id: 'ts-arch',
+            name: 'TypeScript',
+            category: 'ENGINEERING',
+            level: 5,
+            tags: ['ts'],
+            isPrimary: true,
+          },
+        ],
+      },
+      makeHero(2),
+      makeHero(3),
+    ];
     fixture.componentRef.setInput('heroes', heroes);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
     const links = Array.from(el.querySelectorAll('a'));
     expect(links.length).toBe(3);
-    expect(links[0].textContent?.trim()).toBe('Герой 1');
+    expect(links[0].textContent).toContain('Герой 1');
     expect(links[0].getAttribute('href')).toBe('/heroes/hero-1');
-    expect(links[0].getAttribute('title')).toBe('Герой 1 · Ранг 1 · Роль 1');
+
+    // Trigger focusin to open hover card immediately without waiting for hover timer
+    links[0].dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    fixture.detectChanges();
+
+    const popover = el.querySelector('[data-testid="tower-member-hover-card"]') as HTMLElement;
+    expect(popover).toBeTruthy();
+    expect(popover.textContent).toContain('Программист');
+    expect(popover.textContent).toContain('Чистый код и быстрые стримы!');
+    expect(popover.textContent).toContain('TypeScript [5/5]');
   });
 
   it('collapses overflow above 12 heroes and toggles expansion', () => {

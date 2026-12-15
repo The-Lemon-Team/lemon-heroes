@@ -2,6 +2,8 @@ export interface HeroesMcpBackend {
   listHeroes(query?: {
     category?: string;
     tower?: string;
+    specialization?: string;
+    workMode?: string;
     guildRank?: string;
     skill?: string;
     search?: string;
@@ -56,6 +58,8 @@ export async function executeHeroesMcpTool(
       const heroes = await backend.listHeroes({
         category: args.category ? String(args.category) : undefined,
         tower: args.tower ? String(args.tower) : undefined,
+        specialization: args.specialization ? String(args.specialization) : undefined,
+        workMode: args.workMode ? String(args.workMode) : undefined,
         guildRank: args.guildRank ? String(args.guildRank) : undefined,
         skill: args.skill ? String(args.skill) : undefined,
         search: args.search ? String(args.search) : undefined,
@@ -69,6 +73,9 @@ export async function executeHeroesMcpTool(
         title: h.title,
         category: h.category,
         tower: h.tower ?? null,
+        specialization: h.specialization ?? null,
+        secondarySpecializations: h.secondarySpecializations ?? [],
+        workMode: h.workMode ?? null,
         guildRank: h.guildRank ?? 'INITIATE',
         rankLabel: h.rankLabel ?? null,
         avatarIcon: h.avatarIcon,
@@ -95,6 +102,10 @@ export async function executeHeroesMcpTool(
         task: args.task ? String(args.task) : undefined,
         requiredSkills: Array.isArray(args.requiredSkills) ? args.requiredSkills : undefined,
         requiredConditions: Array.isArray(args.requiredConditions) ? args.requiredConditions : undefined,
+        requiredSpecializations: Array.isArray(args.requiredSpecializations)
+          ? args.requiredSpecializations
+          : undefined,
+        workMode: args.workMode ? String(args.workMode) : undefined,
         tower: args.tower ? String(args.tower) : undefined,
         limit: args.limit !== undefined ? Number(args.limit) : undefined,
       });

@@ -27,10 +27,15 @@ import {
   HeroPhraseItemDto,
   HeroPhraseKind,
   HeroSampleVoicesDto,
+  HeroSpecialization,
+  HeroWorkMode,
   isValidGuildRank,
   ListHeroesQuery,
   matchHeroesForTask,
   normalizeGuildRank,
+  normalizeHeroSpecialization,
+  normalizeHeroWorkMode,
+  normalizeSecondarySpecializations,
 } from '@lemon/heroes-sdk';
 import { DatabaseService } from '../database/database.service';
 import { HeroesBusService } from '../events/heroes-bus.service';
@@ -153,14 +158,16 @@ export class HeroesService implements OnModuleInit {
             id, handle, flow_id, owner_profile_id, name, title, category, category_label,
             avatar_icon, avatar_image_url, accent_color, rank_label, guild_rank, quote, paradox_philosophy,
             favorite_desire, affinities, skills, sample_voices,
-            tower, engineering_role, everyday_role, work_conditions,
+            tower, specialization, secondary_specializations, work_mode,
+            engineering_role, everyday_role, work_conditions,
             is_lead, is_canonical, visibility
           ) VALUES (
             $1, $2, $3, $4::uuid, $5, $6, $7, $8,
             $9, $10, $11, $12, $13, $14, $15,
             $16, $17, $18::jsonb, $19::jsonb,
             $20, $21, $22, $23,
-            $24, TRUE, 'PUBLIC'
+            $24, $25, $26,
+            $27, TRUE, 'PUBLIC'
           )
           ON CONFLICT (id) DO UPDATE SET
             title = EXCLUDED.title,
@@ -182,6 +189,13 @@ export class HeroesService implements OnModuleInit {
             END,
             affinities = EXCLUDED.affinities,
             tower = COALESCE(heroes.tower, EXCLUDED.tower),
+            specialization = COALESCE(heroes.specialization, EXCLUDED.specialization),
+            secondary_specializations = CASE
+              WHEN array_length(heroes.secondary_specializations, 1) IS NULL
+              THEN EXCLUDED.secondary_specializations
+              ELSE heroes.secondary_specializations
+            END,
+            work_mode = COALESCE(heroes.work_mode, EXCLUDED.work_mode),
             guild_rank = CASE
               WHEN heroes.guild_rank IS NULL OR heroes.guild_rank = ''
                 OR (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
@@ -288,6 +302,9 @@ export class HeroesService implements OnModuleInit {
           JSON.stringify(actor.skills ?? []),
           JSON.stringify(actor.sampleVoices),
           actor.tower ?? null,
+          actor.specialization ?? null,
+          actor.secondarySpecializations ?? [],
+          actor.workMode ?? null,
           actor.engineeringRole ?? null,
           actor.everydayRole ?? null,
           actor.workConditions ?? [],
@@ -363,6 +380,25 @@ export class HeroesService implements OnModuleInit {
       skills:
         Array.isArray(row.skills) && row.skills.length > 0 ? row.skills : seed?.skills ?? [],
       ...(row.tower || seed?.tower ? { tower: (row.tower || seed?.tower) as ArenaTower } : {}),
+      ...(normalizeHeroSpecialization(row.specialization) ?? seed?.specialization
+        ? {
+            specialization:
+              normalizeHeroSpecialization(row.specialization) ?? seed?.specialization,
+          }
+        : {}),
+      ...(Array.isArray(row.secondarySpecializations) && row.secondarySpecializations.length > 0
+        ? {
+            secondarySpecializations: normalizeSecondarySpecializations(
+              row.secondarySpecializations,
+              normalizeHeroSpecialization(row.specialization) ?? seed?.specialization,
+            ),
+          }
+        : seed?.secondarySpecializations?.length
+          ? { secondarySpecializations: seed.secondarySpecializations }
+          : {}),
+      ...(normalizeHeroWorkMode(row.workMode) ?? seed?.workMode
+        ? { workMode: normalizeHeroWorkMode(row.workMode) ?? seed?.workMode }
+        : {}),
       ...(row.engineeringRole || seed?.engineeringRole
         ? { engineeringRole: row.engineeringRole || seed?.engineeringRole }
         : {}),
@@ -451,7 +487,10 @@ export class HeroesService implements OnModuleInit {
             COALESCE(affinities, '{}'::text[]) AS affinities,
             COALESCE(skills, '[]'::jsonb) AS skills,
             sample_voices AS "sampleVoices",
-            tower, engineering_role AS "engineeringRole", everyday_role AS "everydayRole",
+            tower, specialization,
+            COALESCE(secondary_specializations, '{}'::text[]) AS "secondarySpecializations",
+            work_mode AS "workMode",
+            engineering_role AS "engineeringRole", everyday_role AS "everydayRole",
             COALESCE(work_conditions, '{}'::text[]) AS "workConditions",
             era, visibility, is_lead AS "isLead", is_canonical AS "isCanonical",
             COALESCE(status, 'ACTIVE') AS status, archived_at AS "archivedAt", archived_reason AS "archivedReason",
@@ -498,7 +537,10 @@ export class HeroesService implements OnModuleInit {
             COALESCE(affinities, '{}'::text[]) AS affinities,
             COALESCE(skills, '[]'::jsonb) AS skills,
             sample_voices AS "sampleVoices",
-            tower, engineering_role AS "engineeringRole", everyday_role AS "everydayRole",
+            tower, specialization,
+            COALESCE(secondary_specializations, '{}'::text[]) AS "secondarySpecializations",
+            work_mode AS "workMode",
+            engineering_role AS "engineeringRole", everyday_role AS "everydayRole",
             COALESCE(work_conditions, '{}'::text[]) AS "workConditions",
             era, visibility, is_lead AS "isLead", is_canonical AS "isCanonical",
             COALESCE(status, 'ACTIVE') AS status, archived_at AS "archivedAt", archived_reason AS "archivedReason",
@@ -561,6 +603,13 @@ export class HeroesService implements OnModuleInit {
       ? (dto.tower.toUpperCase() as ArenaTower)
       : undefined;
 
+    const specialization = normalizeHeroSpecialization(dto.specialization) ?? undefined;
+    const secondarySpecializations = normalizeSecondarySpecializations(
+      dto.secondarySpecializations,
+      specialization,
+    );
+    const workMode = normalizeHeroWorkMode(dto.workMode) ?? undefined;
+
     const guildRank: GuildRank =
       dto.guildRank !== undefined && isValidGuildRank(dto.guildRank) && caller?.isAdmin
         ? (dto.guildRank.trim().toUpperCase() as GuildRank)
@@ -590,6 +639,9 @@ export class HeroesService implements OnModuleInit {
         : [],
       skills: [],
       ...(tower ? { tower } : {}),
+      ...(specialization ? { specialization } : {}),
+      ...(secondarySpecializations.length > 0 ? { secondarySpecializations } : {}),
+      ...(workMode ? { workMode } : {}),
       ...(dto.engineeringRole?.trim() ? { engineeringRole: dto.engineeringRole.trim() } : {}),
       ...(dto.everydayRole?.trim() ? { everydayRole: dto.everydayRole.trim() } : {}),
       ...(Array.isArray(dto.workConditions) ? { workConditions: dto.workConditions } : {}),
@@ -615,14 +667,16 @@ export class HeroesService implements OnModuleInit {
             id, handle, flow_id, owner_profile_id, name, title, category, category_label,
             avatar_icon, avatar_image_url, accent_color, rank_label, guild_rank, quote, paradox_philosophy,
             favorite_desire, affinities, skills, sample_voices,
-            tower, engineering_role, everyday_role, work_conditions,
+            tower, specialization, secondary_specializations, work_mode,
+            engineering_role, everyday_role, work_conditions,
             era, visibility, is_lead, is_canonical
           ) VALUES (
             $1, $2, $3, $4::uuid, $5, $6, $7, $8,
             $9, $10, $11, $12, $13, $14, $15,
             $16, $17, $18::jsonb, $19::jsonb,
             $20, $21, $22, $23,
-            $24, $25, $26, FALSE
+            $24, $25, $26,
+            $27, $28, $29, FALSE
           )
         `,
         [
@@ -646,6 +700,9 @@ export class HeroesService implements OnModuleInit {
           JSON.stringify(record.skills ?? []),
           JSON.stringify(record.sampleVoices),
           record.tower ?? null,
+          record.specialization ?? null,
+          record.secondarySpecializations ?? [],
+          record.workMode ?? null,
           record.engineeringRole ?? null,
           record.everydayRole ?? null,
           record.workConditions ?? [],
@@ -718,6 +775,19 @@ export class HeroesService implements OnModuleInit {
 
     const rankComment = dto.rankComment?.trim() || '';
 
+    const nextSpecialization: HeroSpecialization | undefined =
+      dto.specialization !== undefined
+        ? (normalizeHeroSpecialization(dto.specialization) ?? undefined)
+        : existing.specialization;
+    const nextSecondarySpecs: HeroSpecialization[] =
+      dto.secondarySpecializations !== undefined
+        ? normalizeSecondarySpecializations(dto.secondarySpecializations, nextSpecialization)
+        : normalizeSecondarySpecializations(existing.secondarySpecializations, nextSpecialization);
+    const nextWorkMode: HeroWorkMode | undefined =
+      dto.workMode !== undefined
+        ? (normalizeHeroWorkMode(dto.workMode) ?? undefined)
+        : existing.workMode;
+
     const next: HeroCardProfileDto = {
       ...existing,
       ...(dto.name !== undefined ? { name: dto.name.trim() || existing.name } : {}),
@@ -738,6 +808,9 @@ export class HeroesService implements OnModuleInit {
       ...(dto.favoriteDesire !== undefined ? { favoriteDesire: dto.favoriteDesire.trim() } : {}),
       ...(dto.affinities !== undefined ? { affinities: dto.affinities } : {}),
       ...(dto.tower !== undefined ? { tower: dto.tower ?? undefined } : {}),
+      specialization: nextSpecialization,
+      secondarySpecializations: nextSecondarySpecs,
+      workMode: nextWorkMode,
       ...(dto.engineeringRole !== undefined ? { engineeringRole: dto.engineeringRole ?? undefined } : {}),
       ...(dto.everydayRole !== undefined ? { everydayRole: dto.everydayRole ?? undefined } : {}),
       ...(dto.workConditions !== undefined ? { workConditions: dto.workConditions } : {}),
@@ -769,13 +842,16 @@ export class HeroesService implements OnModuleInit {
             favorite_desire = $12,
             affinities = $13,
             tower = $14,
-            engineering_role = $15,
-            everyday_role = $16,
-            work_conditions = $17,
-            era = $18,
-            visibility = $19,
-            is_lead = $20,
-            sample_voices = $21::jsonb,
+            specialization = $15,
+            secondary_specializations = $16,
+            work_mode = $17,
+            engineering_role = $18,
+            everyday_role = $19,
+            work_conditions = $20,
+            era = $21,
+            visibility = $22,
+            is_lead = $23,
+            sample_voices = $24::jsonb,
             updated_at = NOW()
           WHERE id = $1
         `,
@@ -794,6 +870,9 @@ export class HeroesService implements OnModuleInit {
           next.favoriteDesire,
           next.affinities,
           next.tower ?? null,
+          next.specialization ?? null,
+          next.secondarySpecializations ?? [],
+          next.workMode ?? null,
           next.engineeringRole ?? null,
           next.everydayRole ?? null,
           next.workConditions ?? [],
@@ -823,6 +902,9 @@ export class HeroesService implements OnModuleInit {
     checkField('цитата', existing.quote, next.quote);
     checkField('философия', existing.paradoxPhilosophy, next.paradoxPhilosophy);
     checkField('цель', existing.favoriteDesire, next.favoriteDesire);
+    checkField('специализация', existing.specialization, next.specialization);
+    checkField('смежные роли', existing.secondarySpecializations, next.secondarySpecializations);
+    checkField('формат участия', existing.workMode, next.workMode);
     checkField('инженерная роль', existing.engineeringRole, next.engineeringRole);
     checkField('роль в мире', existing.everydayRole, next.everydayRole);
     checkField('эпоха', existing.era, next.era);

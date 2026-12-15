@@ -12,7 +12,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { CharacterShowcaseResponseDto, HeroLevelSummaryDto } from '@lemon/heroes-sdk';
+import {
+  HERO_SPECIALIZATION_META,
+  HERO_WORK_MODE_META,
+  type CharacterShowcaseResponseDto,
+  type HeroLevelSummaryDto,
+} from '@lemon/heroes-sdk';
 import { getAccentPillClasses, getHeroRankBadge } from '../../../core/utils/hero-ui.utils';
 import { ActorAvatarComponent } from '../../../shared/components/actor-avatar.component';
 
@@ -49,6 +54,8 @@ export class CharacterShowcaseHeroHeaderComponent {
 
   protected readonly getAccentPillClasses = getAccentPillClasses;
   protected readonly getHeroRankBadge = getHeroRankBadge;
+  protected readonly specMeta = HERO_SPECIALIZATION_META;
+  protected readonly workModeMeta = HERO_WORK_MODE_META;
 
   private readonly pinnedActorId = signal<string | null>(null);
   private readonly hoveredActorId = signal<string | null>(null);

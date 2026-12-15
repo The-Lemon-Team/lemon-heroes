@@ -5,6 +5,8 @@ import type {
   GuildRank,
   HeroCardProfileDto,
   HeroPhraseItemDto,
+  HeroSpecialization,
+  HeroWorkMode,
 } from '@lemon/heroes-sdk';
 
 export interface HeroEditDraft {
@@ -15,6 +17,9 @@ export interface HeroEditDraft {
   category: ArenaActorCategory;
   categoryLabel: string;
   tower: '' | ArenaTower;
+  specialization: '' | HeroSpecialization;
+  secondarySpecializations: HeroSpecialization[];
+  workMode: '' | HeroWorkMode;
   era: string;
   accentColor: ArenaAccentColor;
   avatarIcon: string;
@@ -41,6 +46,9 @@ export function createEmptyHeroEditDraft(): HeroEditDraft {
     category: 'HUMAN',
     categoryLabel: '',
     tower: '',
+    specialization: '',
+    secondarySpecializations: [],
+    workMode: '',
     era: '',
     accentColor: 'violet',
     avatarIcon: 'alexey',
@@ -89,6 +97,9 @@ export function heroProfileToEditDraft(hero: HeroCardProfileDto): HeroEditDraft 
     category: hero.category ?? 'HUMAN',
     categoryLabel: hero.categoryLabel ?? '',
     tower: hero.tower ?? '',
+    specialization: hero.specialization ?? '',
+    secondarySpecializations: [...(hero.secondarySpecializations ?? [])],
+    workMode: hero.workMode ?? '',
     era: hero.era ?? '',
     accentColor: hero.accentColor ?? 'violet',
     avatarIcon: hero.avatarIcon ?? 'alexey',
@@ -134,6 +145,11 @@ export function editDraftToUpdatePayload(draft: HeroEditDraft, previousRank?: Gu
     category: draft.category,
     categoryLabel: draft.categoryLabel.trim(),
     tower: draft.tower || null,
+    specialization: draft.specialization || null,
+    secondarySpecializations: draft.specialization
+      ? (draft.secondarySpecializations ?? []).filter((s) => s !== draft.specialization)
+      : [...(draft.secondarySpecializations ?? [])],
+    workMode: draft.workMode || null,
     era: draft.era.trim() || null,
     accentColor: draft.accentColor,
     avatarIcon: draft.avatarIcon.trim() || 'alexey',

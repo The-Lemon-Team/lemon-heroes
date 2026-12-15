@@ -38,6 +38,8 @@ export class HeroesController {
   @ApiQuery({ name: 'category', required: false })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'tower', required: false, enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] })
+  @ApiQuery({ name: 'specialization', required: false, enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER'] })
+  @ApiQuery({ name: 'workMode', required: false, enum: ['LEAD', 'EXECUTOR', 'ADVISOR', 'REVIEWER'] })
   @ApiQuery({ name: 'guildRank', required: false, enum: ['INITIATE', 'ADEPT', 'VETERAN', 'MENTOR', 'MASTER'] })
   @ApiQuery({ name: 'isLead', required: false, type: Boolean })
   @ApiQuery({ name: 'skill', required: false })
@@ -47,6 +49,8 @@ export class HeroesController {
     @Query('category') category?: string,
     @Query('search') search?: string,
     @Query('tower') tower?: string,
+    @Query('specialization') specialization?: string,
+    @Query('workMode') workMode?: string,
     @Query('guildRank') guildRank?: string,
     @Query('isLead') isLead?: string,
     @Query('skill') skill?: string,
@@ -57,6 +61,8 @@ export class HeroesController {
       category,
       search,
       tower,
+      specialization,
+      workMode,
       guildRank: guildRank as any,
       isLead,
       skill,
@@ -77,14 +83,18 @@ export class HeroesController {
   }
 
   @Get('match')
-  @ApiOperation({ summary: 'Recommend and rank heroes for a task based on skills and conditions' })
+  @ApiOperation({ summary: 'Recommend and rank heroes for a task based on skills, specializations, and conditions' })
   @ApiQuery({ name: 'task', required: false })
   @ApiQuery({ name: 'skills', required: false })
+  @ApiQuery({ name: 'specializations', required: false })
+  @ApiQuery({ name: 'workMode', required: false, enum: ['LEAD', 'EXECUTOR', 'ADVISOR', 'REVIEWER'] })
   @ApiQuery({ name: 'tower', required: false, enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   matchByQuery(
     @Query('task') task?: string,
     @Query('skills') skills?: string,
+    @Query('specializations') specializations?: string,
+    @Query('workMode') workMode?: string,
     @Query('tower') tower?: ArenaTower,
     @Query('limit') limit?: string,
   ) {
@@ -94,9 +104,17 @@ export class HeroesController {
           .map((s) => s.trim())
           .filter(Boolean)
       : undefined;
+    const requiredSpecializations = specializations
+      ? (specializations
+          .split(',')
+          .map((s) => s.trim().toUpperCase())
+          .filter(Boolean) as any)
+      : undefined;
     return this.heroesService.matchForTask({
       task,
       requiredSkills,
+      requiredSpecializations,
+      workMode: workMode as any,
       tower,
       limit: limit ? Number(limit) : undefined,
     });

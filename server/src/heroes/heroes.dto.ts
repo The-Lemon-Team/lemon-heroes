@@ -7,8 +7,17 @@ import type {
   ArenaTower,
   GuildRank,
   HeroPhraseItemDto,
+  HeroSpecialization,
+  HeroWorkMode,
 } from '@lemon/heroes-sdk';
-import { GUILD_RANK_ORDER } from '@lemon/heroes-sdk';
+import {
+  GUILD_RANK_ORDER,
+  HERO_SPECIALIZATIONS,
+  HERO_WORK_MODES,
+} from '@lemon/heroes-sdk';
+
+export const VALID_SPECIALIZATIONS: HeroSpecialization[] = [...HERO_SPECIALIZATIONS];
+export const VALID_WORK_MODES: HeroWorkMode[] = [...HERO_WORK_MODES];
 
 export const VALID_SKILL_CATEGORIES: ActorSkillCategory[] = [
   'ENGINEERING',
@@ -79,6 +88,15 @@ export class CreateHeroDto {
   @ApiPropertyOptional({ enum: VALID_TOWERS })
   tower?: ArenaTower;
 
+  @ApiPropertyOptional({ enum: VALID_SPECIALIZATIONS, description: 'Primary employee specialization' })
+  specialization?: HeroSpecialization;
+
+  @ApiPropertyOptional({ type: [String], enum: VALID_SPECIALIZATIONS, description: 'Secondary specializations' })
+  secondarySpecializations?: HeroSpecialization[];
+
+  @ApiPropertyOptional({ enum: VALID_WORK_MODES, description: 'Dialogue & collaboration mode (LEAD, EXECUTOR, ADVISOR, REVIEWER)' })
+  workMode?: HeroWorkMode;
+
   @ApiPropertyOptional()
   engineeringRole?: string;
 
@@ -142,6 +160,15 @@ export class UpdateHeroDto {
 
   @ApiPropertyOptional({ enum: VALID_TOWERS, nullable: true })
   tower?: ArenaTower | null;
+
+  @ApiPropertyOptional({ enum: VALID_SPECIALIZATIONS, nullable: true })
+  specialization?: HeroSpecialization | null;
+
+  @ApiPropertyOptional({ type: [String], enum: VALID_SPECIALIZATIONS })
+  secondarySpecializations?: HeroSpecialization[];
+
+  @ApiPropertyOptional({ enum: VALID_WORK_MODES, nullable: true })
+  workMode?: HeroWorkMode | null;
 
   @ApiPropertyOptional({ nullable: true })
   engineeringRole?: string | null;
@@ -214,6 +241,12 @@ export class MatchActorsForTaskDto {
 
   @ApiPropertyOptional({ type: [String] })
   requiredConditions?: string[];
+
+  @ApiPropertyOptional({ type: [String], enum: VALID_SPECIALIZATIONS })
+  requiredSpecializations?: HeroSpecialization[];
+
+  @ApiPropertyOptional({ enum: VALID_WORK_MODES })
+  workMode?: HeroWorkMode;
 
   @ApiPropertyOptional({ enum: VALID_TOWERS })
   tower?: ArenaTower;

@@ -4,10 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ALL_HERO_AVATAR_SVGS,
+  HERO_SPECIALIZATIONS,
+  HERO_SPECIALIZATION_META,
+  HERO_WORK_MODES,
+  HERO_WORK_MODE_META,
   type ArenaAccentColor,
   type ArenaActorCategory,
   type ArenaTower,
   type HeroCardProfileDto,
+  type HeroSpecialization,
 } from '@lemon/heroes-sdk';
 import { HeroesApiService } from '../../../core/services/heroes-api.service';
 import { ProfileService } from '../../../core/services/profile.service';
@@ -76,6 +81,31 @@ export class HeroEditPageComponent implements OnInit {
   ];
   readonly accentColors: ArenaAccentColor[] = ['violet', 'amber', 'emerald', 'indigo', 'rose', 'cyan'];
   readonly avatarKeys = Object.keys(ALL_HERO_AVATAR_SVGS).sort();
+  readonly specializations = HERO_SPECIALIZATIONS;
+  readonly specMeta = HERO_SPECIALIZATION_META;
+  readonly workModes = HERO_WORK_MODES;
+  readonly workModeMeta = HERO_WORK_MODE_META;
+
+  setPrimarySpecialization(spec: '' | HeroSpecialization): void {
+    this.draft.specialization = spec;
+    if (spec) {
+      this.draft.secondarySpecializations = (this.draft.secondarySpecializations ?? []).filter(
+        (item) => item !== spec,
+      );
+    }
+  }
+
+  isSecondarySpecialization(spec: HeroSpecialization): boolean {
+    return (this.draft.secondarySpecializations ?? []).includes(spec);
+  }
+
+  toggleSecondarySpecialization(spec: HeroSpecialization): void {
+    if (this.draft.specialization === spec) return;
+    const current = this.draft.secondarySpecializations ?? [];
+    this.draft.secondarySpecializations = current.includes(spec)
+      ? current.filter((item) => item !== spec)
+      : [...current, spec];
+  }
 
   ngOnInit(): void {
     this.route.paramMap

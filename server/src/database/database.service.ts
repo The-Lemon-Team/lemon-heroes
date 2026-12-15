@@ -108,6 +108,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         skills JSONB NOT NULL DEFAULT '[]'::jsonb,
         sample_voices JSONB NOT NULL DEFAULT '{}'::jsonb,
         tower TEXT,
+        specialization TEXT,
+        secondary_specializations TEXT[] NOT NULL DEFAULT '{}'::text[],
+        work_mode TEXT,
         engineering_role TEXT,
         everyday_role TEXT,
         work_conditions TEXT[] NOT NULL DEFAULT '{}'::text[],
@@ -123,7 +126,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       ALTER TABLE heroes ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE';
       ALTER TABLE heroes ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
       ALTER TABLE heroes ADD COLUMN IF NOT EXISTS archived_reason TEXT;
+      ALTER TABLE heroes ADD COLUMN IF NOT EXISTS specialization TEXT;
+      ALTER TABLE heroes ADD COLUMN IF NOT EXISTS secondary_specializations TEXT[] NOT NULL DEFAULT '{}'::text[];
+      ALTER TABLE heroes ADD COLUMN IF NOT EXISTS work_mode TEXT;
       CREATE INDEX IF NOT EXISTS heroes_tower_idx ON heroes(tower);
+      CREATE INDEX IF NOT EXISTS heroes_specialization_idx ON heroes(specialization);
       CREATE INDEX IF NOT EXISTS heroes_category_idx ON heroes(category);
       CREATE INDEX IF NOT EXISTS heroes_status_idx ON heroes(status);
     `);

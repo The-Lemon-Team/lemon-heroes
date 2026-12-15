@@ -1,5 +1,11 @@
 import type { ActorSkillDto } from './actors-skills.seed';
 import type { ArenaActorCardDto } from './actors.seed';
+import {
+  HERO_SPECIALIZATION_META,
+  HERO_WORK_MODE_META,
+  normalizeHeroSpecialization,
+  normalizeHeroWorkMode,
+} from './specializations';
 import type { ActorTaskMatchDto, ListHeroesQuery, MatchHeroesForTaskInput } from './types';
 
 const TOWER_NEEDLES: Record<string, string[]> = {
@@ -16,6 +22,14 @@ export function filterHeroCards(
   const category = query.category?.trim().toUpperCase();
   const search = query.search?.trim().toLowerCase();
   const tower = query.tower?.trim().toUpperCase();
+  const specialization =
+    query.specialization && query.specialization.toString().trim().toUpperCase() !== 'ALL'
+      ? normalizeHeroSpecialization(query.specialization)
+      : null;
+  const workMode =
+    query.workMode && query.workMode.toString().trim().toUpperCase() !== 'ALL'
+      ? normalizeHeroWorkMode(query.workMode)
+      : null;
   const guildRank = query.guildRank?.trim().toUpperCase();
   const isLeadParam =
     typeof query.isLead === 'boolean'
@@ -23,7 +37,7 @@ export function filterHeroCards(
       : query.isLead?.trim().toLowerCase();
   const skillNeedle = query.skill?.trim().toLowerCase();
 
-  return cards.filter((actor) => {
+  const filtered = cards.filter((actor) => {
     if (category && category !== 'ALL' && actor.category.toUpperCase() !== category) {
       return false;
     }
@@ -31,6 +45,18 @@ export function filterHeroCards(
     if (isLeadParam === 'true' && !effectiveIsLead) return false;
     if (isLeadParam === 'false' && effectiveIsLead) return false;
     if (guildRank && guildRank !== 'ALL' && actor.guildRank !== guildRank) return false;
+
+    if (specialization) {
+      const primary = actor.specialization ?? null;
+      const secondary = actor.secondarySpecializations ?? [];
+      if (primary !== specialization && !secondary.includes(specialization)) {
+        return false;
+      }
+    }
+
+    if (workMode && actor.workMode !== workMode) {
+      return false;
+    }
 
     if (tower && tower !== 'ALL') {
       if (actor.tower && actor.tower.toUpperCase() === tower) {
@@ -54,6 +80,11 @@ export function filterHeroCards(
     }
 
     if (search) {
+      const specLabels = [
+        actor.specialization ? HERO_SPECIALIZATION_META[actor.specialization]?.label : '',
+        ...(actor.secondarySpecializations ?? []).map((s) => HERO_SPECIALIZATION_META[s]?.label ?? s),
+        actor.workMode ? HERO_WORK_MODE_META[actor.workMode]?.label : '',
+      ];
       const skillsHaystack = (actor.skills ?? []).flatMap((s) => [
         s.id,
         s.name,
@@ -70,6 +101,10 @@ export function filterHeroCards(
         actor.rankLabel,
         actor.quote,
         actor.favoriteDesire,
+        actor.specialization ?? '',
+        ...(actor.secondarySpecializations ?? []),
+        actor.workMode ?? '',
+        ...specLabels,
         actor.engineeringRole ?? '',
         actor.everydayRole ?? '',
         ...(actor.workConditions ?? []),
@@ -83,6 +118,17 @@ export function filterHeroCards(
 
     return true;
   });
+
+  if (specialization) {
+    // Primary specialization matches appear before secondary specialization matches
+    return filtered.slice().sort((a, b) => {
+      const aPrimary = a.specialization === specialization ? 1 : 0;
+      const bPrimary = b.specialization === specialization ? 1 : 0;
+      return bPrimary - aPrimary;
+    });
+  }
+
+  return filtered;
 }
 
 export function matchHeroesForTask(
@@ -163,6 +209,26 @@ export function matchHeroesForTask(
       reasons.push(`Башня ${towerPref}`);
     }
 
+    const reqSpecs = (dto.requiredSpecializations ?? [])
+      .map((s) => normalizeHeroSpecialization(s))
+      .filter((s): s is NonNullable<typeof s> => Boolean(s));
+    if (reqSpecs.length > 0) {
+      if (actor.specialization && reqSpecs.includes(actor.specialization)) {
+        score += 18;
+        reasons.push(`Специализация: ${HERO_SPECIALIZATION_META[actor.specialization].label}`);
+      } else if ((actor.secondarySpecializations ?? []).some((s) => reqSpecs.includes(s))) {
+        const matchedSec = (actor.secondarySpecializations ?? []).find((s) => reqSpecs.includes(s))!;
+        score += 9;
+        reasons.push(`Смежная роль: ${HERO_SPECIALIZATION_META[matchedSec].label}`);
+      }
+    }
+
+    const reqWorkMode = dto.workMode ? normalizeHeroWorkMode(dto.workMode) : null;
+    if (reqWorkMode && actor.workMode === reqWorkMode) {
+      score += 8;
+      reasons.push(`Формат: ${HERO_WORK_MODE_META[reqWorkMode].label}`);
+    }
+
     const topSkill = matchedSkills[0] ?? skills.find((s) => s.isPrimary) ?? skills[0];
     const suggestedRole = topSkill?.name || actor.engineeringRole || actor.title;
 
@@ -176,6 +242,9 @@ export function matchHeroesForTask(
         avatarImageUrl: actor.avatarImageUrl ?? null,
         accentColor: actor.accentColor,
         tower: actor.tower,
+        specialization: actor.specialization,
+        secondarySpecializations: actor.secondarySpecializations,
+        workMode: actor.workMode,
         engineeringRole: actor.engineeringRole,
         workConditions: actor.workConditions,
       },

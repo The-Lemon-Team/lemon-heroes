@@ -14,6 +14,7 @@ import type {
 } from './actors.seed';
 import type { TowerElement } from './towers.seed';
 import type { GuildRank, GuildRankMeta } from './ranks';
+import type { HeroSpecialization, HeroWorkMode } from './specializations';
 
 export type {
   ActorSkillCategory,
@@ -28,6 +29,8 @@ export type {
   HeroPhraseItemDto,
   HeroPhraseKind,
   HeroSampleVoicesDto,
+  HeroSpecialization,
+  HeroWorkMode,
   TowerElement,
 };
 
@@ -79,6 +82,8 @@ export interface ListHeroesQuery {
   category?: string;
   search?: string;
   tower?: string;
+  specialization?: HeroSpecialization | string;
+  workMode?: HeroWorkMode | string;
   guildRank?: GuildRank | string;
   isLead?: string | boolean;
   skill?: string;
@@ -90,6 +95,8 @@ export interface MatchHeroesForTaskInput {
   task?: string;
   requiredSkills?: string[];
   requiredConditions?: string[];
+  requiredSpecializations?: HeroSpecialization[];
+  workMode?: HeroWorkMode;
   tower?: ArenaTower;
   limit?: number;
 }
@@ -104,6 +111,9 @@ export interface ActorTaskMatchDto {
     avatarImageUrl?: string | null;
     accentColor: ArenaAccentColor;
     tower?: ArenaTower;
+    specialization?: HeroSpecialization;
+    secondarySpecializations?: HeroSpecialization[];
+    workMode?: HeroWorkMode;
     engineeringRole?: string;
     workConditions?: string[];
   };
@@ -427,6 +437,8 @@ export interface TowerDto {
   accentColor: ArenaAccentColor;
   sortOrder: number;
   isOpen: boolean;
+  coverImageUrl?: string | null;
+  coverTags?: string[];
   counts?: TowerCountsDto;
   createdAt?: string;
   updatedAt?: string;

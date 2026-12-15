@@ -1,5 +1,10 @@
 import { ACTOR_SKILLS_SEED, ActorSkillCategory, ActorSkillDto, ActorSkillLevel } from './actors-skills.seed';
 import { getGuildRankLabel, GuildRank } from './ranks';
+import {
+  ACTOR_SPECIALIZATION_DEFAULTS,
+  HeroSpecialization,
+  HeroWorkMode,
+} from './specializations';
 
 export type { ActorSkillCategory, ActorSkillDto, ActorSkillLevel };
 export type ArenaAccentColor = 'amber' | 'emerald' | 'indigo' | 'rose' | 'cyan' | 'violet';
@@ -40,6 +45,9 @@ export interface ArenaActorCardDto {
   affinities: string[];
   skills?: ActorSkillDto[];
   tower?: ArenaTower;
+  specialization?: HeroSpecialization;
+  secondarySpecializations?: HeroSpecialization[];
+  workMode?: HeroWorkMode;
   engineeringRole?: string;
   everydayRole?: string;
   workConditions?: string[];
@@ -790,9 +798,20 @@ const RAW_ACTORS_SEED: ArenaActorCardDto[] = [
   },
 ];
 
-export const ACTORS_SEED: ArenaActorCardDto[] = RAW_ACTORS_SEED.map((actor) => ({
-  ...actor,
-  rankLabel: getGuildRankLabel(actor.guildRank),
-  isLead: actor.guildRank === 'MASTER',
-  skills: actor.skills ?? ACTOR_SKILLS_SEED[actor.id] ?? [],
-}));
+export const ACTORS_SEED: ArenaActorCardDto[] = RAW_ACTORS_SEED.map((actor) => {
+  const defaults = ACTOR_SPECIALIZATION_DEFAULTS[actor.id];
+  return {
+    ...actor,
+    rankLabel: getGuildRankLabel(actor.guildRank),
+    isLead: actor.guildRank === 'MASTER',
+    ...(defaults
+      ? {
+          specialization: actor.specialization ?? defaults.specialization,
+          secondarySpecializations:
+            actor.secondarySpecializations ?? defaults.secondarySpecializations ?? [],
+          workMode: actor.workMode ?? defaults.workMode,
+        }
+      : {}),
+    skills: actor.skills ?? ACTOR_SKILLS_SEED[actor.id] ?? [],
+  };
+});

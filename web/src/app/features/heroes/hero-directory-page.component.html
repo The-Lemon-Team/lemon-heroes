@@ -67,6 +67,66 @@
     />
   </section>
 
+  <section class="flex flex-col gap-2" data-testid="hero-directory-spec-filters">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button
+        type="button"
+        (click)="selectedSpecialization.set('ALL')"
+        data-testid="hero-dir-spec-ALL"
+        class="px-2.5 py-1 rounded-xl text-[11px] font-label-ui font-semibold border cursor-pointer"
+        [class]="selectedSpecialization() === 'ALL'
+          ? 'bg-primary text-on-primary border-primary'
+          : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30'"
+      >
+        Все роли
+      </button>
+      @for (spec of specializations; track spec) {
+        <button
+          type="button"
+          (click)="selectedSpecialization.set(spec)"
+          [attr.data-testid]="'hero-dir-spec-' + spec"
+          class="px-2.5 py-1 rounded-xl text-[11px] font-label-ui font-semibold border cursor-pointer"
+          [class]="selectedSpecialization() === spec
+            ? 'bg-primary text-on-primary border-primary'
+            : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:text-on-surface'"
+        >
+          {{ specMeta[spec].emoji }} {{ specMeta[spec].shortLabel }}
+        </button>
+      }
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant mr-1">
+        Формат:
+      </span>
+      <button
+        type="button"
+        (click)="selectedWorkMode.set('ALL')"
+        data-testid="hero-dir-mode-ALL"
+        class="px-2.5 py-1 rounded-xl text-[11px] font-label-ui font-semibold border cursor-pointer"
+        [class]="selectedWorkMode() === 'ALL'
+          ? 'bg-secondary text-on-secondary border-secondary'
+          : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30'"
+      >
+        Любой
+      </button>
+      @for (mode of workModes; track mode) {
+        <button
+          type="button"
+          (click)="selectedWorkMode.set(mode)"
+          [attr.data-testid]="'hero-dir-mode-' + mode"
+          [title]="workModeMeta[mode].dialogueHint"
+          class="px-2.5 py-1 rounded-xl text-[11px] font-label-ui font-semibold border cursor-pointer"
+          [class]="selectedWorkMode() === mode
+            ? 'bg-secondary text-on-secondary border-secondary'
+            : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:text-on-surface'"
+        >
+          {{ workModeMeta[mode].emoji }} {{ workModeMeta[mode].label }}
+        </button>
+      }
+    </div>
+  </section>
+
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md">
     @for (hero of filteredHeroes(); track hero.id) {
       <article class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col justify-between gap-3 hover:border-primary/40 transition-colors">
@@ -104,11 +164,38 @@
                     🏛️ В архиве
                   </span>
                 }
+                @if (hero.specialization) {
+                  <span
+                    class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold"
+                    [class]="specMeta[hero.specialization].badgeClass"
+                    [title]="'Главная специализация: ' + specMeta[hero.specialization].label"
+                  >
+                    {{ specMeta[hero.specialization].emoji }} {{ specMeta[hero.specialization].shortLabel }}
+                  </span>
+                }
+                @if (hero.workMode) {
+                  <span
+                    class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-semibold"
+                    [class]="workModeMeta[hero.workMode].badgeClass"
+                    [title]="workModeMeta[hero.workMode].dialogueHint"
+                  >
+                    {{ workModeMeta[hero.workMode].emoji }} {{ workModeMeta[hero.workMode].label }}
+                  </span>
+                }
               </div>
               <a [routerLink]="['/heroes', hero.handle]" class="font-headline-sm text-base font-bold text-on-surface hover:text-primary no-underline block mt-1 truncate">
                 {{ hero.name }}
               </a>
               <p class="font-body-sm text-xs text-on-surface-variant line-clamp-2">{{ hero.title }}</p>
+              @if ((hero.secondarySpecializations ?? []).length > 0) {
+                <div class="flex items-center gap-1 flex-wrap mt-1">
+                  @for (sec of hero.secondarySpecializations ?? []; track sec) {
+                    <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded-md bg-surface-container-low text-on-surface-variant border border-outline-variant/25">
+                      + {{ specMeta[sec].emoji }} {{ specMeta[sec].shortLabel }}
+                    </span>
+                  }
+                </div>
+              }
             </div>
           </div>
 

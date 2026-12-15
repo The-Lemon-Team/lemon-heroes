@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   signal,
@@ -43,6 +44,17 @@ export class TowerProfilePageComponent {
   readonly loadingBalance = signal<boolean>(false);
   readonly towerFeed = signal<HeroPostDto[]>([]);
   readonly loadingFeed = signal<boolean>(false);
+  readonly feedFilter = signal<'ALL' | 'POSTS' | 'EVENTS'>('ALL');
+
+  readonly filteredTowerFeed = computed<HeroPostDto[]>(() => {
+    const mode = this.feedFilter();
+    const list = this.towerFeed();
+    if (mode === 'ALL') return list;
+    if (mode === 'POSTS') {
+      return list.filter((p) => !p.eventKind || p.eventKind === 'manual');
+    }
+    return list.filter((p) => p.eventKind && p.eventKind !== 'manual');
+  });
 
   private currentSlug = 'genesis';
   private loadSeq = 0;

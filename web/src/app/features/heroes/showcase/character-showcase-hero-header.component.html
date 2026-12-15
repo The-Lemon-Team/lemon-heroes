@@ -66,6 +66,32 @@
           <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold">
             {{ getHeroRankBadge(actor().guildRank, actor().rankLabel) }}
           </span>
+          @if (actor().specialization; as spec) {
+            <span
+              class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold"
+              [class]="specMeta[spec].badgeClass"
+              [title]="'Главная специализация: ' + specMeta[spec].label"
+            >
+              {{ specMeta[spec].emoji }} {{ specMeta[spec].label }}
+            </span>
+          }
+          @for (sec of actor().secondarySpecializations ?? []; track sec) {
+            <span
+              class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant/30 font-semibold"
+              [title]="'Смежная специализация: ' + specMeta[sec].label"
+            >
+              + {{ specMeta[sec].emoji }} {{ specMeta[sec].shortLabel }}
+            </span>
+          }
+          @if (actor().workMode; as mode) {
+            <span
+              class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-semibold"
+              [class]="workModeMeta[mode].badgeClass"
+              [title]="workModeMeta[mode].dialogueHint"
+            >
+              {{ workModeMeta[mode].emoji }} {{ workModeMeta[mode].label }}
+            </span>
+          }
           <a
             href="#chapter-xp-path"
             data-testid="hero-header-level-badge"

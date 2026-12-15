@@ -168,7 +168,13 @@ export class TowersService implements OnModuleInit {
               AND (h.tower = t.element
                OR (t.element = 'GENESIS' AND (h.tower IS NULL OR h.tower = '')))) AS heroes_count,
           (SELECT count(*)::int FROM tower_achievements a WHERE a.tower_element = t.element) AS achievements_count,
-          (SELECT count(*)::int FROM tower_assets s WHERE s.tower_element = t.element) AS assets_count
+          (SELECT count(*)::int FROM tower_assets s WHERE s.tower_element = t.element) AS assets_count,
+          (SELECT COALESCE(s.thumbnail_url, s.url) FROM tower_assets s
+            WHERE s.tower_element = t.element AND s.kind = 'IMAGE'
+            ORDER BY s.sort_order ASC, s.created_at DESC LIMIT 1) AS cover_image_url,
+          (SELECT s.tags FROM tower_assets s
+            WHERE s.tower_element = t.element AND s.kind = 'IMAGE'
+            ORDER BY s.sort_order ASC, s.created_at DESC LIMIT 1) AS cover_tags
         FROM towers t
         ORDER BY t.sort_order ASC, t.element ASC
       `);
@@ -190,14 +196,17 @@ export class TowersService implements OnModuleInit {
             ? allHeroes.filter((h) => !h.tower).length
             : allHeroes.filter((h) => h.tower === seed.element).length;
         const achievementsCount = achievements.filter((a) => a.towerElement === seed.element).length;
-        const assetsCount = (this.memoryAssets.get(seed.element) ?? []).length;
+        const memAssets = this.memoryAssets.get(seed.element) ?? [];
+        const firstImg = memAssets.find((a) => a.kind === 'IMAGE');
         return {
           ...seed,
           description: seed.description || '',
+          coverImageUrl: firstImg ? (firstImg.thumbnailUrl || firstImg.url) : null,
+          coverTags: firstImg?.tags ?? [],
           counts: {
             heroes: heroesCount,
             achievements: achievementsCount,
-            assets: assetsCount,
+            assets: memAssets.length,
           },
         };
       });
@@ -240,9 +249,13 @@ export class TowersService implements OnModuleInit {
       this.listAssets(tower.element),
     ]);
 
+    const firstImageAsset = assets.find((a) => a.kind === 'IMAGE');
+
     return {
       tower: {
         ...tower,
+        coverImageUrl: tower.coverImageUrl ?? (firstImageAsset ? (firstImageAsset.thumbnailUrl || firstImageAsset.url) : null),
+        coverTags: tower.coverTags?.length ? tower.coverTags : (firstImageAsset?.tags ?? []),
         counts: tower.counts ?? {
           heroes: roster.length,
           achievements: achievements.length,
@@ -534,6 +547,8 @@ export class TowersService implements OnModuleInit {
       accentColor: row.accent_color,
       sortOrder: Number(row.sort_order ?? 0),
       isOpen: Boolean(row.is_open),
+      coverImageUrl: row.cover_image_url ?? null,
+      coverTags: Array.isArray(row.cover_tags) ? row.cover_tags : [],
       ...(row.heroes_count !== undefined
         ? {
             counts: {
