@@ -196,4 +196,5 @@ export const ACTOR_SPECIALIZATION_DEFAULTS: Record<
   'actor-yunosha': { specialization: 'ARCHITECT', secondarySpecializations: ['DEVELOPER', 'DESIGNER'], workMode: 'LEAD' },
   'actor-gaea': { specialization: 'ARCHITECT', secondarySpecializations: ['MANAGER'], workMode: 'LEAD' },
   'actor-orc-peon': { specialization: 'QA', secondarySpecializations: ['DESIGNER'], workMode: 'EXECUTOR' },
+  'actor-parvati': { specialization: 'DESIGNER', secondarySpecializations: ['ANALYST', 'ARCHITECT'], workMode: 'ADVISOR' },
 };

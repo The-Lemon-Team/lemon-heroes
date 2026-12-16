@@ -684,4 +684,26 @@ export const ACTOR_SKILLS_SEED: Record<string, ActorSkillDto[]> = {
       source: 'CANONICAL',
     },
   ],
+  'actor-parvati': [
+    {
+      id: 'chaotic-flow-dance',
+      name: 'Танец хаотичных потоков и внезапных всплесков',
+      category: 'CRAFT',
+      level: 5,
+      description: 'Улавливает нелинейные импульсы и превращает хаотичные всплески в живой ритм новых идей.',
+      tags: ['парвати', 'танцы', 'хаос', 'потоки', 'всплески'],
+      isPrimary: true,
+      source: 'CANONICAL',
+    },
+    {
+      id: 'serendipity-insights',
+      name: 'Неожиданные прозрения и находки (Serendipity)',
+      category: 'STRATEGY',
+      level: 5,
+      description: 'Находит неочевидные связи между проектами и выводит команду на свежие озарения.',
+      tags: ['прозрения', 'находки', 'идеи', 'космос', 'импровизация'],
+      isPrimary: true,
+      source: 'CANONICAL',
+    },
+  ],
 };

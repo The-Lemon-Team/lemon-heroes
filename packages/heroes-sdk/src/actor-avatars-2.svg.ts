@@ -953,6 +953,45 @@ export const ACTOR_AVATARS_PART_2: Record<string, string> = {
     <circle cx="22" cy="24" r="3" fill="#6ee7b7" opacity="0.7" />
     <circle cx="80" cy="28" r="2.5" fill="#fde047" opacity="0.7" />
   `,
+  // 36. ПАРВАТИ (Parvati: богиня танцев, хаотичных потоков, внезапных всплесков и прозрений)
+  parvati: `
+    <rect width="100" height="100" rx="22" fill="#4c0519" />
+    <circle cx="50" cy="50" r="42" fill="#be185d" opacity="0.22" />
+    <path d="M16 74 Q36 30 50 56 T84 28" fill="none" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round" opacity="0.6" />
+    <path d="M18 32 Q42 68 62 40 T86 70" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" opacity="0.5" />
+    <path d="M22 100 C28 76, 72 76, 78 100 Z" fill="#db2777" />
+    <path d="M36 78 L50 86 L64 78" fill="none" stroke="#fde047" stroke-width="2.4" stroke-linecap="round" />
+    <rect x="33" y="33" width="34" height="40" rx="16" fill="#fed7aa" />
+    <path d="M31 44 C33 25, 67 25, 69 44 C62 34, 38 34, 31 44 Z" fill="#1e1b4b" />
+    <path d="M40 28 L50 18 L60 28 Z" fill="#facc15" />
+    <circle cx="50" cy="36" r="2" fill="#f43f5e" />
+    <circle cx="42" cy="50" r="3" fill="#1e1b4b" />
+    <circle cx="58" cy="50" r="3" fill="#1e1b4b" />
+    <circle cx="43" cy="49" r="1" fill="#ffffff" />
+    <circle cx="59" cy="49" r="1" fill="#ffffff" />
+    <path d="M43 61 Q50 66 57 61" fill="none" stroke="#9f1239" stroke-width="2.3" stroke-linecap="round" />
+    <circle cx="22" cy="22" r="2.8" fill="#fde047" opacity="0.85" />
+    <circle cx="80" cy="24" r="2.2" fill="#f472b6" opacity="0.85" />
+  `,
+  'actor-parvati': `
+    <rect width="100" height="100" rx="22" fill="#4c0519" />
+    <circle cx="50" cy="50" r="42" fill="#be185d" opacity="0.22" />
+    <path d="M16 74 Q36 30 50 56 T84 28" fill="none" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round" opacity="0.6" />
+    <path d="M18 32 Q42 68 62 40 T86 70" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" opacity="0.5" />
+    <path d="M22 100 C28 76, 72 76, 78 100 Z" fill="#db2777" />
+    <path d="M36 78 L50 86 L64 78" fill="none" stroke="#fde047" stroke-width="2.4" stroke-linecap="round" />
+    <rect x="33" y="33" width="34" height="40" rx="16" fill="#fed7aa" />
+    <path d="M31 44 C33 25, 67 25, 69 44 C62 34, 38 34, 31 44 Z" fill="#1e1b4b" />
+    <path d="M40 28 L50 18 L60 28 Z" fill="#facc15" />
+    <circle cx="50" cy="36" r="2" fill="#f43f5e" />
+    <circle cx="42" cy="50" r="3" fill="#1e1b4b" />
+    <circle cx="58" cy="50" r="3" fill="#1e1b4b" />
+    <circle cx="43" cy="49" r="1" fill="#ffffff" />
+    <circle cx="59" cy="49" r="1" fill="#ffffff" />
+    <path d="M43 61 Q50 66 57 61" fill="none" stroke="#9f1239" stroke-width="2.3" stroke-linecap="round" />
+    <circle cx="22" cy="22" r="2.8" fill="#fde047" opacity="0.85" />
+    <circle cx="80" cy="24" r="2.2" fill="#f472b6" opacity="0.85" />
+  `,
 };
 
 export const DEFAULT_ACTOR_AVATAR_SVG = `
