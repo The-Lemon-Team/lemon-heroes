@@ -92,6 +92,15 @@
       (addRelation)="handleAddRelation($event)"
     />
 
+    <app-character-roles-section
+      [actorId]="data.actor.id"
+      [specialization]="data.actor.specialization"
+      [secondarySpecializations]="data.actor.secondarySpecializations ?? []"
+      [workMode]="data.actor.workMode"
+      [engineeringRole]="data.actor.engineeringRole"
+      [everydayRole]="data.actor.everydayRole"
+    />
+
     <app-character-profile-insights
       [actorName]="data.actor.name"
       [paradoxPhilosophy]="data.actor.paradoxPhilosophy"
@@ -106,8 +115,6 @@
       [actorName]="data.actor.name"
       [skills]="data.actor.skills ?? []"
       [portfolio]="data.portfolio ?? []"
-      [engineeringRole]="data.actor.engineeringRole"
-      [everydayRole]="data.actor.everydayRole"
       [workConditions]="data.actor.workConditions ?? []"
       [submitting]="showcaseService.submitting()"
       (saveSkill)="handleSaveSkill($event)"

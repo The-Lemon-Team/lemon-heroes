@@ -13,19 +13,6 @@
           {{ portfolio().length }} работ
         </span>
       </div>
-      @if (engineeringRole() || everydayRole()) {
-        <p class="font-body-sm text-xs text-on-surface-variant mt-1">
-          @if (engineeringRole()) {
-            <strong class="text-on-surface">Инженерная роль:</strong> {{ engineeringRole() }}
-          }
-          @if (engineeringRole() && everydayRole()) {
-            <span class="mx-1.5 text-outline-variant">·</span>
-          }
-          @if (everydayRole()) {
-            <span>{{ everydayRole() }}</span>
-          }
-        </p>
-      }
     </div>
 
     <button

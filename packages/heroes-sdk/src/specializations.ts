@@ -7,6 +7,7 @@ export const HERO_SPECIALIZATIONS = [
   'DESIGNER',
   'DEVOPS',
   'WRITER',
+  'RND',
 ] as const;
 
 export type HeroSpecialization = (typeof HERO_SPECIALIZATIONS)[number];
@@ -85,6 +86,14 @@ export const HERO_SPECIALIZATION_META: Record<HeroSpecialization, HeroSpecializa
     icon: 'auto_stories',
     badgeClass: 'bg-pink-500/15 text-pink-800 dark:text-pink-200 border-pink-500/35',
   },
+  RND: {
+    id: 'RND',
+    label: 'R&D / Исследователь',
+    shortLabel: 'R&D',
+    emoji: '🔬',
+    icon: 'science',
+    badgeClass: 'bg-teal-500/15 text-teal-800 dark:text-teal-200 border-teal-500/35',
+  },
 };
 
 export function normalizeHeroSpecialization(raw: unknown): HeroSpecialization | null {
@@ -96,6 +105,7 @@ export function normalizeHeroSpecialization(raw: unknown): HeroSpecialization | 
   }
   if (upper === 'PM' || upper === 'LEAD' || upper === 'COORDINATOR') return 'MANAGER';
   if (upper === 'UX' || upper === 'UI') return 'DESIGNER';
+  if (upper === 'R&D' || upper === 'RESEARCH' || upper === 'RESEARCHER') return 'RND';
   return (HERO_SPECIALIZATIONS as readonly string[]).includes(upper) ? (upper as HeroSpecialization) : null;
 }
 
@@ -170,7 +180,7 @@ export const ACTOR_SPECIALIZATION_DEFAULTS: Record<
     workMode: HeroWorkMode;
   }
 > = {
-  'actor-alexey': { specialization: 'MANAGER', secondarySpecializations: ['DESIGNER'], workMode: 'LEAD' },
+  'actor-alexey': { specialization: 'RND', secondarySpecializations: ['ARCHITECT', 'ANALYST', 'MANAGER'], workMode: 'LEAD' },
   'actor-baron': { specialization: 'ANALYST', secondarySpecializations: ['MANAGER', 'ARCHITECT'], workMode: 'ADVISOR' },
   'actor-professor': { specialization: 'ARCHITECT', secondarySpecializations: ['ANALYST', 'DEVELOPER'], workMode: 'ADVISOR' },
   'actor-ginny': { specialization: 'MANAGER', secondarySpecializations: ['DEVELOPER'], workMode: 'EXECUTOR' },

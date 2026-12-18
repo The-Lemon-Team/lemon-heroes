@@ -189,9 +189,14 @@ export class HeroesService implements OnModuleInit {
             END,
             affinities = EXCLUDED.affinities,
             tower = COALESCE(heroes.tower, EXCLUDED.tower),
-            specialization = COALESCE(heroes.specialization, EXCLUDED.specialization),
+            specialization = CASE
+              WHEN heroes.id = 'actor-alexey' AND (heroes.favorite_desire = 'Выпить пива и посмотреть фильм' OR heroes.skills::text LIKE '%vibe-curation%')
+              THEN EXCLUDED.specialization
+              ELSE COALESCE(heroes.specialization, EXCLUDED.specialization)
+            END,
             secondary_specializations = CASE
-              WHEN array_length(heroes.secondary_specializations, 1) IS NULL
+              WHEN heroes.id = 'actor-alexey' AND (heroes.favorite_desire = 'Выпить пива и посмотреть фильм' OR heroes.skills::text LIKE '%vibe-curation%')
+                OR array_length(heroes.secondary_specializations, 1) IS NULL
               THEN EXCLUDED.secondary_specializations
               ELSE heroes.secondary_specializations
             END,
@@ -224,6 +229,7 @@ export class HeroesService implements OnModuleInit {
               WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
                 OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
                 OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+                OR (heroes.id = 'actor-alexey' AND (heroes.favorite_desire = 'Выпить пива и посмотреть фильм' OR heroes.skills::text LIKE '%vibe-curation%'))
               THEN EXCLUDED.quote
               ELSE heroes.quote
             END,
@@ -238,6 +244,7 @@ export class HeroesService implements OnModuleInit {
               WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
                 OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
                 OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+                OR (heroes.id = 'actor-alexey' AND (heroes.favorite_desire = 'Выпить пива и посмотреть фильм' OR heroes.skills::text LIKE '%vibe-curation%'))
               THEN EXCLUDED.favorite_desire
               ELSE heroes.favorite_desire
             END,
@@ -245,6 +252,7 @@ export class HeroesService implements OnModuleInit {
               WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
                 OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
                 OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+                OR (heroes.id = 'actor-alexey' AND (heroes.favorite_desire = 'Выпить пива и посмотреть фильм' OR heroes.skills::text LIKE '%vibe-curation%'))
               THEN EXCLUDED.engineering_role
               ELSE COALESCE(heroes.engineering_role, EXCLUDED.engineering_role)
             END,
@@ -252,6 +260,7 @@ export class HeroesService implements OnModuleInit {
               WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
                 OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
                 OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+                OR (heroes.id = 'actor-alexey' AND (heroes.favorite_desire = 'Выпить пива и посмотреть фильм' OR heroes.skills::text LIKE '%vibe-curation%'))
               THEN EXCLUDED.everyday_role
               ELSE COALESCE(heroes.everyday_role, EXCLUDED.everyday_role)
             END,
@@ -259,6 +268,7 @@ export class HeroesService implements OnModuleInit {
               WHEN (heroes.id = 'actor-easy' AND heroes.rank_label = 'Архитектор Воздуха')
                 OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
                 OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.paradox_philosophy LIKE '%кепка и джоггеры%'))
+                OR (heroes.id = 'actor-alexey' AND (heroes.favorite_desire = 'Выпить пива и посмотреть фильм' OR heroes.skills::text LIKE '%vibe-curation%'))
                 OR array_length(heroes.work_conditions, 1) IS NULL
               THEN EXCLUDED.work_conditions
               ELSE heroes.work_conditions
@@ -275,6 +285,7 @@ export class HeroesService implements OnModuleInit {
                 OR (heroes.id = 'actor-yunosha' AND heroes.quote = 'Хороший вайб в посте — это не просто строчка. Это искра для проекта, который мы соберём вместе с командой!')
                 OR (heroes.id = 'actor-yunosha' AND jsonb_array_length(COALESCE(heroes.skills, '[]'::jsonb)) < 5)
                 OR (heroes.id = 'actor-ansy' AND (heroes.paradox_philosophy LIKE 'Искусство связей, карандаш с листовкой%' OR heroes.skills::text LIKE '%connections-outreach%'))
+                OR (heroes.id = 'actor-alexey' AND (heroes.favorite_desire = 'Выпить пива и посмотреть фильм' OR heroes.skills::text LIKE '%vibe-curation%'))
                 OR jsonb_array_length(COALESCE(heroes.skills, '[]'::jsonb)) = 0
               THEN EXCLUDED.skills
               ELSE heroes.skills

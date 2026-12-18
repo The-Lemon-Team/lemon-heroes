@@ -1,0 +1,118 @@
+@if (hasAnyRoleContent()) {
+  <section
+    id="section-hero-roles"
+    data-testid="hero-roles-section"
+    class="rounded-2xl p-space-md bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col gap-3"
+  >
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="material-symbols-rounded text-primary text-lg">badge</span>
+        <h2 class="font-headline-sm text-base font-bold text-on-surface m-0">
+          Роли и формат работы
+        </h2>
+        @if (totalSpecializationsCount() > 0) {
+          <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
+            {{ totalSpecializationsCount() }} {{ totalSpecializationsCount() === 1 ? 'роль' : totalSpecializationsCount() < 5 ? 'роли' : 'ролей' }}
+          </span>
+        }
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        @if (workMode(); as mode) {
+          <span
+            data-testid="hero-roles-work-mode"
+            class="font-label-code-sm text-[10px] px-2.5 py-0.5 rounded-full border font-bold inline-flex items-center gap-1"
+            [class]="workModeMeta[mode].badgeClass"
+            [title]="workModeMeta[mode].dialogueHint"
+          >
+            <span>{{ workModeMeta[mode].emoji }}</span>
+            <span>{{ workModeMeta[mode].label }}</span>
+          </span>
+        }
+        <a
+          [routerLink]="['/heroes', actorId(), 'edit']"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-primary/12 text-on-surface-variant hover:text-primary border border-outline-variant/30 font-label-ui text-[11px] font-semibold no-underline transition-colors"
+        >
+          <span class="material-symbols-rounded text-xs">tune</span>
+          <span>Настроить</span>
+        </a>
+      </div>
+    </div>
+
+    @if (specialization() || secondaryList().length > 0) {
+      <div class="flex items-center gap-1.5 flex-wrap" data-testid="hero-roles-chips">
+        @if (specialization(); as spec) {
+          <span
+            data-testid="hero-role-primary"
+            class="font-label-code-sm text-[11px] px-2.5 py-1 rounded-xl border font-bold inline-flex items-center gap-1.5"
+            [class]="specMeta[spec].badgeClass"
+            [title]="'Главная специализация: ' + specMeta[spec].label"
+          >
+            <span>{{ specMeta[spec].emoji }}</span>
+            <span>{{ specMeta[spec].label }}</span>
+            <span class="text-[9px] uppercase tracking-wider opacity-75">· Главная</span>
+          </span>
+        }
+        @for (sec of visibleSecondary(); track sec) {
+          <span
+            data-testid="hero-role-secondary"
+            class="font-label-code-sm text-[11px] px-2.5 py-1 rounded-xl border font-semibold inline-flex items-center gap-1 bg-surface-container-low text-on-surface border-outline-variant/35"
+            [title]="'Смежная специализация: ' + specMeta[sec].label"
+          >
+            <span>{{ specMeta[sec].emoji }}</span>
+            <span>{{ specMeta[sec].shortLabel }}</span>
+          </span>
+        }
+        @if (hiddenSecondaryCount() > 0) {
+          <button
+            type="button"
+            (click)="toggleExpanded()"
+            data-testid="hero-roles-expand-btn"
+            class="font-label-code-sm text-[11px] px-2.5 py-1 rounded-xl bg-surface-container-high hover:bg-primary/15 text-primary border border-primary/25 font-bold cursor-pointer transition-colors"
+          >
+            + ещё {{ hiddenSecondaryCount() }}
+          </button>
+        } @else if (expandedAll() && secondaryList().length > 5) {
+          <button
+            type="button"
+            (click)="toggleExpanded()"
+            data-testid="hero-roles-collapse-btn"
+            class="font-label-code-sm text-[11px] px-2.5 py-1 rounded-xl bg-surface-container-high hover:bg-primary/15 text-on-surface-variant hover:text-primary border border-outline-variant/30 font-semibold cursor-pointer transition-colors"
+          >
+            Свернуть
+          </button>
+        }
+      </div>
+    }
+
+    @if (engineeringRole() || everydayRole()) {
+      <div
+        class="grid grid-cols-1 gap-2.5"
+        [class.md:grid-cols-2]="engineeringRole() && everydayRole()"
+      >
+        @if (engineeringRole(); as engRole) {
+          <div class="rounded-xl p-3 bg-surface-container-low/80 border border-outline-variant/25 flex flex-col gap-1">
+            <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-primary font-bold inline-flex items-center gap-1">
+              <span class="material-symbols-rounded text-xs">engineering</span>
+              <span>Проектная и инженерная роль</span>
+            </span>
+            <p class="font-body-sm text-xs leading-relaxed text-on-surface m-0">
+              {{ engRole }}
+            </p>
+          </div>
+        }
+        @if (everydayRole(); as dayRole) {
+          <div class="rounded-xl p-3 bg-surface-container-low/80 border border-outline-variant/25 flex flex-col gap-1">
+            <span class="font-label-code-sm text-[10px] uppercase tracking-wider text-on-surface-variant font-bold inline-flex items-center gap-1">
+              <span class="material-symbols-rounded text-xs">bolt</span>
+              <span>Роль в команде и ритм работы</span>
+            </span>
+            <p class="font-body-sm text-xs leading-relaxed text-on-surface-variant m-0">
+              {{ dayRole }}
+            </p>
+          </div>
+        }
+      </div>
+    }
+  </section>
+}

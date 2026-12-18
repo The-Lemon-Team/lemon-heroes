@@ -81,7 +81,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
       @for (ach of filteredAchievements(); track ach.id) {
         <article
-          class="rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3"
+          class="rounded-2xl p-4 border transition-colors duration-150 flex flex-col justify-between gap-3"
           [class]="rarityCardClass(ach.rarity)"
         >
           <div class="flex items-start gap-3">

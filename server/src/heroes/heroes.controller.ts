@@ -38,7 +38,7 @@ export class HeroesController {
   @ApiQuery({ name: 'category', required: false })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'tower', required: false, enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] })
-  @ApiQuery({ name: 'specialization', required: false, enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER'] })
+  @ApiQuery({ name: 'specialization', required: false, enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER', 'RND'] })
   @ApiQuery({ name: 'workMode', required: false, enum: ['LEAD', 'EXECUTOR', 'ADVISOR', 'REVIEWER'] })
   @ApiQuery({ name: 'guildRank', required: false, enum: ['INITIATE', 'ADEPT', 'VETERAN', 'MENTOR', 'MASTER'] })
   @ApiQuery({ name: 'isLead', required: false, type: Boolean })

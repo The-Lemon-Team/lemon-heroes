@@ -43,6 +43,7 @@ import { CharacterCardsShelfComponent } from './character-cards-shelf.component'
 import { CharacterPathwayPanelComponent } from './character-pathway-panel.component';
 import { CharacterXpPathChapterComponent } from './character-xp-path-chapter.component';
 import { CharacterProfileInsightsComponent } from './character-profile-insights.component';
+import { CharacterRolesSectionComponent } from './character-roles-section.component';
 import { CharacterRelationsPanelComponent } from './character-relations-panel.component';
 import { CharacterShowcaseGalleryComponent } from './character-showcase-gallery.component';
 import { CharacterShowcaseHeroHeaderComponent } from './character-showcase-hero-header.component';
@@ -56,6 +57,7 @@ import { CharacterViewsStreamComponent } from './character-views-stream.componen
   imports: [
     RouterLink,
     CharacterShowcaseHeroHeaderComponent,
+    CharacterRolesSectionComponent,
     CharacterProfileInsightsComponent,
     CharacterCardsShelfComponent,
     CharacterRelationsPanelComponent,

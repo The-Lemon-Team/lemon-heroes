@@ -12,6 +12,7 @@ import {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './character-skill-card.component.html',
+  styleUrl: './character-skill-card.component.css',
 })
 export class CharacterSkillCardComponent {
   readonly skill = input.required<ActorSkill>();
@@ -27,9 +28,17 @@ export class CharacterSkillCardComponent {
   protected readonly levelLabels = SKILL_LEVEL_LABELS;
   protected readonly levelSteps: ActorSkillLevel[] = [1, 2, 3, 4, 5];
 
+  protected readonly categoryMetaItem = computed(
+    () => this.categoryMeta[this.skill().category],
+  );
+
   protected readonly skillTags = computed(() =>
     normalizeSkillTags(this.skill().tags as string[] | string | null | undefined),
   );
+
+  protected readonly visibleTags = computed(() => this.skillTags().slice(0, 3));
+
+  protected readonly hiddenTagsCount = computed(() => Math.max(0, this.skillTags().length - 3));
 
   protected readonly worksLabel = computed(() => {
     const n = this.portfolioCount();

@@ -7,21 +7,21 @@
   tabindex="0"
   role="button"
   [attr.aria-pressed]="selected()"
-  class="h-full min-w-0 overflow-hidden rounded-xl border p-2.5 flex flex-col justify-between gap-1.5 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-primary"
+  class="h-full min-w-0 overflow-hidden rounded-xl border p-2.5 flex flex-col justify-between gap-1.5 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary"
   [class]="
     selected()
       ? 'bg-primary/10 border-primary ring-1 ring-primary/40 shadow-xs'
-      : 'bg-surface-container-low/75 border-outline-variant/25 hover:border-primary/45 hover:bg-surface-container-low'
+      : 'bg-surface-container-low border-outline-variant/25 hover:border-primary/45 hover:bg-surface-container-high'
   "
 >
   <div class="flex flex-col gap-1 min-w-0">
     <div class="flex items-center justify-between gap-1.5 min-w-0">
       <span
         class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border min-w-0 max-w-full"
-        [class]="categoryMeta[skill().category].badgeClass"
+        [class]="categoryMetaItem().badgeClass"
       >
-        <span class="material-symbols-rounded text-xs shrink-0">{{ categoryMeta[skill().category].icon }}</span>
-        <span class="truncate">{{ categoryMeta[skill().category].label }}</span>
+        <span class="material-symbols-rounded text-xs shrink-0">{{ categoryMetaItem().icon }}</span>
+        <span class="truncate">{{ categoryMetaItem().label }}</span>
       </span>
 
       <div class="flex items-center gap-0.5 shrink-0">
@@ -102,16 +102,16 @@
       </span>
     </div>
 
-    @if (skillTags().length > 0) {
+    @if (visibleTags().length > 0) {
       <div class="flex items-center gap-1 flex-wrap min-w-0">
-        @for (tag of skillTags().slice(0, 3); track tag) {
+        @for (tag of visibleTags(); track tag) {
           <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant max-w-full truncate">
             #{{ tag }}
           </span>
         }
-        @if (skillTags().length > 3) {
+        @if (hiddenTagsCount() > 0) {
           <span class="font-label-code-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-semibold">
-            +{{ skillTags().length - 3 }}
+            +{{ hiddenTagsCount() }}
           </span>
         }
       </div>

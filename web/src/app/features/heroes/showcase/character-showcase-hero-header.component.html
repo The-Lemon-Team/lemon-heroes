@@ -15,7 +15,7 @@
             [imageUrl]="actor().avatarImageUrl"
             loading="eager"
             fetchPriority="high"
-            containerClass="w-24 h-24 rounded-2xl shadow-md ring-2 ring-primary/25 group-hover:ring-primary/60 group-focus-visible:ring-primary/60 transition-all flex-shrink-0"
+            containerClass="w-24 h-24 rounded-2xl shadow-md ring-2 ring-primary/25 group-hover:ring-primary/60 group-focus-visible:ring-primary/60 transition-shadow duration-150 flex-shrink-0"
           />
           <span
             class="pointer-events-none absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
@@ -66,31 +66,16 @@
           <span class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold">
             {{ getHeroRankBadge(actor().guildRank, actor().rankLabel) }}
           </span>
-          @if (actor().specialization; as spec) {
-            <span
-              class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold"
-              [class]="specMeta[spec].badgeClass"
-              [title]="'Главная специализация: ' + specMeta[spec].label"
+          @if (hasRolesSummary()) {
+            <a
+              href="#section-hero-roles"
+              data-testid="hero-header-roles-pill"
+              [title]="rolesSummaryTooltip()"
+              class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-bold no-underline inline-flex items-center gap-1 transition-opacity hover:opacity-85"
+              [class]="primarySpecBadgeClass()"
             >
-              {{ specMeta[spec].emoji }} {{ specMeta[spec].label }}
-            </span>
-          }
-          @for (sec of actor().secondarySpecializations ?? []; track sec) {
-            <span
-              class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant/30 font-semibold"
-              [title]="'Смежная специализация: ' + specMeta[sec].label"
-            >
-              + {{ specMeta[sec].emoji }} {{ specMeta[sec].shortLabel }}
-            </span>
-          }
-          @if (actor().workMode; as mode) {
-            <span
-              class="font-label-code-sm text-[10px] px-2 py-0.5 rounded-full border font-semibold"
-              [class]="workModeMeta[mode].badgeClass"
-              [title]="workModeMeta[mode].dialogueHint"
-            >
-              {{ workModeMeta[mode].emoji }} {{ workModeMeta[mode].label }}
-            </span>
+              <span>{{ rolesSummaryLabel() }}</span>
+            </a>
           }
           <a
             href="#chapter-xp-path"

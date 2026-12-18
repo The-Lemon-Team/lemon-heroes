@@ -48,7 +48,7 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'], description: 'Filter by Space Tower.' },
         specialization: {
           type: 'string',
-          enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER'],
+          enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER', 'RND'],
           description: 'Filter by primary or secondary employee specialization.',
         },
         workMode: {
@@ -99,7 +99,7 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'] },
         specialization: {
           type: 'string',
-          enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER'],
+          enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER', 'RND'],
         },
         secondarySpecializations: {
           type: 'array',
@@ -164,7 +164,7 @@ export const HEROES_MCP_TOOLS: McpToolDefinition[] = [
         tower: { type: 'string', enum: ['FIRE', 'AIR', 'EARTH', 'WATER'], nullable: true },
         specialization: {
           type: 'string',
-          enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER'],
+          enum: ['DEVELOPER', 'ARCHITECT', 'MANAGER', 'ANALYST', 'QA', 'DESIGNER', 'DEVOPS', 'WRITER', 'RND'],
           nullable: true,
         },
         secondarySpecializations: { type: 'array', items: { type: 'string' } },

@@ -47,6 +47,59 @@ export class CharacterShowcaseHeroHeaderComponent {
   readonly heroLevel = computed<number>(() => this.resolvedProgression()?.level ?? this.actor().level ?? 1);
   readonly heroTotalXp = computed<number>(() => this.resolvedProgression()?.totalXp ?? this.actor().totalXp ?? 0);
 
+  readonly hasRolesSummary = computed<boolean>(() => {
+    const a = this.actor();
+    return Boolean(
+      a.specialization ||
+        (a.secondarySpecializations?.length ?? 0) > 0 ||
+        a.workMode ||
+        a.engineeringRole?.trim() ||
+        a.everydayRole?.trim(),
+    );
+  });
+
+  readonly primarySpecBadgeClass = computed<string>(() => {
+    const spec = this.actor().specialization;
+    if (spec && this.specMeta[spec]) {
+      return this.specMeta[spec].badgeClass;
+    }
+    return 'bg-surface-container-low text-on-surface-variant border-outline-variant/35';
+  });
+
+  readonly rolesSummaryLabel = computed<string>(() => {
+    const a = this.actor();
+    const spec = a.specialization;
+    const secondary = (a.secondarySpecializations ?? []).filter((s) => s !== spec);
+    if (spec && this.specMeta[spec]) {
+      const base = `${this.specMeta[spec].emoji} ${this.specMeta[spec].shortLabel}`;
+      return secondary.length > 0 ? `${base} +${secondary.length}` : base;
+    }
+    if (secondary.length > 0) {
+      return `Роли: ${secondary.length}`;
+    }
+    if (a.workMode && this.workModeMeta[a.workMode]) {
+      return `${this.workModeMeta[a.workMode].emoji} ${this.workModeMeta[a.workMode].label}`;
+    }
+    return 'Роли';
+  });
+
+  readonly rolesSummaryTooltip = computed<string>(() => {
+    const a = this.actor();
+    const parts: string[] = [];
+    if (a.specialization && this.specMeta[a.specialization]) {
+      parts.push(this.specMeta[a.specialization].label);
+    }
+    for (const sec of a.secondarySpecializations ?? []) {
+      if (sec !== a.specialization && this.specMeta[sec]) {
+        parts.push(this.specMeta[sec].shortLabel);
+      }
+    }
+    if (a.workMode && this.workModeMeta[a.workMode]) {
+      parts.push(this.workModeMeta[a.workMode].label);
+    }
+    return parts.length > 0 ? `Роли: ${parts.join(' · ')} (нажмите, чтобы перейти к секции)` : 'Перейти к секции ролей';
+  });
+
   readonly previewAvatar = output<Event>();
   readonly avatarFileSelected = output<Event>();
   readonly cropAvatar = output<string>();

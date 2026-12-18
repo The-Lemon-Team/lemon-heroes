@@ -56,7 +56,8 @@
       aria-label="Слайды навыков"
       (scroll)="onTrackScroll()"
       (scrollend)="onTrackScrollEnd()"
-      class="skills-carousel-track relative flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar focus-visible:outline-2 focus-visible:outline-primary rounded-xl"
+      class="relative flex gap-3 no-scrollbar focus-visible:outline-2 focus-visible:outline-primary rounded-xl"
+      [class]="skillSlides().length > 1 ? 'skills-carousel-track overflow-x-auto snap-x snap-mandatory' : ''"
     >
       @for (slide of skillSlides(); track $index; let slideIdx = $index) {
         <div
@@ -95,7 +96,7 @@
             class="min-w-6 min-h-6 inline-flex items-center justify-center cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-primary"
           >
             <span
-              class="h-1.5 rounded-full transition-all"
+              class="h-1.5 rounded-full transition-[width,background-color] duration-150"
               [class]="
                 activeSlideIndex() === slideIdx
                   ? 'w-5 bg-primary'

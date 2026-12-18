@@ -98,7 +98,7 @@
           (click)="previewWork.set(work)"
           (keydown.enter)="previewWork.set(work)"
           (keydown.space)="$event.preventDefault(); previewWork.set(work)"
-          class="group rounded-xl overflow-hidden bg-surface-container-low/80 border border-outline-variant/30 flex flex-col justify-between cursor-pointer transition-all hover:border-primary/45 hover:shadow-sm hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-primary"
+          class="group rounded-xl overflow-hidden bg-surface-container-low/80 border border-outline-variant/30 flex flex-col justify-between cursor-pointer transition-[transform,border-color,box-shadow] duration-150 hover:border-primary/45 hover:shadow-sm hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-primary"
         >
           <div>
             @if (work.thumbnailUrl || work.coverUrl) {
