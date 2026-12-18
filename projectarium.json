@@ -1,0 +1,117 @@
+{
+  "$schema": "https://raw.githubusercontent.com/The-Lemon-Team/lemon-projectarium/master/schemas/projectarium.schema.json",
+  "projectId": "stand-lemon-heroes-mxf6f7yb",
+  "projectName": "Lemon Heroes",
+  "projectSlug": "lemon-heroes",
+  "neuronWorkspace": "workspace.lemon-heroes",
+  "projectToken": "proj_lemon-heroes_cmh7mt",
+  "ports": {
+    "web": 4250,
+    "api": 3050,
+    "mcp": 4350,
+    "db": 5445
+  },
+  "environment": "production",
+  "networkMode": "lan",
+  "cluster": {
+    "projectariumUrl": "http://192.168.1.100:3200",
+    "projectariumCockpit": "http://192.168.1.100:4205",
+    "registerEndpoint": "http://192.168.1.100:3200/api/projectarium/register",
+    "poolEndpoint": "http://192.168.1.100:3200/api/projectarium/pool",
+    "portShieldStatus": "PROTECTED",
+    "collisionFreeVerified": true
+  },
+  "environments": {
+    "local": {
+      "host": "localhost",
+      "web": "http://localhost:4250",
+      "api": "http://localhost:3050/api",
+      "swagger": "http://localhost:3050/api/docs",
+      "mcp": "http://localhost:4350/mcp",
+      "db": "postgresql://localhost:5445/lemon_heroes_db"
+    },
+    "lan": {
+      "host": "192.168.1.100",
+      "web": "http://192.168.1.100:4250",
+      "api": "http://192.168.1.100:3050/api",
+      "swagger": "http://192.168.1.100:3050/api/docs",
+      "mcp": "http://192.168.1.100:4350/mcp",
+      "db": "postgresql://192.168.1.100:5445/lemon_heroes_db"
+    },
+    "tailscale": {
+      "host": "100.72.50.18",
+      "web": "http://100.72.50.18:4250",
+      "api": "http://100.72.50.18:3050/api",
+      "swagger": "http://100.72.50.18:3050/api/docs",
+      "mcp": "http://100.72.50.18:4350/mcp",
+      "db": "postgresql://100.72.50.18:5445/lemon_heroes_db"
+    }
+  },
+  "apps": [
+    {
+      "id": "app-lemon-heroes-mxfq13rq",
+      "appName": "Lemon Heroes API",
+      "port": 3050,
+      "healthUrl": "http://host.docker.internal:3050/api/health",
+      "devUrl": "http://localhost:3050/api",
+      "framework": "NestJS + PostgreSQL 15 + Media Hub & Seasons Bridges",
+      "role": "api",
+      "status": "ONLINE",
+      "description": "Hero Cards Registry, Showcase Asset Store, Social Feed & Character Graph API"
+    },
+    {
+      "id": "app-lemon-heroes-mxfq13t1",
+      "appName": "Lemon Heroes Web UI",
+      "port": 4250,
+      "healthUrl": "http://host.docker.internal:4250/",
+      "devUrl": "http://localhost:4250",
+      "framework": "Angular 18 Standalone + Tailwind CSS + @lemon/themes",
+      "role": "web",
+      "status": "ONLINE",
+      "description": "Character Social Feed, Hero Profiles, Collectible Card Store & Asset/Prompt Studio"
+    },
+    {
+      "id": "app-lemon-heroes-mxfq13u0",
+      "appName": "Lemon Heroes MCP",
+      "port": 4350,
+      "healthUrl": "http://host.docker.internal:4350/health",
+      "devUrl": "http://localhost:4350/mcp",
+      "framework": "Node.js Streamable HTTP MCP + OpenAPI Sync",
+      "role": "mcp",
+      "status": "ONLINE",
+      "description": "Lemon Heroes MCP Server (29 tools: heroes, skills, showcases, cards, feed & towers)"
+    },
+    {
+      "id": "app-lemon-heroes-mxfq13vd",
+      "appName": "Lemon Heroes DB",
+      "port": 5445,
+      "healthUrl": "postgresql://host.docker.internal:5445/lemon_heroes_db",
+      "devUrl": "postgresql://localhost:5445/lemon_heroes_db",
+      "framework": "PostgreSQL 15",
+      "role": "db",
+      "status": "ONLINE",
+      "description": "Database for Hero Profiles, Cards, Showcase Assets, Relations & Social Posts"
+    }
+  ],
+  "start": {
+    "db": "npm run db:up",
+    "api": "npm run start:server",
+    "web": "npm run start:web",
+    "mcp": "npm run mcp:http"
+  },
+  "context": {
+    "domain": "Character Social Feed, Hero Profiles & Collectible Cards",
+    "stack": [
+      "Angular 18",
+      "NestJS",
+      "PostgreSQL 15",
+      "Tailwind CSS",
+      "@lemon/themes",
+      "@lemon/heroes-sdk",
+      "MCP",
+      "Docker"
+    ],
+    "description": "Lemon Heroes standalone social platform, hero showcase store and MCP server."
+  },
+  "registeredAt": "2026-12-11T00:00:00.000Z"
+}
