@@ -19,6 +19,7 @@ RUN mkdir -p /workspace/server/node_modules/@lemon/heroes-sdk \
   /workspace/server/node_modules/@lemon/core-combinator-sdk \
   /workspace/server/node_modules/@lemon/media-hub-neurons \
   /workspace/server/node_modules/@lemon/seasons-neurons \
+  /workspace/server/node_modules/@lemon/seasons-sdk \
   && cp -r /workspace/packages/heroes-sdk/package.json /workspace/packages/heroes-sdk/dist /workspace/server/node_modules/@lemon/heroes-sdk/ \
   && tar -xzf /workspace/server/.docker-deps/lemon-contracts-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/contracts \
   && tar -xzf /workspace/server/.docker-deps/lemon-space-sdk-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/space-sdk \
@@ -26,6 +27,7 @@ RUN mkdir -p /workspace/server/node_modules/@lemon/heroes-sdk \
   && tar -xzf /workspace/server/.docker-deps/lemon-core-combinator-sdk-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/core-combinator-sdk \
   && tar -xzf /workspace/server/.docker-deps/lemon-media-hub-neurons-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/media-hub-neurons \
   && tar -xzf /workspace/server/.docker-deps/lemon-seasons-neurons-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/seasons-neurons \
+  && tar -xzf /workspace/server/.docker-deps/lemon-seasons-sdk-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/seasons-sdk \
   && npm --prefix server run build \
   && npm --prefix server prune --omit=dev \
   && mkdir -p /workspace/server/node_modules/@lemon/heroes-sdk \
@@ -35,13 +37,15 @@ RUN mkdir -p /workspace/server/node_modules/@lemon/heroes-sdk \
     /workspace/server/node_modules/@lemon/core-combinator-sdk \
     /workspace/server/node_modules/@lemon/media-hub-neurons \
     /workspace/server/node_modules/@lemon/seasons-neurons \
+    /workspace/server/node_modules/@lemon/seasons-sdk \
   && cp -r /workspace/packages/heroes-sdk/package.json /workspace/packages/heroes-sdk/dist /workspace/server/node_modules/@lemon/heroes-sdk/ \
   && tar -xzf /workspace/server/.docker-deps/lemon-contracts-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/contracts \
   && tar -xzf /workspace/server/.docker-deps/lemon-space-sdk-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/space-sdk \
   && tar -xzf /workspace/server/.docker-deps/lemon-core-combinator-[0-9]*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/core-combinator \
   && tar -xzf /workspace/server/.docker-deps/lemon-core-combinator-sdk-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/core-combinator-sdk \
   && tar -xzf /workspace/server/.docker-deps/lemon-media-hub-neurons-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/media-hub-neurons \
-  && tar -xzf /workspace/server/.docker-deps/lemon-seasons-neurons-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/seasons-neurons
+  && tar -xzf /workspace/server/.docker-deps/lemon-seasons-neurons-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/seasons-neurons \
+  && tar -xzf /workspace/server/.docker-deps/lemon-seasons-sdk-*.tgz --strip-components=1 -C /workspace/server/node_modules/@lemon/seasons-sdk
 
 FROM node:20-alpine AS runner
 WORKDIR /app/server

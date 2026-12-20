@@ -37,6 +37,7 @@ try {
       "..\lemon-actions\packages\lemon-contracts",
       "..\lemon-actions\packages\lemon-media-hub-neurons",
       "..\lemon-actions\packages\lemon-seasons-neurons",
+      "..\lemon-seasons\packages\seasons-sdk",
       "..\lemon-space\packages\space-sdk"
     )
     $webPkgs = @(

@@ -8,14 +8,13 @@ import {
   MediaLifecycleAxon,
   MediaVisibility,
 } from '@lemon/media-hub-neurons';
+import { SeasonsMediaAxon } from '@lemon/seasons-neurons';
 import {
   IngestSeasonNoteInput,
   NoteMediaAttachmentInput,
   NoteTodoItem,
-  SeasonsApiClient,
-  SeasonsCombinatorBridge,
-  SeasonsMediaAxon,
-} from '@lemon/seasons-neurons';
+  SeasonsSdk,
+} from '@lemon/seasons-sdk';
 import { DatabaseService } from '../database/database.service';
 
 export interface MediaUploadInputDto {
@@ -42,8 +41,7 @@ export interface MediaBufferUploadInputDto {
 
 interface ResolvedAccountContext {
   seasonsUserId?: string;
-  client: SeasonsApiClient;
-  bridge: SeasonsCombinatorBridge;
+  sdk: SeasonsSdk;
   mediaAxon: SeasonsMediaAxon;
 }
 
@@ -58,8 +56,7 @@ export class MediaSeasonsService implements OnModuleDestroy {
   private readonly mediaHubPassword: string;
   private readonly localMediaDir: string;
   private mediaHubAuthInFlight: Promise<void> | null = null;
-  private readonly defaultClient: SeasonsApiClient;
-  private readonly defaultBridge: SeasonsCombinatorBridge;
+  private readonly defaultSdk: SeasonsSdk;
   private readonly mediaAxon: MediaLifecycleAxon;
   private readonly defaultSeasonsMediaAxon: SeasonsMediaAxon;
 
@@ -74,16 +71,11 @@ export class MediaSeasonsService implements OnModuleDestroy {
     this.mediaHubPassword = process.env.LEMON_MEDIA_HUB_PASSWORD?.trim() || 'lemon_admin_change_me';
     this.localMediaDir = path.resolve(process.env.LEMON_MEDIA_LOCAL_DIR?.trim() || 'uploads/media');
 
-    this.defaultClient = new SeasonsApiClient({
+    this.defaultSdk = new SeasonsSdk({
       baseUrl: this.seasonsUrl,
       token: this.defaultSeasonsToken,
-    });
-
-    this.defaultBridge = new SeasonsCombinatorBridge({
-      seasons: this.defaultClient,
       defaultStreamSlug: 'lemon_universe',
       defaultPrivacy: 'private',
-      bestEffortTelemetry: true,
     });
 
     this.mediaAxon = new MediaLifecycleAxon({
@@ -95,7 +87,7 @@ export class MediaSeasonsService implements OnModuleDestroy {
     });
 
     this.defaultSeasonsMediaAxon = new SeasonsMediaAxon({
-      bridge: this.defaultBridge,
+      bridge: this.defaultSdk,
       mediaAxon: this.mediaAxon,
       defaultFolderPath: 'universe/characters',
     });
@@ -164,8 +156,7 @@ export class MediaSeasonsService implements OnModuleDestroy {
     if (!profileId) {
       return {
         seasonsUserId: undefined,
-        client: this.defaultClient,
-        bridge: this.defaultBridge,
+        sdk: this.defaultSdk,
         mediaAxon: this.defaultSeasonsMediaAxon,
       };
     }
@@ -184,30 +175,27 @@ export class MediaSeasonsService implements OnModuleDestroy {
       if (!customKey) {
         return {
           seasonsUserId,
-          client: this.defaultClient,
-          bridge: this.defaultBridge,
+          sdk: this.defaultSdk,
           mediaAxon: this.defaultSeasonsMediaAxon,
         };
       }
 
-      const client = new SeasonsApiClient({ baseUrl: this.seasonsUrl, token: customKey });
-      const bridge = new SeasonsCombinatorBridge({
-        seasons: client,
+      const sdk = new SeasonsSdk({
+        baseUrl: this.seasonsUrl,
+        token: customKey,
         defaultStreamSlug: 'lemon_universe',
         defaultPrivacy: 'private',
-        bestEffortTelemetry: true,
       });
       const mediaAxon = new SeasonsMediaAxon({
-        bridge,
+        bridge: sdk,
         mediaAxon: this.mediaAxon,
         defaultFolderPath: 'universe/characters',
       });
-      return { seasonsUserId, client, bridge, mediaAxon };
+      return { seasonsUserId, sdk, mediaAxon };
     } catch {
       return {
         seasonsUserId: undefined,
-        client: this.defaultClient,
-        bridge: this.defaultBridge,
+        sdk: this.defaultSdk,
         mediaAxon: this.defaultSeasonsMediaAxon,
       };
     }
@@ -511,7 +499,7 @@ export class MediaSeasonsService implements OnModuleDestroy {
     );
 
     try {
-      await ctx.bridge
+      await ctx.sdk
         .ensureTopology({
           streamSlug,
           streamTitle: '🌌 Lemon Universe',
@@ -565,7 +553,7 @@ export class MediaSeasonsService implements OnModuleDestroy {
       const res =
         existingAssetIds.length > 0 || mediaList.length > 0
           ? await ctx.mediaAxon.ingestNoteWithMedia({ note: ingestInput, existingAssetIds })
-          : await ctx.bridge.ingestNote(ingestInput);
+          : await ctx.sdk.ingestNote(ingestInput);
 
       if (res.noteId) {
         await this.db
@@ -594,7 +582,7 @@ export class MediaSeasonsService implements OnModuleDestroy {
   async fetchHeroSeasonsFeed(heroId: string, opts?: { profileId?: string; limit?: number }) {
     try {
       const ctx = await this.resolveAccountContext(opts?.profileId);
-      const page = await ctx.client.getFeedNotesPage(`character-${heroId.trim()}`, {
+      const page = await ctx.sdk.api.getFeedNotesPage(`character-${heroId.trim()}`, {
         limit: opts?.limit ?? 20,
       });
       return {
